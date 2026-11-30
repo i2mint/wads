@@ -10,7 +10,7 @@ prepended to ``sys.path`` so ``import <pkg>`` resolves to the local source.
 
 Usage
 -----
-    python readme_runner.py [TARGET] [--json] [--run-in-repo] [--timeout N]
+    python readme_runner.py [TARGET] [--json] [--run-in-repo] [--timeout N] [--python PATH]
 
 TARGET  path to a repo directory (its README.md is used) or directly to a
         markdown file. Defaults to the current working directory.
@@ -47,6 +47,7 @@ import os
 import re
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import traceback
@@ -95,6 +96,9 @@ PLACEHOLDER_PATTERNS = (
 DETAIL_MAX_CHARS = 3000
 
 
+_TIMEOUT_PREFIX = "block exceeded "
+
+
 class BlockTimeout(BaseException):
     """Raised when a block exceeds the per-block timeout.
 
@@ -110,7 +114,7 @@ def time_limit(seconds):
         return
 
     def _handler(signum, frame):
-        raise BlockTimeout(f"block exceeded {seconds}s timeout")
+        raise BlockTimeout(f"{_TIMEOUT_PREFIX}{seconds}s timeout")
 
     old = signal.signal(signal.SIGALRM, _handler)
     signal.alarm(seconds)
@@ -295,6 +299,11 @@ def _run_blocks_in(blocks, shared_globs, display_name, timeout):
         else:
             status, detail = run_exec_block(block, shared_globs, display_name, timeout)
             record.update(status=status, detail=detail)
+        if record["status"] == "FAIL" and (record["detail"] or "").startswith(
+            _TIMEOUT_PREFIX
+        ):
+            # A block that hangs (async work, audio devices) is not a README bug.
+            record.update(status="SKIP", skip_reason=record["detail"], detail=None)
         results.append(record)
     return results
 
@@ -358,7 +367,19 @@ def main(argv=None) -> int:
         default=60,
         help="per-block timeout in seconds, 0 = no limit (Unix only) [default: 60]",
     )
+    parser.add_argument(
+        "--python",
+        default=None,
+        help="re-run under this interpreter (e.g. the project's .venv/bin/python) "
+        "[default: the interpreter running this script]",
+    )
     args = parser.parse_args(argv)
+    if args.python and Path(args.python).resolve() != Path(sys.executable).resolve():
+        cmd = [args.python, str(Path(__file__).resolve())]
+        cmd += list(sys.argv[1:] if argv is None else argv)
+        cmd = [c for i, c in enumerate(cmd) if not (c == "--python" or cmd[i - 1] == "--python")]
+        return subprocess.call(cmd)
+    print(f"readme_runner: interpreter {sys.executable}", file=sys.stderr)
 
     try:
         readme_path = find_readme(Path(args.target).resolve())

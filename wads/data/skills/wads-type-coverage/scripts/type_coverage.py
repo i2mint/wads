@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -87,6 +88,12 @@ def _resolve_package_dir(repo: Path, project_name: str) -> Path:
     )
 
 
+def _env_without_uv_constraint() -> dict[str, str]:
+    """Environment for the throwaway env's uv calls: a user-level ``UV_CONSTRAINT``
+    that pins local paths makes uv fail with a conflicting-URL error there."""
+    return {k: v for k, v in os.environ.items() if k != "UV_CONSTRAINT"}
+
+
 def _run(cmd: list[str], *, cwd: Path | None = None) -> subprocess.CompletedProcess:
     try:
         return subprocess.run(
@@ -95,6 +102,7 @@ def _run(cmd: list[str], *, cwd: Path | None = None) -> subprocess.CompletedProc
             capture_output=True,
             text=True,
             timeout=SUBPROCESS_TIMEOUT_SEC,
+            env=_env_without_uv_constraint(),
         )
     except FileNotFoundError:
         sys.exit(f"error: {cmd[0]!r} not found on PATH (install uv: https://docs.astral.sh/uv/)")
