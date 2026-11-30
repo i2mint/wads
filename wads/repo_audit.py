@@ -739,6 +739,34 @@ def audit_git(repo, rep):
     return f"{m.group(1)}/{m.group(2)}" if m else None
 
 
+def audit_staleness(repo, rep):
+    """Fetch origin and flag a local checkout that is behind its upstream.
+
+    A stale checkout makes version and CI findings (e.g. "PyPI is ahead of
+    pyproject") false alarms, so this runs before them. Only remote-tracking refs
+    are updated; the working tree is never touched.
+    """
+    if not rep.facts.get("origin_url"):
+        return
+    rc, _ = _run(["git", "-C", str(repo), "fetch", "--quiet", "origin"], timeout=60)
+    if rc != 0:
+        return
+    rc, count = _run(["git", "-C", str(repo), "rev-list", "--count", "HEAD..@{u}"])
+    if rc != 0 or not count.isdigit():
+        return
+    behind = int(count)
+    rep.facts["behind_origin"] = behind
+    if behind:
+        rep.add(
+            "MEDIUM",
+            "git",
+            f"local checkout is {behind} commit(s) behind its upstream — "
+            "`git pull` (or audit a fresh clone); version/CI findings below "
+            "may be stale",
+            "wads-repo-doctor",
+        )
+
+
 _RE_OWNER_URL = re.compile(
     r"(?:(?<![\w.-])github\.com/(?P<o1>[\w.-]+)/(?P<n1>[\w.-]+)"
     r"|(?<![\w-])(?P<o2>[\w-]+)\.github\.io/(?P<n2>[\w.-]+)"
@@ -1001,11 +1029,17 @@ def audit_pypi(rep, project):
         return
     pv, lv = _int_prefix(pypi), _int_prefix(local)
     if pv > lv:
+        behind = rep.facts.get("behind_origin")
         rep.add(
-            "HIGH",
+            "MEDIUM" if behind else "HIGH",
             "publishing",
-            f"PyPI version ({pypi}) is AHEAD of pyproject ({local}) — the CI "
-            "version-bump push-back failed; next merge will collide",
+            f"PyPI version ({pypi}) is AHEAD of pyproject ({local})"
+            + (
+                f" — but the checkout is {behind} commit(s) behind origin, so "
+                "this is probably stale; pull and re-run"
+                if behind
+                else " — the CI version-bump push-back failed; next merge will collide"
+            ),
             "wads-ci-health",
         )
 
@@ -1079,6 +1113,7 @@ def _audit(repo, *, network=True):
                 .get("docs", {})
             )
             docs_enabled = docs_cfg.get("enabled", True)
+        audit_staleness(repo, rep)
         audit_github(repo_slug, rep, project, docs_enabled)
         audit_pypi(rep, project)
     return rep
