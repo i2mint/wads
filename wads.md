@@ -1,4 +1,4 @@
-> built 2026-11-30 23:19 UTC from a2ecf24 (master) · wads 0.2.106. Details: build_info.json
+> built 2026-11-30 23:40 UTC from 839195f (master) · wads 0.2.107. Details: build_info.json
 
 # index.html.md
 
@@ -7649,6 +7649,7 @@ that defers to this module.
 | `audit_pyproject`(repo, rep)                                                                     |                                                                                           |
 | [`audit_repo`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_repo)([repo, network])                     | Audit a repo and return the machine-readable report dict.                                 |
 | `audit_skills`(repo, rep, project_name)                                                          |                                                                                           |
+| [`audit_staleness`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_staleness)(repo, rep)                      | Fetch origin and flag a local checkout that is behind its upstream.                       |
 | [`audit_trigger_drift`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_trigger_drift)(repo, rep, stub_text)       | Flag a stub whose on-demand pre-filter markers differ from `[tool.wads.ci.trigger]`.      |
 | [`audit_url_owners`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_url_owners)(repo, rep, project, repo_slug) | Flag URLs (pyproject urls, README) whose owner differs from the git remote's.             |
 | [`classify_workflow`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.classify_workflow)(text)                         | Classify one workflow file's text into a wads CI generation.                              |
@@ -7694,6 +7695,14 @@ same structure as `python -m wads.repo_audit <repo> --json`:
 
 `network=False` skips everything that leaves the machine (`gh` + PyPI),
 matching the `--no-network` CLI flag.
+
+### wads.repo_audit.audit_staleness(repo, rep)
+
+Fetch origin and flag a local checkout that is behind its upstream.
+
+A stale checkout makes version and CI findings (e.g. “PyPI is ahead of
+pyproject”) false alarms, so this runs before them. Only remote-tracking refs
+are updated; the working tree is never touched.
 
 ### wads.repo_audit.audit_trigger_drift(repo, rep, stub_text)
 
@@ -9968,7 +9977,7 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-11-30 23:19 UTC** from commit <a href="https://github.com/i2mint/wads/commit/a2ecf2450004f9c8f4723273a20caa84476d7995"><code>a2ecf24</code></a> on branch <code>master</code>, for **wads 0.2.106** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 23:40 UTC** from commit <a href="https://github.com/i2mint/wads/commit/839195fdfcd2e35763ef7bc6af91341c7b702e9a"><code>839195f</code></a> on branch <code>master</code>, for **wads 0.2.107** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9977,7 +9986,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/a2ecf2450004f9c8f4723273a20caa84476d7995"><code>a2ecf2450004f9c8f4723273a20caa84476d7995</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/839195fdfcd2e35763ef7bc6af91341c7b702e9a"><code>839195fdfcd2e35763ef7bc6af91341c7b702e9a</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -9988,9 +9997,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46534999100">46534999100</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46537952980">46537952980</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>a2ecf2450004f9c8f4723273a20caa84476d7995</code> (in the history of the built commit) |
+| Event commit | <code>839195fdfcd2e35763ef7bc6af91341c7b702e9a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10015,13 +10024,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.106/">0.2.106</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/wads/0.2.107/">0.2.107</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout a2ecf2450004f9c8f4723273a20caa84476d7995
+git checkout 839195fdfcd2e35763ef7bc6af91341c7b702e9a
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -18,6 +18,7 @@ wads.repo\_audit
       audit_pyproject
       audit_repo
       audit_skills
+      audit_staleness
       audit_trigger_drift
       audit_url_owners
       classify_workflow

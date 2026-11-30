@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-11-30 23:19 UTC** from commit <a href="https://github.com/i2mint/wads/commit/a2ecf2450004f9c8f4723273a20caa84476d7995"><code>a2ecf24</code></a> on branch <code>master</code>, for **wads 0.2.106** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 23:40 UTC** from commit <a href="https://github.com/i2mint/wads/commit/839195fdfcd2e35763ef7bc6af91341c7b702e9a"><code>839195f</code></a> on branch <code>master</code>, for **wads 0.2.107** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,7 +11,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/a2ecf2450004f9c8f4723273a20caa84476d7995"><code>a2ecf2450004f9c8f4723273a20caa84476d7995</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/839195fdfcd2e35763ef7bc6af91341c7b702e9a"><code>839195fdfcd2e35763ef7bc6af91341c7b702e9a</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -22,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46534999100">46534999100</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46537952980">46537952980</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>a2ecf2450004f9c8f4723273a20caa84476d7995</code> (in the history of the built commit) |
+| Event commit | <code>839195fdfcd2e35763ef7bc6af91341c7b702e9a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.106/">0.2.106</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/wads/0.2.107/">0.2.107</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout a2ecf2450004f9c8f4723273a20caa84476d7995
+git checkout 839195fdfcd2e35763ef7bc6af91341c7b702e9a
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

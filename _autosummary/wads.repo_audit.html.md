@@ -46,6 +46,7 @@ that defers to this module.
 | `audit_pyproject`(repo, rep)                                                                     |                                                                                           |
 | [`audit_repo`](#wads.repo_audit.audit_repo)([repo, network])                     | Audit a repo and return the machine-readable report dict.                                 |
 | `audit_skills`(repo, rep, project_name)                                                          |                                                                                           |
+| [`audit_staleness`](#wads.repo_audit.audit_staleness)(repo, rep)                      | Fetch origin and flag a local checkout that is behind its upstream.                       |
 | [`audit_trigger_drift`](#wads.repo_audit.audit_trigger_drift)(repo, rep, stub_text)       | Flag a stub whose on-demand pre-filter markers differ from `[tool.wads.ci.trigger]`.      |
 | [`audit_url_owners`](#wads.repo_audit.audit_url_owners)(repo, rep, project, repo_slug) | Flag URLs (pyproject urls, README) whose owner differs from the git remote's.             |
 | [`classify_workflow`](#wads.repo_audit.classify_workflow)(text)                         | Classify one workflow file's text into a wads CI generation.                              |
@@ -91,6 +92,14 @@ same structure as `python -m wads.repo_audit <repo> --json`:
 
 `network=False` skips everything that leaves the machine (`gh` + PyPI),
 matching the `--no-network` CLI flag.
+
+### wads.repo_audit.audit_staleness(repo, rep)
+
+Fetch origin and flag a local checkout that is behind its upstream.
+
+A stale checkout makes version and CI findings (e.g. “PyPI is ahead of
+pyproject”) false alarms, so this runs before them. Only remote-tracking refs
+are updated; the working tree is never touched.
 
 ### wads.repo_audit.audit_trigger_drift(repo, rep, stub_text)
 

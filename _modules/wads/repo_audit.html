@@ -1043,6 +1043,37 @@
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">m</span> <span class="k">else</span> <span class="kc">None</span>
 
 
+<div class="viewcode-block" id="audit_staleness">
+<a class="viewcode-back" href="../../_autosummary/wads.repo_audit.html#wads.repo_audit.audit_staleness">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">audit_staleness</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">rep</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Fetch origin and flag a local checkout that is behind its upstream.</span>
+
+<span class="sd">    A stale checkout makes version and CI findings (e.g. "PyPI is ahead of</span>
+<span class="sd">    pyproject") false alarms, so this runs before them. Only remote-tracking refs</span>
+<span class="sd">    are updated; the working tree is never touched.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">rep</span><span class="o">.</span><span class="n">facts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"origin_url"</span><span class="p">):</span>
+        <span class="k">return</span>
+    <span class="n">rc</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_run</span><span class="p">([</span><span class="s2">"git"</span><span class="p">,</span> <span class="s2">"-C"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">repo</span><span class="p">),</span> <span class="s2">"fetch"</span><span class="p">,</span> <span class="s2">"--quiet"</span><span class="p">,</span> <span class="s2">"origin"</span><span class="p">],</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">rc</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">rc</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="n">_run</span><span class="p">([</span><span class="s2">"git"</span><span class="p">,</span> <span class="s2">"-C"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">repo</span><span class="p">),</span> <span class="s2">"rev-list"</span><span class="p">,</span> <span class="s2">"--count"</span><span class="p">,</span> <span class="s2">"HEAD..@</span><span class="si">{u}</span><span class="s2">"</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">rc</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">count</span><span class="o">.</span><span class="n">isdigit</span><span class="p">():</span>
+        <span class="k">return</span>
+    <span class="n">behind</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+    <span class="n">rep</span><span class="o">.</span><span class="n">facts</span><span class="p">[</span><span class="s2">"behind_origin"</span><span class="p">]</span> <span class="o">=</span> <span class="n">behind</span>
+    <span class="k">if</span> <span class="n">behind</span><span class="p">:</span>
+        <span class="n">rep</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+            <span class="s2">"MEDIUM"</span><span class="p">,</span>
+            <span class="s2">"git"</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"local checkout is </span><span class="si">{</span><span class="n">behind</span><span class="si">}</span><span class="s2"> commit(s) behind its upstream — "</span>
+            <span class="s2">"`git pull` (or audit a fresh clone); version/CI findings below "</span>
+            <span class="s2">"may be stale"</span><span class="p">,</span>
+            <span class="s2">"wads-repo-doctor"</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+
 <span class="n">_RE_OWNER_URL</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
     <span class="sa">r</span><span class="s2">"(?:(?&lt;![\w.-])github\.com/(?P&lt;o1&gt;[\w.-]+)/(?P&lt;n1&gt;[\w.-]+)"</span>
     <span class="sa">r</span><span class="s2">"|(?&lt;![\w-])(?P&lt;o2&gt;[\w-]+)\.github\.io/(?P&lt;n2&gt;[\w.-]+)"</span>
@@ -1314,11 +1345,17 @@
         <span class="k">return</span>
     <span class="n">pv</span><span class="p">,</span> <span class="n">lv</span> <span class="o">=</span> <span class="n">_int_prefix</span><span class="p">(</span><span class="n">pypi</span><span class="p">),</span> <span class="n">_int_prefix</span><span class="p">(</span><span class="n">local</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">pv</span> <span class="o">&gt;</span> <span class="n">lv</span><span class="p">:</span>
+        <span class="n">behind</span> <span class="o">=</span> <span class="n">rep</span><span class="o">.</span><span class="n">facts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"behind_origin"</span><span class="p">)</span>
         <span class="n">rep</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
-            <span class="s2">"HIGH"</span><span class="p">,</span>
+            <span class="s2">"MEDIUM"</span> <span class="k">if</span> <span class="n">behind</span> <span class="k">else</span> <span class="s2">"HIGH"</span><span class="p">,</span>
             <span class="s2">"publishing"</span><span class="p">,</span>
-            <span class="sa">f</span><span class="s2">"PyPI version (</span><span class="si">{</span><span class="n">pypi</span><span class="si">}</span><span class="s2">) is AHEAD of pyproject (</span><span class="si">{</span><span class="n">local</span><span class="si">}</span><span class="s2">) — the CI "</span>
-            <span class="s2">"version-bump push-back failed; next merge will collide"</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"PyPI version (</span><span class="si">{</span><span class="n">pypi</span><span class="si">}</span><span class="s2">) is AHEAD of pyproject (</span><span class="si">{</span><span class="n">local</span><span class="si">}</span><span class="s2">)"</span>
+            <span class="o">+</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">" — but the checkout is </span><span class="si">{</span><span class="n">behind</span><span class="si">}</span><span class="s2"> commit(s) behind origin, so "</span>
+                <span class="s2">"this is probably stale; pull and re-run"</span>
+                <span class="k">if</span> <span class="n">behind</span>
+                <span class="k">else</span> <span class="s2">" — the CI version-bump push-back failed; next merge will collide"</span>
+            <span class="p">),</span>
             <span class="s2">"wads-ci-health"</span><span class="p">,</span>
         <span class="p">)</span>
 
@@ -1392,6 +1429,7 @@
                 <span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"docs"</span><span class="p">,</span> <span class="p">{})</span>
             <span class="p">)</span>
             <span class="n">docs_enabled</span> <span class="o">=</span> <span class="n">docs_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"enabled"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="n">audit_staleness</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">rep</span><span class="p">)</span>
         <span class="n">audit_github</span><span class="p">(</span><span class="n">repo_slug</span><span class="p">,</span> <span class="n">rep</span><span class="p">,</span> <span class="n">project</span><span class="p">,</span> <span class="n">docs_enabled</span><span class="p">)</span>
         <span class="n">audit_pypi</span><span class="p">(</span><span class="n">rep</span><span class="p">,</span> <span class="n">project</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">rep</span>
@@ -1473,7 +1511,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5335103b"></script>
+</div><script src="../../_static/documentation_options.js?v=fa75645d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
