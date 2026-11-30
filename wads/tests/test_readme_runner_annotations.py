@@ -32,3 +32,17 @@ def test_future_import_in_earlier_block_is_honoured():
     )
     results = rr.run_blocks(rr.extract_blocks(text), "README.md", 10)
     assert [r["status"] for r in results] == ["PASS", "PASS"], results
+
+
+def test_dataclass_with_string_annotations_runs_and_module_is_cleaned_up():
+    import sys
+
+    rr = _load()
+    text = (
+        "```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass N:\n"
+        "    nxt: 'N' = None\n```\n\n"
+        "```python\n>>> N().nxt is None\nTrue\n```\n"
+    )
+    results = rr.run_blocks(rr.extract_blocks(text), "README.md", 10)
+    assert [r["status"] for r in results] == ["PASS", "PASS"], results
+    assert "__readme__" not in sys.modules
