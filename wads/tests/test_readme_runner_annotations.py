@@ -1,7 +1,10 @@
 """README blocks run with real annotations, not ones postponed by the runner's own __future__ import."""
 
 import importlib.util
+import signal
 from pathlib import Path
+
+import pytest
 
 _PATH = (
     Path(__file__).parents[1]
@@ -48,6 +51,7 @@ def test_dataclass_with_string_annotations_runs_and_module_is_cleaned_up():
     assert "__readme__" not in sys.modules
 
 
+@pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="timeouts are Unix-only")
 def test_hanging_block_is_a_skip_with_reason():
     rr = _load()
     text = "```python\nimport time\ntime.sleep(5)\n```\n"
