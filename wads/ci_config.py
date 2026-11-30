@@ -242,23 +242,53 @@ def ignored_commands_message(key: str, commands) -> str:
     )
 
 
+def _package_dir_name(root, dist_name: str) -> str:
+    """Name of the package directory for a distribution name, else the name itself.
+
+    >>> _package_dir_name(None, "heed-feedback")
+    'heed-feedback'
+    """
+    if root is None or not dist_name:
+        return dist_name
+    root = Path(root)
+    for base in (root, root / "src"):
+        for cand in dict.fromkeys(
+            (dist_name, dist_name.replace("-", "_"), dist_name.replace(".", "_"))
+        ):
+            if (base / cand / "__init__.py").exists():
+                return cand if base == root else f"src/{cand}"
+    return dist_name
+
+
 class CIConfig:
     """Represents CI configuration extracted from pyproject.toml."""
 
-    def __init__(self, pyproject_data: dict, project_name: str = None):
+    def __init__(
+        self,
+        pyproject_data: dict,
+        project_name: str = None,
+        *,
+        root: str | Path | None = None,
+    ):
         """
         Initialize CI configuration from pyproject.toml data.
 
         Args:
             pyproject_data: Parsed TOML data from pyproject.toml
             project_name: Project name (defaults to project.name from pyproject)
+            root: Repo root. When given and ``project_name`` is not set explicitly
+                (argument or ``[tool.wads.ci] project_name``), the default is the
+                import package directory under it that ``[project].name`` maps to
+                (``heed-feedback`` -> ``heed_feedback``), since CI lints, type-checks
+                and measures coverage on that directory.
         """
         self.data = pyproject_data
         self.ci_config = pyproject_data.get("tool", {}).get("wads", {}).get("ci", {})
+        dist_name = pyproject_data.get("project", {}).get("name", "")
         self._project_name = (
             project_name
             or self.ci_config.get("project_name")
-            or pyproject_data.get("project", {}).get("name", "")
+            or _package_dir_name(root, dist_name)
         )
 
     @classmethod
@@ -279,7 +309,7 @@ class CIConfig:
         with open(pyproject_path, "rb") as f:
             data = tomllib.load(f)
 
-        return cls(data)
+        return cls(data, root=pyproject_path.parent)
 
     @property
     def project_name(self) -> str:
