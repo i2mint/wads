@@ -28,11 +28,11 @@ settings in CI workflow files.
 
 ### Classes
 
-| [`CIConfig`](#wads.ci_config.CIConfig)(pyproject_data[, project_name])   | Represents CI configuration extracted from pyproject.toml.                                                                                                         |
-|---------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`PinnedTestRun`](#wads.ci_config.PinnedTestRun)(name, requirements, ...)     | One `[[tool.wads.ci.testing.pinned]]` entry: one more test leg of the validation job, with `requirements` resolved together with the project, on `python_version`. |
+| [`CIConfig`](#wads.ci_config.CIConfig)(pyproject_data[, project_name, root])   | Represents CI configuration extracted from pyproject.toml.                                                                                                         |
+|---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`PinnedTestRun`](#wads.ci_config.PinnedTestRun)(name, requirements, ...)           | One `[[tool.wads.ci.testing.pinned]]` entry: one more test leg of the validation job, with `requirements` resolved together with the project, on `python_version`. |
 
-### *class* wads.ci_config.CIConfig(pyproject_data, project_name=None)
+### *class* wads.ci_config.CIConfig(pyproject_data, project_name=None, , root=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 

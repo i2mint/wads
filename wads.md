@@ -1,4 +1,4 @@
-> built 2026-11-30 22:52 UTC from e55c931 (master) · wads 0.2.104. Details: build_info.json
+> built 2026-11-30 23:08 UTC from 665402e (master) · wads 0.2.105. Details: build_info.json
 
 # index.html.md
 
@@ -1304,11 +1304,11 @@ settings in CI workflow files.
 
 ### Classes
 
-| [`CIConfig`](_autosummary/wads.ci_config.html.md#wads.ci_config.CIConfig)(pyproject_data[, project_name])   | Represents CI configuration extracted from pyproject.toml.                                                                                                         |
-|---------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`PinnedTestRun`](_autosummary/wads.ci_config.html.md#wads.ci_config.PinnedTestRun)(name, requirements, ...)     | One `[[tool.wads.ci.testing.pinned]]` entry: one more test leg of the validation job, with `requirements` resolved together with the project, on `python_version`. |
+| [`CIConfig`](_autosummary/wads.ci_config.html.md#wads.ci_config.CIConfig)(pyproject_data[, project_name, root])   | Represents CI configuration extracted from pyproject.toml.                                                                                                         |
+|---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`PinnedTestRun`](_autosummary/wads.ci_config.html.md#wads.ci_config.PinnedTestRun)(name, requirements, ...)           | One `[[tool.wads.ci.testing.pinned]]` entry: one more test leg of the validation job, with `requirements` resolved together with the project, on `python_version`. |
 
-### *class* wads.ci_config.CIConfig(pyproject_data, project_name=None)
+### *class* wads.ci_config.CIConfig(pyproject_data, project_name=None, , root=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -9968,7 +9968,7 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-11-30 22:52 UTC** from commit <a href="https://github.com/i2mint/wads/commit/e55c93116286a0df297df4f9657c31b0e1a24132"><code>e55c931</code></a> on branch <code>master</code>, for **wads 0.2.104** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-11-30 23:08 UTC** from commit <a href="https://github.com/i2mint/wads/commit/665402e188379c97482484ffcabe533ab82f358a"><code>665402e</code></a> on branch <code>master</code>, for **wads 0.2.105** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9977,7 +9977,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/e55c93116286a0df297df4f9657c31b0e1a24132"><code>e55c93116286a0df297df4f9657c31b0e1a24132</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/665402e188379c97482484ffcabe533ab82f358a"><code>665402e188379c97482484ffcabe533ab82f358a</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -9988,9 +9988,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46530587197">46530587197</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46533078275">46533078275</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>e55c93116286a0df297df4f9657c31b0e1a24132</code> (in the history of the built commit) |
+| Event commit | <code>665402e188379c97482484ffcabe533ab82f358a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10015,13 +10015,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.104/">0.2.104</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/wads/0.2.105/">0.2.105</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout e55c93116286a0df297df4f9657c31b0e1a24132
+git checkout 665402e188379c97482484ffcabe533ab82f358a
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

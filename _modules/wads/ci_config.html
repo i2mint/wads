@@ -546,25 +546,55 @@
 
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_package_dir_name</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">dist_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Name of the package directory for a distribution name, else the name itself.</span>
+
+<span class="sd">    &gt;&gt;&gt; _package_dir_name(None, "heed-feedback")</span>
+<span class="sd">    'heed-feedback'</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">dist_name</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">dist_name</span>
+    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">base</span> <span class="ow">in</span> <span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">"src"</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">cand</span> <span class="ow">in</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">dist_name</span><span class="p">,</span> <span class="n">dist_name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">),</span> <span class="n">dist_name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">))</span>
+        <span class="p">):</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">base</span> <span class="o">/</span> <span class="n">cand</span> <span class="o">/</span> <span class="s2">"__init__.py"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+                <span class="k">return</span> <span class="n">cand</span> <span class="k">if</span> <span class="n">base</span> <span class="o">==</span> <span class="n">root</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"src/</span><span class="si">{</span><span class="n">cand</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">return</span> <span class="n">dist_name</span>
+
+
 <div class="viewcode-block" id="CIConfig">
 <a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfig">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CIConfig</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Represents CI configuration extracted from pyproject.toml."""</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pyproject_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">project_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">pyproject_data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+        <span class="n">project_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">root</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Initialize CI configuration from pyproject.toml data.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            pyproject_data: Parsed TOML data from pyproject.toml</span>
 <span class="sd">            project_name: Project name (defaults to project.name from pyproject)</span>
+<span class="sd">            root: Repo root. When given and ``project_name`` is not set explicitly</span>
+<span class="sd">                (argument or ``[tool.wads.ci] project_name``), the default is the</span>
+<span class="sd">                import package directory under it that ``[project].name`` maps to</span>
+<span class="sd">                (``heed-feedback`` -&gt; ``heed_feedback``), since CI lints, type-checks</span>
+<span class="sd">                and measures coverage on that directory.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="n">pyproject_data</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span> <span class="o">=</span> <span class="n">pyproject_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tool"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wads"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ci"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="n">dist_name</span> <span class="o">=</span> <span class="n">pyproject_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"project"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_project_name</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">project_name</span>
             <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"project_name"</span><span class="p">)</span>
-            <span class="ow">or</span> <span class="n">pyproject_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"project"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="n">_package_dir_name</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">dist_name</span><span class="p">)</span>
         <span class="p">)</span>
 
 <div class="viewcode-block" id="CIConfig.from_file">
@@ -587,7 +617,7 @@
         <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">pyproject_path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">tomllib</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
 
-        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">data</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="n">pyproject_path</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span></div>
 
 
     <span class="nd">@property</span>
@@ -1842,7 +1872,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=dac4feb6"></script>
+</div><script src="../../_static/documentation_options.js?v=73848ad0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -358,7 +358,7 @@ settings in CI workflow files.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.CIConfig" title="wads.ci_config.CIConfig"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CIConfig</span></code></a>(pyproject_data[, project_name])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.CIConfig" title="wads.ci_config.CIConfig"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CIConfig</span></code></a>(pyproject_data[, project_name, root])</p></td>
 <td><p>Represents CI configuration extracted from pyproject.toml.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.PinnedTestRun" title="wads.ci_config.PinnedTestRun"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PinnedTestRun</span></code></a>(name, requirements, ...)</p></td>
@@ -369,7 +369,7 @@ settings in CI workflow files.</p>
 </div>
 <dl class="py class">
 <dt class="sig sig-object py" id="wads.ci_config.CIConfig">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">CIConfig</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pyproject_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#CIConfig"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.CIConfig" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">CIConfig</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pyproject_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#CIConfig"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.CIConfig" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Represents CI configuration extracted from pyproject.toml.</p>
 <dl class="field-list simple">
@@ -1553,7 +1553,7 @@ workflow never carries literal placeholder lines.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=dac4feb6"></script>
+</div><script src="../_static/documentation_options.js?v=73848ad0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
