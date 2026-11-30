@@ -50,6 +50,7 @@ import signal
 import sys
 import tempfile
 import traceback
+import types
 from pathlib import Path
 
 # Fence regex (```LANG\n...```), tolerant of info-string extras; the info
@@ -244,9 +245,29 @@ def run_exec_block(block, globs, display_name, timeout):
     return "PASS", None
 
 
+_README_MODULE = "__readme__"
+
+
 def run_blocks(blocks, display_name, timeout):
-    """Run all blocks in document order with shared globals; return result dicts."""
-    shared_globs = {"__name__": "__readme__"}
+    """Run all blocks in document order with shared globals; return result dicts.
+
+    The blocks run as the namespace of a real module registered in ``sys.modules``
+    for the duration of the run, as a user's script would (``@dataclass`` with
+    string annotations looks its module up there).
+    """
+    module = types.ModuleType(_README_MODULE)
+    previous = sys.modules.get(_README_MODULE)
+    sys.modules[_README_MODULE] = module
+    try:
+        return _run_blocks_in(blocks, module.__dict__, display_name, timeout)
+    finally:
+        if previous is None:
+            sys.modules.pop(_README_MODULE, None)
+        else:
+            sys.modules[_README_MODULE] = previous
+
+
+def _run_blocks_in(blocks, shared_globs, display_name, timeout):
     results = []
     for block in blocks:
         kind = "doctest" if ">>>" in block["body"] else "exec"
