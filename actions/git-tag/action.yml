@@ -24,6 +24,13 @@ inputs:
     required: false
     default: "false"
 
+  skip-existing:
+    description: >-
+      When the tag is already on the remote, do nothing and succeed (a re-run of a
+      release that had already tagged). Default false: an existing tag is an error.
+    required: false
+    default: "false"
+
   push-retries:
     description: >-
       How many times to retry a rejected tag push. Right after the version-bump
@@ -40,7 +47,20 @@ inputs:
 runs:
   using: 'composite'
   steps:
+    - name: Skip an existing tag
+      id: existing
+      if: ${{ inputs.skip-existing == 'true' }}
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+      run: |
+        if [ -n "$(git ls-remote origin "refs/tags/$TAG" 2>/dev/null)" ]; then
+          echo "::notice::Tag $TAG is already on the remote: this release was already tagged, nothing to do."
+          echo "exists=true" >> "$GITHUB_OUTPUT"
+        fi
+
     - name: Create Tag
+      if: ${{ steps.existing.outputs.exists != 'true' }}
       shell: bash
       env:
         TAG: ${{ inputs.tag }}
@@ -74,7 +94,7 @@ runs:
         echo "Tag created: $TAG"
 
     - name: Push Tag
-      if: ${{ inputs.push == 'true' }}
+      if: ${{ inputs.push == 'true' && steps.existing.outputs.exists != 'true' }}
       shell: bash
       env:
         TAG: ${{ inputs.tag }}
