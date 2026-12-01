@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-01T01:05:47Z",
+  "built_at": "2026-12-01T01:16:20Z",
   "package": {
     "name": "wads",
-    "version": "0.2.112",
+    "version": "0.2.113",
     "display_name": "wads",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "805cf15885894223672ec4c3eacb5d069e8d6521",
-    "short_commit": "805cf15",
+    "commit": "410deac5b68266216841409b3a0e052e99d63d3a",
+    "short_commit": "410deac",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/805cf15885894223672ec4c3eacb5d069e8d6521",
+    "commit_url": "https://github.com/i2mint/wads/commit/410deac5b68266216841409b3a0e052e99d63d3a",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "805cf15885894223672ec4c3eacb5d069e8d6521",
+    "sha": "410deac5b68266216841409b3a0e052e99d63d3a",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "46549894478",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/46549894478",
+    "run_id": "46551430455",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/46551430455",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -55,16 +55,16 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 48,
-    "objects_documented": 610
+    "modules_documented": 49,
+    "objects_documented": 612
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.112",
+    "latest": "0.2.113",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 805cf15885894223672ec4c3eacb5d069e8d6521\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 410deac5b68266216841409b3a0e052e99d63d3a\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

@@ -1,0 +1,13 @@
+wads.docs\_redirects
+====================
+
+.. automodule:: wads.docs_redirects
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      redirect_site
+      write_redirect_site
+   

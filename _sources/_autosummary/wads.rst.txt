@@ -24,6 +24,7 @@
    ci_trigger
    config_comparison
    docs_ignore
+   docs_redirects
    fleet_migrate
    install_skills
    install_system_deps

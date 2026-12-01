@@ -214,6 +214,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.ci_trigger.html">wads.ci_trigger</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.config_comparison.html">wads.config_comparison</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.docs_ignore.html">wads.docs_ignore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.docs_redirects.html">wads.docs_redirects</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.fleet_migrate.html">wads.fleet_migrate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.install_skills.html">wads.install_skills</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.install_system_deps.html">wads.install_system_deps</a></li>
@@ -340,8 +341,17 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">exposed_files</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Files under ``docs/`` that are ignored now and would not stay ignored by ``docs/_build/``."""</span>
     <span class="n">out</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
-        <span class="p">[</span><span class="s2">"git"</span><span class="p">,</span> <span class="s2">"-C"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">repo</span><span class="p">),</span> <span class="s2">"ls-files"</span><span class="p">,</span> <span class="s2">"--others"</span><span class="p">,</span> <span class="s2">"--ignored"</span><span class="p">,</span>
-         <span class="s2">"--exclude-standard"</span><span class="p">,</span> <span class="s2">"--"</span><span class="p">,</span> <span class="s2">"docs"</span><span class="p">],</span>
+        <span class="p">[</span>
+            <span class="s2">"git"</span><span class="p">,</span>
+            <span class="s2">"-C"</span><span class="p">,</span>
+            <span class="nb">str</span><span class="p">(</span><span class="n">repo</span><span class="p">),</span>
+            <span class="s2">"ls-files"</span><span class="p">,</span>
+            <span class="s2">"--others"</span><span class="p">,</span>
+            <span class="s2">"--ignored"</span><span class="p">,</span>
+            <span class="s2">"--exclude-standard"</span><span class="p">,</span>
+            <span class="s2">"--"</span><span class="p">,</span>
+            <span class="s2">"docs"</span><span class="p">,</span>
+        <span class="p">],</span>
         <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="p">)</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
@@ -351,7 +361,9 @@
 
 <div class="viewcode-block" id="fix_docs_ignore">
 <a class="viewcode-back" href="../../_autosummary/wads.docs_ignore.html#wads.docs_ignore.fix_docs_ignore">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">fix_docs_ignore</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">=</span> <span class="s2">"."</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">apply</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">fix_docs_ignore</span><span class="p">(</span>
+    <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">=</span> <span class="s2">"."</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">apply</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Plan (and with ``apply=True`` write) the removal of the legacy ``docs/*`` line.</span>
 
 <span class="sd">    Returns ``{"status": ..., "exposed": [...]}`` where status is ``"clean"`` (nothing to</span>
@@ -399,7 +411,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=3fdf4f79"></script>
+</div><script src="../../_static/documentation_options.js?v=969f3b1f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

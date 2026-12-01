@@ -1,4 +1,4 @@
-> built 2026-12-01 01:05 UTC from 805cf15 (master) · wads 0.2.112. Details: build_info.json
+> built 2026-12-01 01:16 UTC from 410deac (master) · wads 0.2.113. Details: build_info.json
 
 # index.html.md
 
@@ -3416,6 +3416,57 @@ proceed), `"planned"` or `"fixed"`.
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
+# _autosummary/wads.docs_redirects.html.md
+
+# wads.docs_redirects
+
+Redirect stubs for GitHub Pages sites whose project moved to another owner (i2mint/wads#248).
+
+GitHub redirects repository URLs after a transfer, but not Pages: the old
+`<old-owner>.github.io/<project>/` returns 404. A user site serves `/<project>/` only
+where no project site of that name exists, so a user-site folder with one stub per moved
+project is inert until each transfer and takes over the moment the old Pages site goes.
+
+[`redirect_site()`](_autosummary/wads.docs_redirects.html.md#wads.docs_redirects.redirect_site) returns the files (relative path -> text), [`write_redirect_site()`](_autosummary/wads.docs_redirects.html.md#wads.docs_redirects.write_redirect_site)
+writes them:
+
+```default
+write_redirect_site({"wads": "https://i2mint.github.io/wads/"}, "old-owner.github.io")
+```
+
+Each project gets `<name>/index.html` (meta refresh + canonical link), the root gets an
+index listing them, and `404.html` forwards deep links (`/<name>/some/page.html`) for the
+moved names only.
+
+```pycon
+>>> files = redirect_site({"pkg": "https://new.github.io/pkg/"})
+>>> sorted(files)
+['404.html', 'index.html', 'pkg/index.html']
+>>> 'rel="canonical" href="https://new.github.io/pkg/"' in files["pkg/index.html"]
+True
+```
+
+### Functions
+
+| [`redirect_site`](_autosummary/wads.docs_redirects.html.md#wads.docs_redirects.redirect_site)(moved)                | The files of a user site that redirects each `name` to its new `url`.                                             |
+|--------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| [`write_redirect_site`](_autosummary/wads.docs_redirects.html.md#wads.docs_redirects.write_redirect_site)(moved, out_dir) | Write [`redirect_site()`](_autosummary/wads.docs_redirects.html.md#wads.docs_redirects.redirect_site) under `out_dir`; return the paths written. |
+
+### wads.docs_redirects.redirect_site(moved)
+
+The files of a user site that redirects each `name` to its new `url`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### wads.docs_redirects.write_redirect_site(moved, out_dir)
+
+Write [`redirect_site()`](_autosummary/wads.docs_redirects.html.md#wads.docs_redirects.redirect_site) under `out_dir`; return the paths written.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
+
+
 # _autosummary/wads.fleet_migrate.html.md
 
 # wads.fleet_migrate
@@ -3549,6 +3600,7 @@ wads --help
 | [`ci_trigger`](_autosummary/wads.ci_trigger.html.md#module-wads.ci_trigger)                   | On-demand CI: render a repo's caller stub from `[tool.wads.ci.trigger]`, and flip a repo to on-demand in one idempotent command. |
 | [`config_comparison`](_autosummary/wads.config_comparison.html.md#module-wads.config_comparison)     | Compare project configuration files (pyproject.toml, setup.cfg, MANIFEST.in) against templates.                                  |
 | [`docs_ignore`](_autosummary/wads.docs_ignore.html.md#module-wads.docs_ignore)                 | Remove the legacy `docs/*` line from a repo's `.gitignore` (i2mint/wads#249).                                                    |
+| [`docs_redirects`](_autosummary/wads.docs_redirects.html.md#module-wads.docs_redirects)           | Redirect stubs for GitHub Pages sites whose project moved to another owner (i2mint/wads#248).                                    |
 | [`fleet_migrate`](_autosummary/wads.fleet_migrate.html.md#module-wads.fleet_migrate)             | Batch migration helpers across the user's local Python ecosystem.                                                                |
 | [`install_skills`](_autosummary/wads.install_skills.html.md#module-wads.install_skills)           | Install wads Claude Code skills to ~/.claude/skills/ for global availability.                                                    |
 | [`install_system_deps`](_autosummary/wads.install_system_deps.html.md#module-wads.install_system_deps) | Install system dependencies from [tool.wads.ops.\*] sections in pyproject.toml.                                                  |
@@ -10043,7 +10095,7 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-12-01 01:05 UTC** from commit <a href="https://github.com/i2mint/wads/commit/805cf15885894223672ec4c3eacb5d069e8d6521"><code>805cf15</code></a> on branch <code>master</code>, for **wads 0.2.112** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 01:16 UTC** from commit <a href="https://github.com/i2mint/wads/commit/410deac5b68266216841409b3a0e052e99d63d3a"><code>410deac</code></a> on branch <code>master</code>, for **wads 0.2.113** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10052,7 +10104,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/805cf15885894223672ec4c3eacb5d069e8d6521"><code>805cf15885894223672ec4c3eacb5d069e8d6521</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/410deac5b68266216841409b3a0e052e99d63d3a"><code>410deac5b68266216841409b3a0e052e99d63d3a</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -10063,9 +10115,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46549894478">46549894478</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46551430455">46551430455</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>805cf15885894223672ec4c3eacb5d069e8d6521</code> (in the history of the built commit) |
+| Event commit | <code>410deac5b68266216841409b3a0e052e99d63d3a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10090,13 +10142,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.112/">0.2.112</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/wads/0.2.113/">0.2.113</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 805cf15885894223672ec4c3eacb5d069e8d6521
+git checkout 410deac5b68266216841409b3a0e052e99d63d3a
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
