@@ -1116,12 +1116,44 @@ jobs:
         id: plan
         uses: i2mint/wads/actions/plan-subpackages@master
 
+  # fmt, clippy and cargo test on each releasing subpackage's Rust workspace, as the root
+  # native path does in `validation` (#251); the wheels wait for it.
+  sub-rust-checks:
+    name: Rust checks ${{ matrix.package }}
+    permissions:
+      contents: read
+    if: "needs.sub-plan.outputs.releases != '[]' && needs.sub-plan.outputs.releases != ''"
+    needs: [setup, sub-plan]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.sub-plan.outputs.releases) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(needs.setup.outputs.job-timeout-minutes || '60') }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        uses: i2mint/wads/actions/setup-rust@master
+        with:
+          project-dir: ${{ matrix.dir }}
+          manifest-path: ${{ matrix.manifest_path }}
+          save-cache: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+      - name: Rust Checks
+        uses: i2mint/wads/actions/rust-checks@master
+        with:
+          project-dir: ${{ matrix.dir }}
+          manifest-path: ${{ matrix.manifest_path }}
+          cargo-test-args: ${{ toJSON(matrix.cargo_test_args) }}
+          deny: ${{ matrix.deny }}
+
   sub-wheels:
     name: Subpackage wheel
     permissions:
       contents: read
     if: "needs.sub-plan.outputs.wheel-matrix != '[]' && needs.sub-plan.outputs.wheel-matrix != ''"
-    needs: [setup, sub-plan]
+    needs: [setup, sub-plan, sub-rust-checks]
     strategy:
       fail-fast: false
       matrix:
@@ -1153,7 +1185,7 @@ jobs:
     permissions:
       contents: write
     if: "needs.sub-plan.outputs.releases != '[]' && needs.sub-plan.outputs.releases != ''"
-    needs: [setup, sub-plan, sub-wheels]
+    needs: [setup, sub-plan, sub-rust-checks, sub-wheels]
     strategy:
       fail-fast: false
       matrix:

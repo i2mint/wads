@@ -655,3 +655,14 @@ def test_sub_publish_is_idempotent_on_rerun():
     sub = text[text.index("  sub-publish:") : text.index("  github-pages:")]
     assert "check-url: https://pypi.org/simple/" in sub
     assert 'skip-existing: "true"' in sub
+
+
+def test_subpackage_rust_checks_gate_the_wheels(tmp_path):
+    """Each releasing subpackage's Rust checks run before its wheels are built (#251)."""
+    import yaml
+
+    jobs = yaml.safe_load(UV_CI.read_text())["jobs"]
+    assert "sub-rust-checks" in jobs["sub-wheels"]["needs"]
+    assert "sub-rust-checks" in jobs["sub-publish"]["needs"]
+    uses = [s.get("uses", "") for s in jobs["sub-rust-checks"]["steps"]]
+    assert any("actions/rust-checks@" in u for u in uses)
