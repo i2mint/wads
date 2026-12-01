@@ -10,6 +10,14 @@ inputs:
     required: false
     default: "dist/*"
 
+  check-url:
+    description: >-
+      Index URL to check before uploading (`uv publish --check-url`): files already
+      there are skipped, so a re-run after a partial upload finishes instead of
+      failing. Empty (default) keeps the plain upload.
+    required: false
+    default: ""
+
 runs:
   using: 'composite'
   steps:
@@ -17,4 +25,10 @@ runs:
       shell: bash
       env:
         UV_PUBLISH_TOKEN: ${{ inputs.pypi-token }}
-      run: uv publish ${{ inputs.packages-path }}
+        CHECK_URL: ${{ inputs.check-url }}
+      run: |
+        if [ -n "$CHECK_URL" ]; then
+          uv publish --check-url "$CHECK_URL" ${{ inputs.packages-path }}
+        else
+          uv publish ${{ inputs.packages-path }}
+        fi

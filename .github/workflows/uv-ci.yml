@@ -1208,7 +1208,12 @@ jobs:
         run: ls -la dist/
 
       - *publish-resolve-token
-      - *publish-upload
+      # Idempotent: a re-run after a partial upload skips the files PyPI already has.
+      - name: Publish to PyPI
+        uses: i2mint/wads/actions/pypi-publish-uv@master
+        with:
+          pypi-token: ${{ secrets.PYPI_PASSWORD || env.PYPI_PASSWORD }}
+          check-url: https://pypi.org/simple/
 
       - name: Commit the release version
         id: bump
@@ -1225,6 +1230,7 @@ jobs:
           message: "Release ${{ matrix.package }} ${{ matrix.version }}"
           ref: ${{ steps.bump.outputs.commit-sha }}
           push: true
+          skip-existing: "true"
 
   # Optional GitHub Pages (skipped when [tool.wads.ci.docs].enabled = false, or
   # when the subject carries the skip-ci or skip-pages marker: setup's

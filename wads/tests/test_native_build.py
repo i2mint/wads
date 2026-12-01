@@ -647,3 +647,11 @@ def test_uv_ci_subpackage_jobs_are_gated_on_the_setup_output():
         assert not {"sub-plan", "sub-wheels", "sub-publish"} & set(jobs[root]["needs"])
     # the root's wheel collector (wheels-*) never picks up a subpackage's wheels
     assert "artifact-prefix: subwheels-" in UV_CI.read_text()
+
+
+def test_sub_publish_is_idempotent_on_rerun():
+    """A re-run after a partial release skips the files PyPI has and the tag already pushed (#252)."""
+    text = UV_CI.read_text()
+    sub = text[text.index("  sub-publish:") : text.index("  github-pages:")]
+    assert "check-url: https://pypi.org/simple/" in sub
+    assert 'skip-existing: "true"' in sub
