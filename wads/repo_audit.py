@@ -468,6 +468,15 @@ def audit_trigger_drift(repo, rep, stub_text):
         )
 
 
+def _subpackage_dirs(repo):
+    """The ``dir`` of each ``[[tool.wads.ci.packages]]`` entry (empty when none)."""
+    data = read_pyproject(repo) or {}
+    entries = data.get("tool", {}).get("wads", {}).get("ci", {}).get("packages", [])
+    if not isinstance(entries, list):
+        return []
+    return [str(e["dir"]) for e in entries if isinstance(e, dict) and e.get("dir")]
+
+
 def audit_ci(repo, rep):
     wf_dir = repo / ".github" / "workflows"
     wf_files = (
@@ -529,6 +538,17 @@ def audit_ci(repo, rep):
         pass  # calls its own uv-ci.yml at this commit: the workflow is the SSOT itself
     elif info["format"] == "uv-inline":
         audit_inline_trigger_gate(repo, rep, text)
+        sub_dirs = _subpackage_dirs(repo)
+        if sub_dirs:
+            rep.add(
+                "HIGH",
+                "ci",
+                f"[[tool.wads.ci.packages]] lists {', '.join(sub_dirs)} but the inline "
+                "uv CI has no subpackage jobs (sub-plan/sub-wheels/sub-publish exist "
+                "only in the reusable workflow): those packages are never released. "
+                "Switch to the stub (`wads-migrate ci-to-stub`)",
+                "wads-migrate",
+            )
         if info.get("stale_pins"):
             rep.add(
                 "MEDIUM",
