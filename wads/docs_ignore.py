@@ -42,15 +42,26 @@ def new_gitignore(text: str) -> str | None:
 def exposed_files(repo: str | Path) -> list[str]:
     """Files under ``docs/`` that are ignored now and would not stay ignored by ``docs/_build/``."""
     out = subprocess.run(
-        ["git", "-C", str(repo), "ls-files", "--others", "--ignored",
-         "--exclude-standard", "--", "docs"],
+        [
+            "git",
+            "-C",
+            str(repo),
+            "ls-files",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--",
+            "docs",
+        ],
         capture_output=True,
         text=True,
     ).stdout.split("\n")
     return [f for f in out if f and not f.startswith(KEEP_IGNORED)]
 
 
-def fix_docs_ignore(repo: str | Path = ".", *, apply: bool = False, force: bool = False) -> dict:
+def fix_docs_ignore(
+    repo: str | Path = ".", *, apply: bool = False, force: bool = False
+) -> dict:
     """Plan (and with ``apply=True`` write) the removal of the legacy ``docs/*`` line.
 
     Returns ``{"status": ..., "exposed": [...]}`` where status is ``"clean"`` (nothing to
