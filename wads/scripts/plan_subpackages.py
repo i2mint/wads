@@ -4,7 +4,7 @@
 Run by the ``plan-subpackages`` action in uv-ci's ``sub-plan`` job, in a checkout with the
 full history and tags. Prints nothing but GitHub Actions outputs:
 
-- ``releases``: JSON list of ``{package, dir, tag_prefix, version}``, one per subpackage
+- ``releases``: JSON list of ``{package, dir, tag_prefix, version, manifest_path, cargo_test_args, deny}``, one per subpackage
   that releases (``wads.subpackages.plan_release``);
 - ``wheel-matrix``: the ``sub-wheels`` matrix rows (one per release x target, each carrying
   its ``version``).
@@ -76,6 +76,10 @@ def plan(repo: Path) -> tuple[list, list]:
                 "dir": package.dir,
                 "tag_prefix": package.tag_prefix,
                 "version": version,
+                # what the sub-rust-checks job needs (relative to ``dir``)
+                "manifest_path": package.native.manifest_path,
+                "cargo_test_args": package.native.options()["cargo_test_args"],
+                "deny": package.native.deny,
             }
         )
         matrix += [{**row, "version": version} for row in package.wheel_matrix()]
