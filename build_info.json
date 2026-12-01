@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-01T00:38:09Z",
+  "built_at": "2026-12-01T00:54:35Z",
   "package": {
     "name": "wads",
-    "version": "0.2.110",
+    "version": "0.2.111",
     "display_name": "wads",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "4b1dc0805412c8b9e8d1f2d95b3be538e290e08e",
-    "short_commit": "4b1dc08",
+    "commit": "0d2cc078d2f9a923c29b924d150c2abeca51436e",
+    "short_commit": "0d2cc07",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/4b1dc0805412c8b9e8d1f2d95b3be538e290e08e",
+    "commit_url": "https://github.com/i2mint/wads/commit/0d2cc078d2f9a923c29b924d150c2abeca51436e",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "4b1dc0805412c8b9e8d1f2d95b3be538e290e08e",
+    "sha": "0d2cc078d2f9a923c29b924d150c2abeca51436e",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "46546149434",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/46546149434",
+    "run_id": "46548590319",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/46548590319",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.110",
+    "latest": "0.2.111",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 4b1dc0805412c8b9e8d1f2d95b3be538e290e08e\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 0d2cc078d2f9a923c29b924d150c2abeca51436e\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

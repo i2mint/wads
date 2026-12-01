@@ -315,8 +315,8 @@
 
 <span class="sd">Migrating a package that already releases from a hand-written workflow: create its first</span>
 <span class="sd">tag (``&lt;tag_prefix&gt;&lt;current version&gt;``) before enabling this, or the first run, finding no tag,</span>
-<span class="sd">releases the version in ``pyproject.toml``. Two things are not covered yet: the Rust checks</span>
-<span class="sd">(fmt, clippy, cargo test) run only for the root native path, not for a subpackage, and the</span>
+<span class="sd">releases the version in ``pyproject.toml``. The Rust checks (fmt, clippy, cargo test) run for each</span>
+<span class="sd">releasing subpackage in the ``sub-rust-checks`` job, ahead of its wheels. Not covered yet: the</span>
 <span class="sd">inline ``wads/data/github_ci_uv.yml`` has no subpackage jobs (the reusable workflow only).</span>
 
 <span class="sd">Everything here is standard library only: the CI jobs load this file by path</span>
@@ -622,7 +622,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=b62ea1f4"></script>
+</div><script src="../../_static/documentation_options.js?v=1f6ed592"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
