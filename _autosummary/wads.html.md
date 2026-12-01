@@ -23,6 +23,7 @@ wads --help
 | [`ci_secrets`](wads.ci_secrets.html.md#module-wads.ci_secrets)                   | Canonical registry of CI secret names for wads-managed projects.                                                                 |
 | [`ci_trigger`](wads.ci_trigger.html.md#module-wads.ci_trigger)                   | On-demand CI: render a repo's caller stub from `[tool.wads.ci.trigger]`, and flip a repo to on-demand in one idempotent command. |
 | [`config_comparison`](wads.config_comparison.html.md#module-wads.config_comparison)     | Compare project configuration files (pyproject.toml, setup.cfg, MANIFEST.in) against templates.                                  |
+| [`docs_ignore`](wads.docs_ignore.html.md#module-wads.docs_ignore)                 | Remove the legacy `docs/*` line from a repo's `.gitignore` (i2mint/wads#249).                                                    |
 | [`fleet_migrate`](wads.fleet_migrate.html.md#module-wads.fleet_migrate)             | Batch migration helpers across the user's local Python ecosystem.                                                                |
 | [`install_skills`](wads.install_skills.html.md#module-wads.install_skills)           | Install wads Claude Code skills to ~/.claude/skills/ for global availability.                                                    |
 | [`install_system_deps`](wads.install_system_deps.html.md#module-wads.install_system_deps) | Install system dependencies from [tool.wads.ops.\*] sections in pyproject.toml.                                                  |

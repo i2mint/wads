@@ -213,6 +213,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.ci_secrets.html">wads.ci_secrets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.ci_trigger.html">wads.ci_trigger</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.config_comparison.html">wads.config_comparison</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.docs_ignore.html">wads.docs_ignore</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.fleet_migrate.html">wads.fleet_migrate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.install_skills.html">wads.install_skills</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.install_system_deps.html">wads.install_system_deps</a></li>
@@ -2032,6 +2033,21 @@
         <span class="p">),</span>
     <span class="p">)</span>
 
+    <span class="n">di_parser</span> <span class="o">=</span> <span class="n">subparsers</span><span class="o">.</span><span class="n">add_parser</span><span class="p">(</span>
+        <span class="s2">"docs-ignore"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Remove the legacy 'docs/*' line from .gitignore (keeps docs/_build/ "</span>
+            <span class="s2">"ignored); refuses when ignored files under docs/ would be exposed."</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">di_parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">"repo"</span><span class="p">,</span> <span class="n">nargs</span><span class="o">=</span><span class="s2">"?"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"."</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"Repo directory"</span><span class="p">)</span>
+    <span class="n">di_parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--apply"</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"Write the change (default: plan only)"</span>
+    <span class="p">)</span>
+    <span class="n">di_parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--force"</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">"store_true"</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"Proceed even if files would be exposed"</span>
+    <span class="p">)</span>
+
     <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">args</span><span class="o">.</span><span class="n">command</span><span class="p">:</span>
@@ -2127,6 +2143,16 @@
                 <span class="s2">"and that secrets.PYPI_PASSWORD is a PyPI API token."</span><span class="p">,</span>
                 <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
             <span class="p">)</span>
+
+        <span class="k">elif</span> <span class="n">args</span><span class="o">.</span><span class="n">command</span> <span class="o">==</span> <span class="s2">"docs-ignore"</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">wads.docs_ignore</span><span class="w"> </span><span class="kn">import</span> <span class="n">fix_docs_ignore</span>
+
+            <span class="n">result</span> <span class="o">=</span> <span class="n">fix_docs_ignore</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">repo</span><span class="p">,</span> <span class="n">apply</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">apply</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">force</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">result</span><span class="p">[</span><span class="s1">'status'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">repo</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"exposed"</span><span class="p">]:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  would be exposed: </span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">result</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"blocked"</span><span class="p">:</span>
+                <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
 
         <span class="k">elif</span> <span class="n">args</span><span class="o">.</span><span class="n">command</span> <span class="o">==</span> <span class="s2">"fleet-stub"</span><span class="p">:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">wads.fleet_migrate</span><span class="w"> </span><span class="kn">import</span> <span class="n">fleet_stub</span><span class="p">,</span> <span class="n">DEFAULT_STATE_FILE</span>
@@ -2272,7 +2298,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=1f6ed592"></script>
+</div><script src="../../_static/documentation_options.js?v=3fdf4f79"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

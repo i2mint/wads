@@ -1,0 +1,20 @@
+wads.docs\_ignore
+=================
+
+.. automodule:: wads.docs_ignore
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      KEEP_IGNORED
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      exposed_files
+      fix_docs_ignore
+      new_gitignore
+   

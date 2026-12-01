@@ -23,6 +23,7 @@
    ci_secrets
    ci_trigger
    config_comparison
+   docs_ignore
    fleet_migrate
    install_skills
    install_system_deps

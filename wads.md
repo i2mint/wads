@@ -1,4 +1,4 @@
-> built 2026-12-01 00:54 UTC from 0d2cc07 (master) · wads 0.2.111. Details: build_info.json
+> built 2026-12-01 01:05 UTC from 805cf15 (master) · wads 0.2.112. Details: build_info.json
 
 # index.html.md
 
@@ -3351,6 +3351,71 @@ summary of what needs attention.
 ```
 
 
+# _autosummary/wads.docs_ignore.html.md
+
+# wads.docs_ignore
+
+Remove the legacy `docs/*` line from a repo’s `.gitignore` (i2mint/wads#249).
+
+Old wads templates ignored the whole `docs/` directory, which silently drops
+hand-written docs. [`fix_docs_ignore()`](_autosummary/wads.docs_ignore.html.md#wads.docs_ignore.fix_docs_ignore) deletes those lines, keeps build output
+ignored with `docs/_build/`, and first checks that no file under `docs/` that is
+ignored today would show up as untracked afterwards.
+
+```pycon
+>>> new_gitignore("*.pyc\ndocs/*\n")
+'*.pyc\ndocs/_build/\n'
+>>> new_gitignore("docs/*\ndocs/_build/\n")
+'docs/_build/\n'
+>>> new_gitignore("*.pyc\n") is None
+True
+```
+
+### Module Attributes
+
+| [`KEEP_IGNORED`](_autosummary/wads.docs_ignore.html.md#wads.docs_ignore.KEEP_IGNORED)   | build output stays ignored.   |
+|-----------------------------------------------------------------|-------------------------------|
+
+### Functions
+
+| [`exposed_files`](_autosummary/wads.docs_ignore.html.md#wads.docs_ignore.exposed_files)(repo)                   | Files under `docs/` that are ignored now and would not stay ignored by `docs/_build/`.   |
+|----------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
+| [`fix_docs_ignore`](_autosummary/wads.docs_ignore.html.md#wads.docs_ignore.fix_docs_ignore)([repo, apply, force]) | Plan (and with `apply=True` write) the removal of the legacy `docs/*` line.              |
+| [`new_gitignore`](_autosummary/wads.docs_ignore.html.md#wads.docs_ignore.new_gitignore)(text)                   | `.gitignore` text without the legacy docs lines, or `None` if there are none.            |
+
+### wads.docs_ignore.KEEP_IGNORED *= 'docs/_build/'*
+
+build output stays ignored.
+
+* **Type:**
+  What replaces the legacy line
+
+### wads.docs_ignore.exposed_files(repo)
+
+Files under `docs/` that are ignored now and would not stay ignored by `docs/_build/`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### wads.docs_ignore.fix_docs_ignore(repo='.', , apply=False, force=False)
+
+Plan (and with `apply=True` write) the removal of the legacy `docs/*` line.
+
+Returns `{"status": ..., "exposed": [...]}` where status is `"clean"` (nothing to
+do), `"blocked"` (files under `docs/` would be exposed; pass `force=True` to
+proceed), `"planned"` or `"fixed"`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### wads.docs_ignore.new_gitignore(text)
+
+`.gitignore` text without the legacy docs lines, or `None` if there are none.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+
 # _autosummary/wads.fleet_migrate.html.md
 
 # wads.fleet_migrate
@@ -3483,6 +3548,7 @@ wads --help
 | [`ci_secrets`](_autosummary/wads.ci_secrets.html.md#module-wads.ci_secrets)                   | Canonical registry of CI secret names for wads-managed projects.                                                                 |
 | [`ci_trigger`](_autosummary/wads.ci_trigger.html.md#module-wads.ci_trigger)                   | On-demand CI: render a repo's caller stub from `[tool.wads.ci.trigger]`, and flip a repo to on-demand in one idempotent command. |
 | [`config_comparison`](_autosummary/wads.config_comparison.html.md#module-wads.config_comparison)     | Compare project configuration files (pyproject.toml, setup.cfg, MANIFEST.in) against templates.                                  |
+| [`docs_ignore`](_autosummary/wads.docs_ignore.html.md#module-wads.docs_ignore)                 | Remove the legacy `docs/*` line from a repo's `.gitignore` (i2mint/wads#249).                                                    |
 | [`fleet_migrate`](_autosummary/wads.fleet_migrate.html.md#module-wads.fleet_migrate)             | Batch migration helpers across the user's local Python ecosystem.                                                                |
 | [`install_skills`](_autosummary/wads.install_skills.html.md#module-wads.install_skills)           | Install wads Claude Code skills to ~/.claude/skills/ for global availability.                                                    |
 | [`install_system_deps`](_autosummary/wads.install_system_deps.html.md#module-wads.install_system_deps) | Install system dependencies from [tool.wads.ops.\*] sections in pyproject.toml.                                                  |
@@ -9977,7 +10043,7 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-12-01 00:54 UTC** from commit <a href="https://github.com/i2mint/wads/commit/0d2cc078d2f9a923c29b924d150c2abeca51436e"><code>0d2cc07</code></a> on branch <code>master</code>, for **wads 0.2.111** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 01:05 UTC** from commit <a href="https://github.com/i2mint/wads/commit/805cf15885894223672ec4c3eacb5d069e8d6521"><code>805cf15</code></a> on branch <code>master</code>, for **wads 0.2.112** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9986,7 +10052,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/0d2cc078d2f9a923c29b924d150c2abeca51436e"><code>0d2cc078d2f9a923c29b924d150c2abeca51436e</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/805cf15885894223672ec4c3eacb5d069e8d6521"><code>805cf15885894223672ec4c3eacb5d069e8d6521</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -9997,9 +10063,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46548590319">46548590319</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46549894478">46549894478</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>0d2cc078d2f9a923c29b924d150c2abeca51436e</code> (in the history of the built commit) |
+| Event commit | <code>805cf15885894223672ec4c3eacb5d069e8d6521</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10024,13 +10090,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.111/">0.2.111</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/wads/0.2.112/">0.2.112</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 0d2cc078d2f9a923c29b924d150c2abeca51436e
+git checkout 805cf15885894223672ec4c3eacb5d069e8d6521
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
