@@ -1702,6 +1702,21 @@ def main():
         ),
     )
 
+    di_parser = subparsers.add_parser(
+        "docs-ignore",
+        help=(
+            "Remove the legacy 'docs/*' line from .gitignore (keeps docs/_build/ "
+            "ignored); refuses when ignored files under docs/ would be exposed."
+        ),
+    )
+    di_parser.add_argument("repo", nargs="?", default=".", help="Repo directory")
+    di_parser.add_argument(
+        "--apply", action="store_true", help="Write the change (default: plan only)"
+    )
+    di_parser.add_argument(
+        "--force", action="store_true", help="Proceed even if files would be exposed"
+    )
+
     args = parser.parse_args()
 
     if not args.command:
@@ -1797,6 +1812,16 @@ def main():
                 "and that secrets.PYPI_PASSWORD is a PyPI API token.",
                 file=sys.stderr,
             )
+
+        elif args.command == "docs-ignore":
+            from wads.docs_ignore import fix_docs_ignore
+
+            result = fix_docs_ignore(args.repo, apply=args.apply, force=args.force)
+            print(f"{result['status']}: {args.repo}")
+            for f in result["exposed"]:
+                print(f"  would be exposed: {f}")
+            if result["status"] == "blocked":
+                sys.exit(1)
 
         elif args.command == "fleet-stub":
             from wads.fleet_migrate import fleet_stub, DEFAULT_STATE_FILE
