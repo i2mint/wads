@@ -33,6 +33,8 @@ from wads.user_dirs import read_user_preferences, write_user_preferences, name_c
 
 ### 1. Understand what the user wants
 
+**First, is a new package warranted?** Before naming or creating anything, check whether one of the user's existing packages could host this (a new module or function), or whether a light, permissively licensed library already does it. If the agent setup provides a new-package gate (for example a `pkg-gate` agent), run it first and continue only on its "build new" verdict.
+
 Determine the scope. The user may want:
 - **Full setup**: Name → repo → files → commit/push (guide them through everything)
 - **Just naming help**: Check availability, suggest names
