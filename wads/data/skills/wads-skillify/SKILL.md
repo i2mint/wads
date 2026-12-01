@@ -91,11 +91,14 @@ edit to **opsward-subagents**. Guideline skills stay inline only.
 
 ## Step 2 — layout, distribution & spec → defer to skill-package-setup
 
-The policy in one paragraph (skill-package-setup is authoritative): real skill
-files live in **exactly one non-hidden location** — `{pkg}/data/skills/` for a
-pip-installable package whose skills should ship with `pip install` (this `wads`
-repo itself uses that: its skills are in `wads/data/skills/`), else top-level
-`skills/`. **Never both.** `gh skill` discovers any non-hidden `**/skills/*/SKILL.md`;
+The policy in one paragraph (skill-package-setup is authoritative): the default
+for every repository, pip packages included, is **`repo-skills`** — real skill
+files in top-level `skills/`, installed with `gh skill install`. Scaffold and
+suggest `skills/`, never `{pkg}/data/skills/`, unless the user asks for the skills
+to ship inside `pip install` (the opt-in **`package-data-skills`** method; this
+`wads` repo itself uses it, so its skills are in `wads/data/skills/`). Existing
+repos are not moved. Real skill files live in **exactly one non-hidden location**;
+**never both.** `gh skill` discovers any non-hidden `**/skills/*/SKILL.md`;
 Claude Code reads only `.claude/skills/`, so commit one **relative** symlink per
 skill there. Frontmatter must be Agent-Skills-spec-clean (folder name == `name`;
 custom keys like `audience` under `metadata`; no Claude-only fields).
@@ -119,7 +122,7 @@ the facts to hand it:
 ```text
 gh skill install OWNER/REPO NAME --agent claude-code
 npx skills add OWNER/REPO --skill NAME
-pip install PKG        # where skills ship in {pkg}/data/skills (+ skill link-skills)
+pip install PKG        # only when the repo opted into package-data skills ({pkg}/data/skills, + skill link-skills)
 ```
 
 ## Step 4 — align existing skills (delegate)
@@ -128,7 +131,7 @@ pip install PKG        # where skills ship in {pkg}/data/skills (+ skill link-sk
 |---|---|
 | Skill content stale vs the code it describes | **skill-sync** |
 | Description weak / skill under-triggers | **skill-creator** |
-| Skill should ship with `pip install` (package-data wiring) | **skill-enable** |
+| User asks for skills to ship with `pip install` (opt-in package-data wiring) | **skill-enable** |
 | Skills missing from the README | **skill-docs** |
 | Repo needs a new skill written | **skill-build** |
 
@@ -148,7 +151,7 @@ pip install PKG        # where skills ship in {pkg}/data/skills (+ skill link-sk
   defers to (in the `skill` package; `pip install 'wads[skills]'`).
 - **wads-repo-doctor** — the orchestrator that dispatches here.
 - **skill-build** / **skill-creator** — author skill content + optimize descriptions.
-- **skill-enable** — ship skills via `pip` (`{pkg}/data/skills/` wiring).
+- **skill-enable** — opt-in: ship skills via `pip` (`{pkg}/data/skills/` wiring).
 - **skill-docs** — README/skills documentation.
 - **skill-sync** — keep skill content in sync with code.
 - **opsward-subagents** — decide which skills should also run as subagents and
