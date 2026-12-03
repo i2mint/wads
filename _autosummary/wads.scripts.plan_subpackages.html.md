@@ -5,7 +5,7 @@ Decide which subpackages release now (`[[tool.wads.ci.packages]]`, i2mint/wads#2
 Run by the `plan-subpackages` action in uv-ci’s `sub-plan` job, in a checkout with the
 full history and tags. Prints nothing but GitHub Actions outputs:
 
-- `releases`: JSON list of `{package, dir, tag_prefix, version, manifest_path, cargo_test_args, deny}`, one per subpackage
+- `releases`: JSON list of `{package, dir, tag_prefix, version, manifest_path, cargo_test_args, deny, crates, crates_dir}`, one per subpackage
   that releases (`wads.subpackages.plan_release`);
 - `wheel-matrix`: the `sub-wheels` matrix rows (one per release x target, each carrying
   its `version`).

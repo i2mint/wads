@@ -306,7 +306,7 @@
 <p>Run by the <code class="docutils literal notranslate"><span class="pre">plan-subpackages</span></code> action in uv-ci’s <code class="docutils literal notranslate"><span class="pre">sub-plan</span></code> job, in a checkout with the
 full history and tags. Prints nothing but GitHub Actions outputs:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">releases</span></code>: JSON list of <code class="docutils literal notranslate"><span class="pre">{package,</span> <span class="pre">dir,</span> <span class="pre">tag_prefix,</span> <span class="pre">version,</span> <span class="pre">manifest_path,</span> <span class="pre">cargo_test_args,</span> <span class="pre">deny}</span></code>, one per subpackage
+<li><p><code class="docutils literal notranslate"><span class="pre">releases</span></code>: JSON list of <code class="docutils literal notranslate"><span class="pre">{package,</span> <span class="pre">dir,</span> <span class="pre">tag_prefix,</span> <span class="pre">version,</span> <span class="pre">manifest_path,</span> <span class="pre">cargo_test_args,</span> <span class="pre">deny,</span> <span class="pre">crates,</span> <span class="pre">crates_dir}</span></code>, one per subpackage
 that releases (<code class="docutils literal notranslate"><span class="pre">wads.subpackages.plan_release</span></code>);</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">wheel-matrix</span></code>: the <code class="docutils literal notranslate"><span class="pre">sub-wheels</span></code> matrix rows (one per release x target, each carrying
 its <code class="docutils literal notranslate"><span class="pre">version</span></code>).</p></li>
@@ -405,7 +405,7 @@ its <code class="docutils literal notranslate"><span class="pre">version</span><
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=7ebc7aaf"></script>
+</div><script src="../_static/documentation_options.js?v=d7fc0ec9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

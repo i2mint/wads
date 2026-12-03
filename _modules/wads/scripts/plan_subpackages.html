@@ -298,7 +298,7 @@
 <span class="sd">Run by the ``plan-subpackages`` action in uv-ci's ``sub-plan`` job, in a checkout with the</span>
 <span class="sd">full history and tags. Prints nothing but GitHub Actions outputs:</span>
 
-<span class="sd">- ``releases``: JSON list of ``{package, dir, tag_prefix, version, manifest_path, cargo_test_args, deny}``, one per subpackage</span>
+<span class="sd">- ``releases``: JSON list of ``{package, dir, tag_prefix, version, manifest_path, cargo_test_args, deny, crates, crates_dir}``, one per subpackage</span>
 <span class="sd">  that releases (``wads.subpackages.plan_release``);</span>
 <span class="sd">- ``wheel-matrix``: the ``sub-wheels`` matrix rows (one per release x target, each carrying</span>
 <span class="sd">  its ``version``).</span>
@@ -309,6 +309,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -376,6 +377,12 @@
                 <span class="s2">"manifest_path"</span><span class="p">:</span> <span class="n">package</span><span class="o">.</span><span class="n">native</span><span class="o">.</span><span class="n">manifest_path</span><span class="p">,</span>
                 <span class="s2">"cargo_test_args"</span><span class="p">:</span> <span class="n">package</span><span class="o">.</span><span class="n">native</span><span class="o">.</span><span class="n">options</span><span class="p">()[</span><span class="s2">"cargo_test_args"</span><span class="p">],</span>
                 <span class="s2">"deny"</span><span class="p">:</span> <span class="n">package</span><span class="o">.</span><span class="n">native</span><span class="o">.</span><span class="n">deny</span><span class="p">,</span>
+                <span class="c1"># crates.io (wads#256): the crates this subpackage publishes, in order,</span>
+                <span class="c1"># and their Cargo workspace relative to the repo root</span>
+                <span class="s2">"crates"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">package</span><span class="o">.</span><span class="n">native</span><span class="o">.</span><span class="n">publish_crates</span><span class="p">),</span>
+                <span class="s2">"crates_dir"</span><span class="p">:</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span>
+                    <span class="n">posixpath</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">package</span><span class="o">.</span><span class="n">dir</span><span class="p">,</span> <span class="n">package</span><span class="o">.</span><span class="n">native</span><span class="o">.</span><span class="n">options</span><span class="p">()[</span><span class="s2">"crates_dir"</span><span class="p">])</span>
+                <span class="p">),</span>
             <span class="p">}</span>
         <span class="p">)</span>
         <span class="n">matrix</span> <span class="o">+=</span> <span class="p">[{</span><span class="o">**</span><span class="n">row</span><span class="p">,</span> <span class="s2">"version"</span><span class="p">:</span> <span class="n">version</span><span class="p">}</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">package</span><span class="o">.</span><span class="n">wheel_matrix</span><span class="p">()]</span>
@@ -431,7 +438,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=7ebc7aaf"></script>
+</div><script src="../../../_static/documentation_options.js?v=d7fc0ec9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

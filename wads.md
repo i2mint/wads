@@ -1,4 +1,4 @@
-> built 2026-12-01 12:31 UTC from 49874e3 (master) · wads 0.2.114. Details: build_info.json
+> built 2026-12-03 11:07 UTC from 309c44d (master) · wads 0.2.115. Details: build_info.json
 
 # index.html.md
 
@@ -8254,7 +8254,7 @@ Decide which subpackages release now (`[[tool.wads.ci.packages]]`, i2mint/wads#2
 Run by the `plan-subpackages` action in uv-ci’s `sub-plan` job, in a checkout with the
 full history and tags. Prints nothing but GitHub Actions outputs:
 
-- `releases`: JSON list of `{package, dir, tag_prefix, version, manifest_path, cargo_test_args, deny}`, one per subpackage
+- `releases`: JSON list of `{package, dir, tag_prefix, version, manifest_path, cargo_test_args, deny, crates, crates_dir}`, one per subpackage
   that releases (`wads.subpackages.plan_release`);
 - `wheel-matrix`: the `sub-wheels` matrix rows (one per release x target, each carrying
   its `version`).
@@ -8928,7 +8928,9 @@ Tags are `<tag_prefix><version>`, so they do not collide with the root’s bare 
 Migrating a package that already releases from a hand-written workflow: create its first
 tag (`<tag_prefix><current version>`) before enabling this, or the first run, finding no tag,
 releases the version in `pyproject.toml`. The Rust checks (fmt, clippy, cargo test) run for each
-releasing subpackage in the `sub-rust-checks` job, ahead of its wheels. Not covered yet: the
+releasing subpackage in the `sub-rust-checks` job, ahead of its wheels. A subpackage’s own `[tool.wads.ci.build.native]` `publish_crates` /
+`crates_dir` (relative to its dir) feed the `sub-crates-dry-run` and `sub-crates` jobs, which run
+before that package’s `sub-publish` (crates.io, then PyPI). Not covered yet: the
 inline `wads/data/github_ci_uv.yml` has no subpackage jobs (the reusable workflow only).
 
 Everything here is standard library only: the CI jobs load this file by path
@@ -10095,16 +10097,18 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-12-01 12:31 UTC** from commit <a href="https://github.com/i2mint/wads/commit/49874e3a7b190e56811da478e5597b199900c56c"><code>49874e3</code></a> on branch <code>master</code>, for **wads 0.2.114** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-03 11:07 UTC** from commit <a href="https://github.com/i2mint/wads/commit/309c44d2972eebcfc3ea95a3fa7ec04abc8ae49e"><code>309c44d</code></a> on branch <code>master</code>, for **wads 0.2.115** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.2.115) is behind the latest release on PyPI (0.2.116): `pip install wads` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/49874e3a7b190e56811da478e5597b199900c56c"><code>49874e3a7b190e56811da478e5597b199900c56c</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/309c44d2972eebcfc3ea95a3fa7ec04abc8ae49e"><code>309c44d2972eebcfc3ea95a3fa7ec04abc8ae49e</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -10115,9 +10119,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/46646275974">46646275974</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/47092275905">47092275905</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>49874e3a7b190e56811da478e5597b199900c56c</code> (in the history of the built commit) |
+| Event commit | <code>309c44d2972eebcfc3ea95a3fa7ec04abc8ae49e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10142,13 +10146,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.114/">0.2.114</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/wads/0.2.116/">0.2.116</a>, newer than the documented version (0.2.115).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 49874e3a7b190e56811da478e5597b199900c56c
+git checkout 309c44d2972eebcfc3ea95a3fa7ec04abc8ae49e
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
