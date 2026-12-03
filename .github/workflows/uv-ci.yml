@@ -1180,12 +1180,77 @@ jobs:
           project-dir: ${{ matrix.dir }}
           python-version: ${{ fromJson(needs.setup.outputs.python-versions)[0] }}
 
+  # crates.io for a subpackage (wads#256): its own [tool.wads.ci.build.native] publish_crates /
+  # crates_dir (relative to its dir) feed these, one leg per releasing subpackage, in the order
+  # the root path uses: dry run, then publish, then that package's PyPI `sub-publish`. A package
+  # with no publish_crates runs the legs with every step skipped, so nothing waits on a skipped job.
+  sub-crates-dry-run:
+    name: Crates dry run ${{ matrix.package }}
+    permissions:
+      contents: read
+    if: "needs.sub-plan.outputs.releases != '[]' && needs.sub-plan.outputs.releases != ''"
+    needs: [setup, sub-plan]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.sub-plan.outputs.releases) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        if: join(matrix.crates, '') != ''
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        if: join(matrix.crates, '') != ''
+        uses: i2mint/wads/actions/setup-rust@master
+        with:
+          project-dir: ${{ matrix.crates_dir }}
+          manifest-path: Cargo.toml
+      - name: cargo publish --dry-run
+        if: join(matrix.crates, '') != ''
+        uses: i2mint/wads/actions/publish-crates@master
+        with:
+          crates: ${{ toJSON(matrix.crates) }}
+          crates-dir: ${{ matrix.crates_dir }}
+          dry-run: "true"
+
+  sub-crates:
+    name: Publish crates ${{ matrix.package }}
+    permissions:
+      contents: read
+    if: "needs.sub-plan.outputs.releases != '[]' && needs.sub-plan.outputs.releases != ''"
+    needs: [setup, sub-plan, sub-rust-checks, sub-crates-dry-run]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.sub-plan.outputs.releases) }}
+    runs-on: ubuntu-latest
+    # No concurrency group: a crate version already on crates.io is skipped, so a re-run is safe.
+    steps:
+      - uses: actions/checkout@v6
+        if: join(matrix.crates, '') != ''
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        if: join(matrix.crates, '') != ''
+        uses: i2mint/wads/actions/setup-rust@master
+        with:
+          project-dir: ${{ matrix.crates_dir }}
+          manifest-path: Cargo.toml
+      - name: cargo publish
+        if: join(matrix.crates, '') != ''
+        uses: i2mint/wads/actions/publish-crates@master
+        with:
+          crates: ${{ toJSON(matrix.crates) }}
+          crates-dir: ${{ matrix.crates_dir }}
+          registry-token: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
   sub-publish:
     name: Publish ${{ matrix.package }}
     permissions:
       contents: write
     if: "needs.sub-plan.outputs.releases != '[]' && needs.sub-plan.outputs.releases != ''"
-    needs: [setup, sub-plan, sub-rust-checks, sub-wheels]
+    needs: [setup, sub-plan, sub-rust-checks, sub-wheels, sub-crates]
     strategy:
       fail-fast: false
       matrix:

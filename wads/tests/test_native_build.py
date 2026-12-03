@@ -341,8 +341,13 @@ def test_ci_local_runs_cargo_deny_only_with_a_deny_toml(tmp_path, monkeypatch):
     runner = FakeRunner((["cargo", "metadata"], RunResult(0, meta())))
     run_ci_local(tmp_path, runner=runner, environ={}, out=io.StringIO())
     assert [
-        "cargo", "deny", "--manifest-path", "rust/py/Cargo.toml", "check",
-        "--config", str(tmp_path / "deny.toml"),
+        "cargo",
+        "deny",
+        "--manifest-path",
+        "rust/py/Cargo.toml",
+        "check",
+        "--config",
+        str(tmp_path / "deny.toml"),
     ] in runner.argvs()
 
 
@@ -352,10 +357,15 @@ def test_rust_checks_action_runs_cargo_deny_when_a_deny_toml_exists():
     )
     steps = {s["name"]: s for s in action["runs"]["steps"]}
     assert steps["cargo deny"]["if"] == "steps.deny.outputs.present == 'true'"
-    assert steps["Install cargo-deny"]["with"]["tool"] == "cargo-deny@${{ inputs.deny-version }}"
+    assert (
+        steps["Install cargo-deny"]["with"]["tool"]
+        == "cargo-deny@${{ inputs.deny-version }}"
+    )
     # uv-ci feeds the native `deny` option to the action
     uv = UV_CI.read_text()
-    assert "deny: ${{ fromJson(needs.setup.outputs.native-options || '{}').deny }}" in uv
+    assert (
+        "deny: ${{ fromJson(needs.setup.outputs.native-options || '{}').deny }}" in uv
+    )
 
 
 def test_native_deny_option():
@@ -666,3 +676,65 @@ def test_subpackage_rust_checks_gate_the_wheels(tmp_path):
     assert "sub-rust-checks" in jobs["sub-publish"]["needs"]
     uses = [s.get("uses", "") for s in jobs["sub-rust-checks"]["steps"]]
     assert any("actions/rust-checks@" in u for u in uses)
+
+
+def test_subpackage_crates_jobs_run_before_its_pypi_publish():
+    """A subpackage's publish_crates feed per-package crates jobs, before sub-publish (#256)."""
+    import yaml
+
+    jobs = yaml.safe_load(UV_CI.read_text())["jobs"]
+    assert "sub-crates-dry-run" in jobs["sub-crates"]["needs"]
+    assert "sub-rust-checks" in jobs["sub-crates"]["needs"]
+    assert "sub-crates" in jobs["sub-publish"]["needs"]  # crates.io, then PyPI
+    for name in ("sub-crates-dry-run", "sub-crates"):
+        uses = [s.get("uses", "") for s in jobs[name]["steps"]]
+        assert any("actions/publish-crates@" in u for u in uses)
+        # a package without crates skips every step instead of skipping the job
+        assert all(
+            "matrix.crates" in s.get("if", "")
+            for s in jobs[name]["steps"]
+            if "uses" in s
+        )
+    # the root path's crates jobs stay out of the subpackage chain
+    assert not {"sub-crates", "sub-crates-dry-run"} & set(
+        jobs["publish-native"]["needs"]
+    )
+
+
+def test_plan_carries_a_subpackages_crates(tmp_path):
+    import subprocess
+
+    from wads.scripts.plan_subpackages import plan
+
+    def git(*a):
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(tmp_path),
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                *a,
+            ],
+            check=True,
+            capture_output=True,
+        )
+
+    (tmp_path / "rust").mkdir()
+    (tmp_path / "rust" / "pyproject.toml").write_text(
+        '[project]\nname = "pkg-rust"\nversion = "0.1.0"\n'
+        '[build-system]\nbuild-backend = "maturin"\n'
+        '[tool.wads.ci.build.native]\npublish_crates = ["pkg-core"]\ncrates_dir = "ws"\n'
+    )
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "pkg"\nversion = "1.0.0"\n'
+        '[[tool.wads.ci.packages]]\ndir = "rust"\ntag_prefix = "r-v"\n'
+    )
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "one")
+    releases, _ = plan(tmp_path)
+    assert releases[0]["crates"] == ["pkg-core"]
+    assert releases[0]["crates_dir"] == "rust/ws"

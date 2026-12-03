@@ -24,7 +24,9 @@ Tags are ``<tag_prefix><version>``, so they do not collide with the root's bare 
 Migrating a package that already releases from a hand-written workflow: create its first
 tag (``<tag_prefix><current version>``) before enabling this, or the first run, finding no tag,
 releases the version in ``pyproject.toml``. The Rust checks (fmt, clippy, cargo test) run for each
-releasing subpackage in the ``sub-rust-checks`` job, ahead of its wheels. Not covered yet: the
+releasing subpackage in the ``sub-rust-checks`` job, ahead of its wheels. A subpackage's own ``[tool.wads.ci.build.native]`` ``publish_crates`` /
+``crates_dir`` (relative to its dir) feed the ``sub-crates-dry-run`` and ``sub-crates`` jobs, which run
+before that package's ``sub-publish`` (crates.io, then PyPI). Not covered yet: the
 inline ``wads/data/github_ci_uv.yml`` has no subpackage jobs (the reusable workflow only).
 
 Everything here is standard library only: the CI jobs load this file by path
