@@ -1,4 +1,4 @@
-> built 2026-12-03 11:07 UTC from 309c44d (master) · wads 0.2.115. Details: build_info.json
+> built 2026-12-03 11:12 UTC from 0b86a3d (master) · wads 0.2.116. Details: build_info.json
 
 # index.html.md
 
@@ -3621,6 +3621,7 @@ wads --help
 | [`subpackages`](_autosummary/wads.subpackages.html.md#module-wads.subpackages)                 | Release a second package that lives in a subdirectory of the repo (i2mint/wads#220).                                             |
 | [`templating`](_autosummary/wads.templating.html.md#module-wads.templating)                   | Declarative, template-source-driven generation engine.                                                                           |
 | [`toml_util`](_autosummary/wads.toml_util.html.md#module-wads.toml_util)                     | Utilities for reading and writing pyproject.toml files.                                                                          |
+| [`undeclared_imports`](_autosummary/wads.undeclared_imports.html.md#module-wads.undeclared_imports)   | Find imports a project does not declare as dependencies, and prepare its `[tool.wads.ci]`.                                       |
 | [`user_dirs`](_autosummary/wads.user_dirs.html.md#module-wads.user_dirs)                     | Platform-appropriate user directories for wads configuration and data.                                                           |
 | [`util`](_autosummary/wads.util.html.md#module-wads.util)                               | wads util                                                                                                                        |
 | [`version_sync`](_autosummary/wads.version_sync.html.md#module-wads.version_sync)               | One version number for a Python package and its npm twin (i2mint/wads#210).                                                      |
@@ -9396,6 +9397,124 @@ Write data to pyproject.toml in the specified package directory.
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 
+# _autosummary/wads.undeclared_imports.html.md
+
+# wads.undeclared_imports
+
+Find imports a project does not declare as dependencies, and prepare its `[tool.wads.ci]`.
+
+Old `install_requires` lists were often incomplete (numpy, pandas, google- *, six…),
+and the gap only surfaced at the first CI run. :func:\`undeclared_imports\` scans the
+project’s source \*statically* (an AST walk: it never imports anything, so import-time side
+effects such as downloads or credential reads cannot run) and reports the distributions
+that are imported but not declared in `[project].dependencies` or any optional extra.
+
+It is a *warning* aid, not a gate: a static scan misses dynamic imports and can over-report
+(a conditional or optional import). Imports guarded by `try/except ImportError` and by
+`if TYPE_CHECKING` are skipped for that reason.
+
+[`ensure_ci_section()`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.ensure_ci_section) is the other half of `ci-to-uv`: a workflow on the uv template
+needs `[tool.wads.ci]` (`project_name`, and `install.extras` when the tests need an
+extra), so it adds the minimal section when the project has none.
+
+### Module Attributes
+
+| [`IMPORT_TO_DISTRIBUTION`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.IMPORT_TO_DISTRIBUTION)   | import name -> distribution name, where they differ and the installed metadata (`importlib.metadata.packages_distributions`) cannot say.   |
+|---------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_SKIP_DIRS`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.DFLT_SKIP_DIRS)           | Folders whose code is not the installed package (tests, docs, examples, scratch).                                                          |
+
+### Functions
+
+| [`declared_distributions`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.declared_distributions)(pyproject)                | Normalized names of every dependency a parsed `pyproject.toml` declares.                                                  |
+|---------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| [`ensure_ci_section`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.ensure_ci_section)(pyproject_path)                | Add a minimal `[tool.wads.ci]` to `pyproject_path` if it has none.                                                        |
+| [`format_undeclared_imports`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.format_undeclared_imports)(found)                 | A one-paragraph warning for [`undeclared_imports()`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.undeclared_imports)'s result ('' if empty). |
+| [`imported_top_level_names`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.imported_top_level_names)(source)                 | Top-level module names a source text imports, skipping optional/typing-only imports.                                      |
+| [`normalize_distribution_name`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.normalize_distribution_name)(name)                | PEP 503 normalization: `Foo_Bar.baz` -> `foo-bar-baz`.                                                                    |
+| [`undeclared_imports`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.undeclared_imports)(project_dir, \*[, skip_dirs]) | Imported-but-undeclared distributions of the project at `project_dir`.                                                    |
+
+### wads.undeclared_imports.DFLT_SKIP_DIRS *= frozenset({'build', 'dist', 'docs', 'docsrc', 'examples', 'misc', 'scrap', 'test', 'tests'})*
+
+Folders whose code is not the installed package (tests, docs, examples, scratch).
+
+### wads.undeclared_imports.IMPORT_TO_DISTRIBUTION *: [Mapping](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= {'PIL': 'pillow', 'attr': 'attrs', 'bs4': 'beautifulsoup4', 'cv2': 'opencv-python', 'dateutil': 'python-dateutil', 'dotenv': 'python-dotenv', 'google': 'google', 'serial': 'pyserial', 'sklearn': 'scikit-learn', 'yaml': 'pyyaml'}*
+
+import name -> distribution name, where they differ and the installed metadata
+(`importlib.metadata.packages_distributions`) cannot say. Extend freely.
+
+### wads.undeclared_imports.declared_distributions(pyproject)
+
+Normalized names of every dependency a parsed `pyproject.toml` declares.
+
+Includes `[project].dependencies`, every `[project.optional-dependencies]` extra
+and `[dependency-groups]` (an import needed only by an extra is declared, if
+optional).
+
+* **Return type:**
+  [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### wads.undeclared_imports.ensure_ci_section(pyproject_path)
+
+Add a minimal `[tool.wads.ci]` to `pyproject_path` if it has none.
+
+Writes `project_name` (from `[project].name`) and, when the project has a `test`
+or `dev` extra, `[tool.wads.ci.install] extras` naming it, so CI installs what the
+tests need. Never touches an existing `[tool.wads.ci]`. Returns the lines added
+(`[]` when nothing was added), for the caller to report.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### wads.undeclared_imports.format_undeclared_imports(found)
+
+A one-paragraph warning for [`undeclared_imports()`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.undeclared_imports)’s result (’’ if empty).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.undeclared_imports.imported_top_level_names(source)
+
+Top-level module names a source text imports, skipping optional/typing-only imports.
+
+Relative imports, `try: ... except ImportError` bodies and `if TYPE_CHECKING`
+bodies are skipped.
+
+```pycon
+>>> sorted(imported_top_level_names("import os, numpy.linalg\nfrom pandas import x\nfrom . import y"))
+['numpy', 'os', 'pandas']
+>>> imported_top_level_names("try:\n    import ujson\nexcept ImportError:\n    ujson = None")
+set()
+```
+
+* **Return type:**
+  [`set`](https://docs.python.org/3/builtins/stdtypes.html#set)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### wads.undeclared_imports.normalize_distribution_name(name)
+
+PEP 503 normalization: `Foo_Bar.baz` -> `foo-bar-baz`.
+
+```pycon
+>>> normalize_distribution_name("Foo_Bar.baz")
+'foo-bar-baz'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.undeclared_imports.undeclared_imports(project_dir, , skip_dirs=frozenset({'build', 'dist', 'docs', 'docsrc', 'examples', 'misc', 'scrap', 'test', 'tests'}))
+
+Imported-but-undeclared distributions of the project at `project_dir`.
+
+Returns `{import_name: [relative files that import it]}` for each third-party
+top-level import whose distribution (by installed metadata, the
+[`IMPORT_TO_DISTRIBUTION`](_autosummary/wads.undeclared_imports.html.md#wads.undeclared_imports.IMPORT_TO_DISTRIBUTION) table, or the import name itself) is not declared in
+`pyproject.toml`. The project’s own top-level packages and the standard library are
+never reported. `{}` when there is no `pyproject.toml` to compare against.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+
 # _autosummary/wads.user_dirs.html.md
 
 # wads.user_dirs
@@ -10097,18 +10216,16 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-12-03 11:07 UTC** from commit <a href="https://github.com/i2mint/wads/commit/309c44d2972eebcfc3ea95a3fa7ec04abc8ae49e"><code>309c44d</code></a> on branch <code>master</code>, for **wads 0.2.115** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-03 11:12 UTC** from commit <a href="https://github.com/i2mint/wads/commit/0b86a3dd95a2712c3bb00ea5bbb785af95521014"><code>0b86a3d</code></a> on branch <code>master</code>, for **wads 0.2.116** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.115) is behind the latest release on PyPI (0.2.116): `pip install wads` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/309c44d2972eebcfc3ea95a3fa7ec04abc8ae49e"><code>309c44d2972eebcfc3ea95a3fa7ec04abc8ae49e</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/0b86a3dd95a2712c3bb00ea5bbb785af95521014"><code>0b86a3dd95a2712c3bb00ea5bbb785af95521014</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -10119,9 +10236,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/47092275905">47092275905</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/47092953606">47092953606</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>309c44d2972eebcfc3ea95a3fa7ec04abc8ae49e</code> (in the history of the built commit) |
+| Event commit | <code>0b86a3dd95a2712c3bb00ea5bbb785af95521014</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10146,13 +10263,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.116/">0.2.116</a>, newer than the documented version (0.2.115).
+Latest release: <a href="https://pypi.org/project/wads/0.2.116/">0.2.116</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 309c44d2972eebcfc3ea95a3fa7ec04abc8ae49e
+git checkout 0b86a3dd95a2712c3bb00ea5bbb785af95521014
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

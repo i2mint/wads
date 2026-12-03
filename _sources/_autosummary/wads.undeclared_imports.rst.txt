@@ -1,0 +1,24 @@
+wads.undeclared\_imports
+========================
+
+.. automodule:: wads.undeclared_imports
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      IMPORT_TO_DISTRIBUTION
+      DFLT_SKIP_DIRS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      declared_distributions
+      ensure_ci_section
+      format_undeclared_imports
+      imported_top_level_names
+      normalize_distribution_name
+      undeclared_imports
+   

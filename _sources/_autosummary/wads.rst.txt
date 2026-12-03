@@ -45,6 +45,7 @@
    subpackages
    templating
    toml_util
+   undeclared_imports
    user_dirs
    util
    version_sync

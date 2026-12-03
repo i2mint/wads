@@ -253,6 +253,7 @@
 <li class="toctree-l3"><a class="reference internal" href="wads.subpackages.html">wads.subpackages</a></li>
 <li class="toctree-l3"><a class="reference internal" href="wads.templating.html">wads.templating</a></li>
 <li class="toctree-l3"><a class="reference internal" href="wads.toml_util.html">wads.toml_util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="wads.undeclared_imports.html">wads.undeclared_imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="wads.user_dirs.html">wads.user_dirs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="wads.util.html">wads.util</a></li>
 <li class="toctree-l3"><a class="reference internal" href="wads.version_sync.html">wads.version_sync</a></li>
@@ -410,16 +411,19 @@
 <tr class="row-even"><td><p><a class="reference internal" href="wads.toml_util.html#module-wads.toml_util" title="wads.toml_util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">toml_util</span></code></a></p></td>
 <td><p>Utilities for reading and writing pyproject.toml files.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="wads.user_dirs.html#module-wads.user_dirs" title="wads.user_dirs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">user_dirs</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="wads.undeclared_imports.html#module-wads.undeclared_imports" title="wads.undeclared_imports"><code class="xref py py-obj docutils literal notranslate"><span class="pre">undeclared_imports</span></code></a></p></td>
+<td><p>Find imports a project does not declare as dependencies, and prepare its <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci]</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="wads.user_dirs.html#module-wads.user_dirs" title="wads.user_dirs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">user_dirs</span></code></a></p></td>
 <td><p>Platform-appropriate user directories for wads configuration and data.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="wads.util.html#module-wads.util" title="wads.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="wads.util.html#module-wads.util" title="wads.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
 <td><p>wads util</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="wads.version_sync.html#module-wads.version_sync" title="wads.version_sync"><code class="xref py py-obj docutils literal notranslate"><span class="pre">version_sync</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="wads.version_sync.html#module-wads.version_sync" title="wads.version_sync"><code class="xref py py-obj docutils literal notranslate"><span class="pre">version_sync</span></code></a></p></td>
 <td><p>One version number for a Python package and its npm twin (i2mint/wads#210).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="wads.workdirs.html#module-wads.workdirs" title="wads.workdirs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">workdirs</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="wads.workdirs.html#module-wads.workdirs" title="wads.workdirs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">workdirs</span></code></a></p></td>
 <td><p>Temporary work directories that record their owner, and a sweep for the ones left behind.</p></td>
 </tr>
 </tbody>
@@ -491,7 +495,7 @@
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=d7fc0ec9"></script>
+</div><script src="../_static/documentation_options.js?v=f74d9422"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

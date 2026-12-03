@@ -250,6 +250,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.subpackages.html">wads.subpackages</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.templating.html">wads.templating</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.toml_util.html">wads.toml_util</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.undeclared_imports.html">wads.undeclared_imports</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.user_dirs.html">wads.user_dirs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.util.html">wads.util</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.version_sync.html">wads.version_sync</a></li>
@@ -917,6 +918,22 @@
         <span class="o">+</span> <span class="p">(</span><span class="s2">" (or `setup-to-pyproject --remove-stale-docsrc`)."</span> <span class="k">if</span> <span class="n">offer_flag</span> <span class="k">else</span> <span class="s2">"."</span><span class="p">),</span>
         <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
     <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_warn_undeclared_imports</span><span class="p">(</span><span class="n">project_dir</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Warn (stderr) about imports the project's pyproject.toml does not declare.</span>
+
+<span class="sd">    A static scan, warning only: see :mod:`wads.undeclared_imports`.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">wads.undeclared_imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">format_undeclared_imports</span><span class="p">,</span> <span class="n">undeclared_imports</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="n">format_undeclared_imports</span><span class="p">(</span><span class="n">undeclared_imports</span><span class="p">(</span><span class="n">project_dir</span><span class="p">))</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># a diagnostic aid must never fail a migration</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(skipped the undeclared-imports check: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="n">message</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="migrate_setuptools_to_hatching">
@@ -2078,6 +2095,7 @@
             <span class="n">_warn_stale_docsrc</span><span class="p">(</span>
                 <span class="n">input_path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span><span class="p">,</span> <span class="n">remove</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">remove_stale_docsrc</span>
             <span class="p">)</span>
+            <span class="n">_warn_undeclared_imports</span><span class="p">(</span><span class="n">output_path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
 
         <span class="k">elif</span> <span class="n">args</span><span class="o">.</span><span class="n">command</span> <span class="o">==</span> <span class="s2">"ci-old-to-new"</span><span class="p">:</span>
             <span class="c1"># Handle input path</span>
@@ -2116,7 +2134,18 @@
             <span class="n">pyproject</span> <span class="o">=</span> <span class="n">_find_pyproject_near</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">input_path</span><span class="p">))</span>
             <span class="n">carried</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="k">if</span> <span class="n">pyproject</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># The uv workflow reads [tool.wads.ci]: add the minimal section</span>
+                <span class="c1"># (project_name, install.extras) if the project has none. First, so</span>
+                <span class="c1"># the env vars carried next land under it.</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">wads.undeclared_imports</span><span class="w"> </span><span class="kn">import</span> <span class="n">ensure_ci_section</span>
+
+                <span class="k">if</span> <span class="n">ensure_ci_section</span><span class="p">(</span><span class="n">pyproject</span><span class="p">):</span>
+                    <span class="nb">print</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"✓ Added a minimal [tool.wads.ci] to </span><span class="si">{</span><span class="n">pyproject</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+                        <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
+                    <span class="p">)</span>
                 <span class="n">carried</span> <span class="o">=</span> <span class="n">carry_ci_env_into_pyproject</span><span class="p">(</span><span class="n">input_path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(),</span> <span class="n">pyproject</span><span class="p">)</span>
+                <span class="n">_warn_undeclared_imports</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">pyproject</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
 
             <span class="c1"># Perform migration</span>
             <span class="n">result</span> <span class="o">=</span> <span class="n">migrate_ci_to_uv</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">input_path</span><span class="p">))</span>
@@ -2299,7 +2328,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=d7fc0ec9"></script>
+</div><script src="../../_static/documentation_options.js?v=f74d9422"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

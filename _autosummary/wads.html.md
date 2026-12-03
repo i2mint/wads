@@ -45,6 +45,7 @@ wads --help
 | [`subpackages`](wads.subpackages.html.md#module-wads.subpackages)                 | Release a second package that lives in a subdirectory of the repo (i2mint/wads#220).                                             |
 | [`templating`](wads.templating.html.md#module-wads.templating)                   | Declarative, template-source-driven generation engine.                                                                           |
 | [`toml_util`](wads.toml_util.html.md#module-wads.toml_util)                     | Utilities for reading and writing pyproject.toml files.                                                                          |
+| [`undeclared_imports`](wads.undeclared_imports.html.md#module-wads.undeclared_imports)   | Find imports a project does not declare as dependencies, and prepare its `[tool.wads.ci]`.                                       |
 | [`user_dirs`](wads.user_dirs.html.md#module-wads.user_dirs)                     | Platform-appropriate user directories for wads configuration and data.                                                           |
 | [`util`](wads.util.html.md#module-wads.util)                               | wads util                                                                                                                        |
 | [`version_sync`](wads.version_sync.html.md#module-wads.version_sync)               | One version number for a Python package and its npm twin (i2mint/wads#210).                                                      |
