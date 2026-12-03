@@ -1,6 +1,9 @@
 """Static undeclared-import check and minimal ``[tool.wads.ci]`` for ``wads-migrate`` (#259)."""
 
-import tomllib
+try:
+    import tomllib
+except ImportError:  # Python < 3.11
+    import tomli as tomllib
 
 from wads.undeclared_imports import (
     ensure_ci_section,

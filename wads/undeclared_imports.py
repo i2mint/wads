@@ -20,11 +20,15 @@ from __future__ import annotations
 import ast
 import re
 import sys
-import tomllib
 import warnings
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from pathlib import Path
+
+try:
+    import tomllib
+except ImportError:  # Python < 3.11
+    import tomli as tomllib
 
 #: import name -> distribution name, where they differ and the installed metadata
 #: (``importlib.metadata.packages_distributions``) cannot say. Extend freely.
