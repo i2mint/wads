@@ -613,6 +613,22 @@ def _warn_stale_docsrc(
     )
 
 
+def _warn_undeclared_imports(project_dir: Union[str, Path]) -> None:
+    """Warn (stderr) about imports the project's pyproject.toml does not declare.
+
+    A static scan, warning only: see :mod:`wads.undeclared_imports`.
+    """
+    from wads.undeclared_imports import format_undeclared_imports, undeclared_imports
+
+    try:
+        message = format_undeclared_imports(undeclared_imports(project_dir))
+    except Exception as error:  # a diagnostic aid must never fail a migration
+        print(f"(skipped the undeclared-imports check: {error})", file=sys.stderr)
+        return
+    if message:
+        print(message, file=sys.stderr)
+
+
 def migrate_setuptools_to_hatching(
     setup_cfg: Union[str, Mapping],
     defaults: Optional[dict] = None,
@@ -1746,6 +1762,7 @@ def main():
             _warn_stale_docsrc(
                 input_path.resolve().parent, remove=args.remove_stale_docsrc
             )
+            _warn_undeclared_imports(output_path.resolve().parent)
 
         elif args.command == "ci-old-to-new":
             # Handle input path
@@ -1784,7 +1801,18 @@ def main():
             pyproject = _find_pyproject_near(str(input_path))
             carried = []
             if pyproject is not None:
+                # The uv workflow reads [tool.wads.ci]: add the minimal section
+                # (project_name, install.extras) if the project has none. First, so
+                # the env vars carried next land under it.
+                from wads.undeclared_imports import ensure_ci_section
+
+                if ensure_ci_section(pyproject):
+                    print(
+                        f"✓ Added a minimal [tool.wads.ci] to {pyproject}",
+                        file=sys.stderr,
+                    )
                 carried = carry_ci_env_into_pyproject(input_path.read_text(), pyproject)
+                _warn_undeclared_imports(Path(pyproject).resolve().parent)
 
             # Perform migration
             result = migrate_ci_to_uv(str(input_path))
