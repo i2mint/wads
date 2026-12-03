@@ -219,7 +219,7 @@ def undeclared_imports(
                 continue
             if _distribution_names_for(name, installed) & declared:
                 continue
-            importers[name].append(str(path.relative_to(project_dir)))
+            importers[name].append(path.relative_to(project_dir).as_posix())
     return {name: files for name, files in sorted(importers.items())}
 
 
