@@ -58,3 +58,13 @@ def test_hanging_block_is_a_skip_with_reason():
     results = rr.run_blocks(rr.extract_blocks(text), "README.md", 1)
     assert results[0]["status"] == "SKIP"
     assert "timeout" in results[0]["skip_reason"]
+
+
+def test_project_python_prefers_the_repo_venv(tmp_path, monkeypatch):
+    rr = _load()
+    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
+    assert rr.project_python(tmp_path) is None
+    py = tmp_path / ".venv" / "bin" / "python"
+    py.parent.mkdir(parents=True)
+    py.write_text("")
+    assert rr.project_python(tmp_path) == str(py)

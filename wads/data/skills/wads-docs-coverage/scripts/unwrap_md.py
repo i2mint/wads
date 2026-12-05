@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Unwrap hard-wrapped prose in Markdown: one line per paragraph or list item.
+
+Usage: ``python unwrap_md.py FILE.md [FILE2.md ...] [--check]`` rewrites each file in
+place (``--check`` rewrites nothing and exits 1 when a file would change). As a library:
+``unwrap_md(text) -> text``.
+
+Only plain paragraphs and the continuation lines of list items are joined. Left alone:
+fenced code, indented code and output blocks, tables, headings, block quotes, HTML
+blocks and comments, link-reference definitions, horizontal rules, front matter, and
+lines that end in a hard break (two spaces or a backslash).
+
+>>> print(unwrap_md("A long\\nsentence that\\nwraps.\\n\\n- an item\\n  that wraps\\n- two\\n"))
+A long sentence that wraps.
+<BLANKLINE>
+- an item that wraps
+- two
+<BLANKLINE>
+>>> unwrap_md("```\\nkeep\\nthis\\n```\\n")
+'```\\nkeep\\nthis\\n```\\n'
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+_FENCE = re.compile(r"^\s{0,3}(```|~~~)")
+_HEADING = re.compile(r"^\s{0,3}#{1,6}(\s|$)")
+_LIST = re.compile(r"^(\s*)([-*+]|\d{1,9}[.)])\s+")
+_RULE = re.compile(r"^\s{0,3}([-*_])(\s*\1){2,}\s*$")
+_TABLE = re.compile(r"^\s*\|")
+_QUOTE = re.compile(r"^\s{0,3}>")
+_HTML = re.compile(r"^\s{0,3}<(/?[A-Za-z!]|!--)")
+_REFDEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s")
+_INDENTED_CODE = re.compile(r"^( {4}|\t)")
+
+
+def _is_block_start(line: str) -> bool:
+    """A line that cannot continue a paragraph."""
+    return bool(
+        not line.strip()
+        or _FENCE.match(line)
+        or _HEADING.match(line)
+        or _RULE.match(line)
+        or _TABLE.match(line)
+        or _QUOTE.match(line)
+        or _HTML.match(line)
+        or _REFDEF.match(line)
+    )
+
+
+def _hard_break(line: str) -> bool:
+    return line.endswith("  ") or line.endswith("\\")
+
+
+def unwrap_md(text: str) -> str:
+    """``text`` with the hard-wrapped prose joined; everything else byte-identical."""
+    lines = text.split("\n")
+    out: list[str] = []
+    i, n = 0, len(lines)
+    if lines and lines[0].strip() == "---":  # front matter
+        j = next((k for k in range(1, n) if lines[k].strip() == "---"), None)
+        if j is not None:
+            out.extend(lines[: j + 1])
+            i = j + 1
+    fence = None
+    while i < n:
+        line = lines[i]
+        m = _FENCE.match(line)
+        if fence is not None:
+            out.append(line)
+            if m and m.group(1) == fence:
+                fence = None
+            i += 1
+            continue
+        if m:
+            fence = m.group(1)
+            out.append(line)
+            i += 1
+            continue
+        list_item = _LIST.match(line)
+        starts_text = not _is_block_start(line) and (
+            list_item or not _INDENTED_CODE.match(line)
+        )
+        if not starts_text:
+            out.append(line)
+            i += 1
+            continue
+        # Join the continuation lines of this paragraph or list item.
+        current = line
+        i += 1
+        while i < n and not _hard_break(current):
+            nxt = lines[i]
+            if _is_block_start(nxt) or _LIST.match(nxt):
+                break
+            if _INDENTED_CODE.match(nxt) and not list_item:
+                break  # an indented block after a paragraph is code or output
+            current = current.rstrip() + " " + nxt.strip()
+            i += 1
+        out.append(current)
+    return "\n".join(out)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    check = "--check" in args
+    paths = [a for a in args if a != "--check"]
+    if not paths:
+        print(__doc__.split("\n\n")[0], file=sys.stderr)
+        return 2
+    changed = 0
+    for name in paths:
+        path = Path(name)
+        old = path.read_text(encoding="utf-8")
+        new = unwrap_md(old)
+        if new != old:
+            changed += 1
+            print(f"{'would unwrap' if check else 'unwrapped'}: {path}")
+            if not check:
+                path.write_text(new, encoding="utf-8")
+    return 1 if check and changed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
