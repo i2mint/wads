@@ -1,0 +1,55 @@
+"""unwrap_md joins hard-wrapped prose and leaves every other block alone (wads#263)."""
+
+import importlib.util
+from pathlib import Path
+
+_PATH = (
+    Path(__file__).parents[1] / "data/skills/wads-docs-coverage/scripts/unwrap_md.py"
+)
+spec = importlib.util.spec_from_file_location("_unwrap_md_under_test", _PATH)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+unwrap_md = mod.unwrap_md
+
+
+def test_paragraphs_and_list_items_are_joined():
+    src = "One\ntwo\nthree.\n\n- item a\n  continues\n- item b\n\n1. first\n   more\n"
+    assert (
+        unwrap_md(src)
+        == "One two three.\n\n- item a continues\n- item b\n\n1. first more\n"
+    )
+
+
+def test_indented_output_blocks_after_a_paragraph_are_not_joined():
+    src = "Prints:\n\n    line 1\n    line 2\n\nAfter.\n"
+    assert unwrap_md(src) == src
+    glued = "Run it:\n    $ cmd\n"
+    assert unwrap_md(glued) == glued
+
+
+def test_fences_tables_headings_quotes_html_refs_rules_are_untouched():
+    src = (
+        "# Title\n\n```python\nx = 1\ny = 2\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n"
+        "> quoted\n> lines\n\n<!-- note\nmultiline -->\n\n[ref]: http://x\n\n---\n\n~~~\na\nb\n~~~\n"
+    )
+    assert unwrap_md(src) == src
+
+
+def test_hard_breaks_are_kept():
+    src = "line one  \nline two\\\nline three\nfour\n"
+    assert unwrap_md(src) == "line one  \nline two\\\nline three four\n"
+
+
+def test_front_matter_and_idempotence():
+    src = "---\ntitle: x\ndescr: y\n---\n\nWrapped\ntext.\n"
+    once = unwrap_md(src)
+    assert once == "---\ntitle: x\ndescr: y\n---\n\nWrapped text.\n"
+    assert unwrap_md(once) == once
+
+
+def test_cli_rewrites_in_place_and_check_does_not(tmp_path):
+    f = tmp_path / "a.md"
+    f.write_text("a\nb\n")
+    assert mod.main([str(f), "--check"]) == 1 and f.read_text() == "a\nb\n"
+    assert mod.main([str(f)]) == 0 and f.read_text() == "a b\n"
+    assert mod.main([str(f), "--check"]) == 0

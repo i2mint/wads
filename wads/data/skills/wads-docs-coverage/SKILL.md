@@ -105,7 +105,15 @@ python scripts/readme_runner.py /path/to/repo --json   # machine-readable
 ```
 
 (The path may also point directly at any markdown file. Exit 0 = no failing
-block.)
+block.) Blocks run under the project's interpreter (`<repo>/.venv`, else the active
+`VIRTUAL_ENV`, else the one running the script; `--python PATH` overrides), and the
+runner says which on stderr. Each block has a per-block `--timeout` (default 60 s); a
+block that exceeds it is reported as a **SKIP with that reason**, not a failure, since
+hangs (async work, audio devices) are not README bugs.
+
+To unwrap hard-wrapped prose in a Markdown file (one line per paragraph or list item;
+fences, tables, indented output, headings and hard breaks untouched):
+`python scripts/unwrap_md.py FILE.md [--check]` rewrites in place.
 
 ⚠️ **This EXECUTES the README's code. Only run it on trusted repos.** By
 default blocks run in a throwaway temp directory (README code that writes

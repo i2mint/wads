@@ -131,6 +131,9 @@ Notes from verified runs:
 
 ### 2. Agent-actionable work list — ruff ANN rules
 
+Expect the autofix step to move the pyright score by about 0: real gains come from
+annotating ANN001 arguments by hand (the work list below is that edit list).
+
 ```bash
 uvx ruff check --select ANN001,ANN201,ANN202,ANN204,ANN205,ANN206 \
     --output-format json PKG > /tmp/ann_gaps.json

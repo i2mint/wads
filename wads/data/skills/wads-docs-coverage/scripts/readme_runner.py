@@ -125,6 +125,22 @@ def time_limit(seconds):
         signal.signal(signal.SIGALRM, old)
 
 
+def project_python(repo_root: Path) -> str | None:
+    """The project's own interpreter: ``<repo>/.venv``'s, else the active ``VIRTUAL_ENV``'s.
+
+    ``None`` when neither exists. A bare ``python3`` on PATH is often a system
+    interpreter without the package's dependencies, so every block would fail on import.
+    """
+    candidates = [repo_root / ".venv"]
+    if os.environ.get("VIRTUAL_ENV"):
+        candidates.append(Path(os.environ["VIRTUAL_ENV"]))
+    for venv in candidates:
+        for rel in ("bin/python", "Scripts/python.exe"):
+            if (venv / rel).is_file():
+                return str(venv / rel)
+    return None
+
+
 def find_readme(target: Path) -> Path:
     """Resolve TARGET (repo dir or markdown file) to a markdown file path."""
     if target.is_file():
@@ -371,13 +387,26 @@ def main(argv=None) -> int:
         "--python",
         default=None,
         help="re-run under this interpreter (e.g. the project's .venv/bin/python) "
-        "[default: the interpreter running this script]",
+        "[default: the repo's .venv, else the active VIRTUAL_ENV, else the "
+        "interpreter running this script]",
     )
     args = parser.parse_args(argv)
+    if not args.python and not os.environ.get("_README_RUNNER_CHILD"):
+        try:
+            root = find_readme(Path(args.target).resolve()).parent
+        except FileNotFoundError:
+            root = None  # reported below
+        args.python = root and project_python(root)
+        if args.python:
+            os.environ["_README_RUNNER_CHILD"] = "1"  # one hop, never a loop
     if args.python and Path(args.python).resolve() != Path(sys.executable).resolve():
         cmd = [args.python, str(Path(__file__).resolve())]
         cmd += list(sys.argv[1:] if argv is None else argv)
-        cmd = [c for i, c in enumerate(cmd) if not (c == "--python" or cmd[i - 1] == "--python")]
+        cmd = [
+            c
+            for i, c in enumerate(cmd)
+            if not (c == "--python" or cmd[i - 1] == "--python")
+        ]
         return subprocess.call(cmd)
     print(f"readme_runner: interpreter {sys.executable}", file=sys.stderr)
 
