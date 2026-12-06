@@ -504,9 +504,10 @@ def setup_project(
     a repository's first push is a publication (force-pushed commits stay fetchable by
     SHA, and PR refs keep theirs), so review the whole history first, then make it public
     with ``gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences``.
-    (Before wads 0.2.119 every repository created here was public.)
+    (Before issue #283 every repository created here was public.)
 
-    Returns a summary dict with keys: path, steps_completed, warnings.
+    Returns a summary dict with keys: path, steps_completed, warnings (a repository created
+    private is noted there as ``repo_private:OWNER/NAME``).
     """
     from wads.populate import populate_pkg_dir
 
@@ -545,6 +546,7 @@ def setup_project(
             repo_created = True
             log(f"Repository created at {github_repo_url(name, org=resolved_org)}")
             if not public:
+                warnings.append(f"repo_private:{resolved_org}/{name}")
                 log(
                     "It is private. To publish it after reviewing its history: "
                     f"gh repo edit {resolved_org}/{name} --visibility public "

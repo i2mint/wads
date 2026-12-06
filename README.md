@@ -335,7 +335,7 @@ A repository's first push is a publication: commits that were force-pushed away 
 gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences
 ```
 
-(Before this default changed, every repository created this way was public.)
+Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan, and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)
 
 ## On-demand CI
 
