@@ -147,10 +147,13 @@ result = setup_project(
     populate=True,
     create_devdocs=False,
     setup_opsward=False,
+    public=False,  # the default: a first push is a publication, so start private
 )
 print(result)
 "
 ```
+
+The repository is **private** unless `public=True` (CLI: `wads setup-project NAME --public`). Make it public afterwards, once its whole history is reviewed: `gh repo edit ORG/NAME --visibility public --accept-visibility-change-consequences`.
 
 Or call individual functions for partial flows (populate only, repo only, etc.).
 
