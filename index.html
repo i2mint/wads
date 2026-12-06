@@ -628,6 +628,18 @@ wads-ci-debug<span class="w"> </span>myorg/myrepo<span class="w"> </span>--fix<s
 </ul>
 </section>
 </section>
+<section id="creating-a-repository">
+<h2>Creating a repository<a class="headerlink" href="#creating-a-repository" title="Link to this heading">¶</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>wads<span class="w"> </span>setup-project<span class="w"> </span>mypackage<span class="w"> </span>--description<span class="w"> </span><span class="s2">"Does X"</span><span class="w">            </span><span class="c1"># private</span>
+wads<span class="w"> </span>setup-project<span class="w"> </span>mypackage<span class="w"> </span>--description<span class="w"> </span><span class="s2">"Does X"</span><span class="w"> </span>--public<span class="w">   </span><span class="c1"># public from the first push</span>
+</pre></div>
+</div>
+<p>A repository’s first push is a publication: commits that were force-pushed away stay fetchable by SHA, and pull-request refs keep theirs. So <code class="docutils literal notranslate"><span class="pre">setup_project</span></code> and <code class="docutils literal notranslate"><span class="pre">create_github_repo</span></code> create <strong>private</strong> repositories unless you pass <code class="docutils literal notranslate"><span class="pre">public=True</span></code> (<code class="docutils literal notranslate"><span class="pre">--public</span></code>). When the history has been reviewed, make the repository public with one command:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gh<span class="w"> </span>repo<span class="w"> </span>edit<span class="w"> </span>OWNER/NAME<span class="w"> </span>--visibility<span class="w"> </span>public<span class="w"> </span>--accept-visibility-change-consequences
+</pre></div>
+</div>
+<p>Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan, and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)</p>
+</section>
 <section id="on-demand-ci">
 <h2>On-demand CI<a class="headerlink" href="#on-demand-ci" title="Link to this heading">¶</a></h2>
 <p>For repos that should not run CI on every push (Actions minutes are free on public repos but metered on private ones), set:</p>
@@ -1068,7 +1080,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 00:02 UTC from <a href="https://github.com/i2mint/wads/commit/8ec690d3a7794eb25e7e724088e3afab19e68108">8ec690d</a> (master) · wads 0.2.117 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 15:31 UTC from <a href="https://github.com/i2mint/wads/commit/cb7d1ed3f9ec8c9bc47c5b69e9b0e0bb7a007985">cb7d1ed</a> (master) · wads 0.2.118 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -1129,6 +1141,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 <li><a class="reference internal" href="#ci-debugging-wads-ci-debug">4. CI Debugging (<code class="docutils literal notranslate"><span class="pre">wads-ci-debug</span></code>)</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#creating-a-repository">Creating a repository</a></li>
 <li><a class="reference internal" href="#on-demand-ci">On-demand CI</a></li>
 <li><a class="reference internal" href="#npm-trusted-publishing-wads-npm-trust">npm trusted publishing: <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-trust</span></code></a></li>
 <li><a class="reference internal" href="#ci-configuration-reference">CI Configuration Reference</a><ul>
@@ -1172,7 +1185,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=5e0de044"></script>
+</div><script src="_static/documentation_options.js?v=fc7a1103"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

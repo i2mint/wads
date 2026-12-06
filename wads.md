@@ -1,4 +1,4 @@
-> built 2026-12-06 00:02 UTC from 8ec690d (master) · wads 0.2.117. Details: build_info.json
+> built 2026-12-06 15:31 UTC from cb7d1ed (master) · wads 0.2.118. Details: build_info.json
 
 # index.html.md
 
@@ -332,6 +332,21 @@ The tool will:
 - Parse test failures and errors
 - Identify root causes
 - Generate fix instructions with file locations and suggested changes
+
+## Creating a repository
+
+```bash
+wads setup-project mypackage --description "Does X"            # private
+wads setup-project mypackage --description "Does X" --public   # public from the first push
+```
+
+A repository’s first push is a publication: commits that were force-pushed away stay fetchable by SHA, and pull-request refs keep theirs. So `setup_project` and `create_github_repo` create **private** repositories unless you pass `public=True` (`--public`). When the history has been reviewed, make the repository public with one command:
+
+```bash
+gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences
+```
+
+Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan, and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)
 
 ## On-demand CI
 
@@ -7538,7 +7553,7 @@ Check multiple names for availability (kwargs: `npm`, `github`, see
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### wads.project_setup.create_github_repo(name, , org=None, description='', public=True, clone=True, clone_dir=None)
+### wads.project_setup.create_github_repo(name, , org=None, description='', public=False, clone=True, clone_dir=None)
 
 Create a GitHub repository via the `gh` CLI.
 
@@ -7546,7 +7561,9 @@ Create a GitHub repository via the `gh` CLI.
   * **name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Repository name.
   * **org** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – GitHub org or username. Detected if not provided.
   * **description** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Repository description.
-  * **public** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If True, create a public repo. If False, private.
+  * **public** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If True, create a public repo. If False (the default), private: a first
+    push is a publication, so a repository starts private and is made public
+    after a review of its whole history (see [`setup_project()`](_autosummary/wads.project_setup.html.md#wads.project_setup.setup_project)).
   * **clone** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If True, clone the repo after creation.
   * **clone_dir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Directory to clone into. Defaults to current dir.
 * **Return type:**
@@ -7695,7 +7712,7 @@ Returns True if opsward ran successfully, False if not available.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### wads.project_setup.setup_project(name, , description='', org=None, author=None, license='mit', root_url=None, proj_rootdir=None, create_repo=True, populate=True, create_devdocs=False, setup_opsward=False, set_pypi_secret=True, verbose=True)
+### wads.project_setup.setup_project(name, , description='', org=None, author=None, license='mit', root_url=None, proj_rootdir=None, create_repo=True, populate=True, create_devdocs=False, setup_opsward=False, set_pypi_secret=True, public=False, verbose=True)
 
 Orchestrate full project creation.
 
@@ -7712,7 +7729,14 @@ Steps (each independently skippable via keyword args):
    [`ensure_pypi_secret()`](_autosummary/wads.project_setup.html.md#wads.project_setup.ensure_pypi_secret). If no token is found, a warning with the
    > one-line remedy is returned and printed; project creation still succeeds.
 
-Returns a summary dict with keys: path, steps_completed, warnings.
+`public` says whether the repository is created public. The default is private:
+a repository’s first push is a publication (force-pushed commits stay fetchable by
+SHA, and PR refs keep theirs), so review the whole history first, then make it public
+with `gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences`.
+(Before issue #283 every repository created here was public.)
+
+Returns a summary dict with keys: path, steps_completed, warnings (a repository created
+private is noted there as `repo_private:OWNER/NAME`).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
@@ -10216,18 +10240,18 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-12-06 00:02 UTC** from commit <a href="https://github.com/i2mint/wads/commit/8ec690d3a7794eb25e7e724088e3afab19e68108"><code>8ec690d</code></a> on branch <code>master</code>, for **wads 0.2.117** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 15:31 UTC** from commit <a href="https://github.com/i2mint/wads/commit/cb7d1ed3f9ec8c9bc47c5b69e9b0e0bb7a007985"><code>cb7d1ed</code></a> on branch <code>master</code>, for **wads 0.2.118** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.2.117) is behind the latest release on PyPI (0.2.118): `pip install wads` gives newer code than these docs describe.
+- The documented version (0.2.118) is behind the latest release on PyPI (0.2.119): `pip install wads` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/8ec690d3a7794eb25e7e724088e3afab19e68108"><code>8ec690d3a7794eb25e7e724088e3afab19e68108</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/cb7d1ed3f9ec8c9bc47c5b69e9b0e0bb7a007985"><code>cb7d1ed3f9ec8c9bc47c5b69e9b0e0bb7a007985</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -10238,9 +10262,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/47585185609">47585185609</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/47666973562">47666973562</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>8ec690d3a7794eb25e7e724088e3afab19e68108</code> (in the history of the built commit) |
+| Event commit | <code>cb7d1ed3f9ec8c9bc47c5b69e9b0e0bb7a007985</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10265,13 +10289,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.118/">0.2.118</a>, newer than the documented version (0.2.117).
+Latest release: <a href="https://pypi.org/project/wads/0.2.119/">0.2.119</a>, newer than the documented version (0.2.118).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 8ec690d3a7794eb25e7e724088e3afab19e68108
+git checkout cb7d1ed3f9ec8c9bc47c5b69e9b0e0bb7a007985
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

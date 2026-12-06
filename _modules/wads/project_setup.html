@@ -620,7 +620,7 @@
     <span class="o">*</span><span class="p">,</span>
     <span class="n">org</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-    <span class="n">public</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">public</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">clone</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">clone_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -630,7 +630,9 @@
 <span class="sd">        name: Repository name.</span>
 <span class="sd">        org: GitHub org or username. Detected if not provided.</span>
 <span class="sd">        description: Repository description.</span>
-<span class="sd">        public: If True, create a public repo. If False, private.</span>
+<span class="sd">        public: If True, create a public repo. If False (the default), private: a first</span>
+<span class="sd">            push is a publication, so a repository starts private and is made public</span>
+<span class="sd">            after a review of its whole history (see :func:`setup_project`).</span>
 <span class="sd">        clone: If True, clone the repo after creation.</span>
 <span class="sd">        clone_dir: Directory to clone into. Defaults to current dir.</span>
 
@@ -817,6 +819,7 @@
     <span class="n">create_devdocs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">setup_opsward</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">set_pypi_secret</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">public</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Orchestrate full project creation.</span>
@@ -833,7 +836,14 @@
 <span class="sd">       :func:`ensure_pypi_secret`. If no token is found, a warning with the</span>
 <span class="sd">       one-line remedy is returned and printed; project creation still succeeds.</span>
 
-<span class="sd">    Returns a summary dict with keys: path, steps_completed, warnings.</span>
+<span class="sd">    ``public`` says whether the repository is created public. The default is private:</span>
+<span class="sd">    a repository's first push is a publication (force-pushed commits stay fetchable by</span>
+<span class="sd">    SHA, and PR refs keep theirs), so review the whole history first, then make it public</span>
+<span class="sd">    with ``gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences``.</span>
+<span class="sd">    (Before issue #283 every repository created here was public.)</span>
+
+<span class="sd">    Returns a summary dict with keys: path, steps_completed, warnings (a repository created</span>
+<span class="sd">    private is noted there as ``repo_private:OWNER/NAME``).</span>
 <span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">wads.populate</span><span class="w"> </span><span class="kn">import</span> <span class="n">populate_pkg_dir</span>
 
@@ -864,13 +874,20 @@
                 <span class="n">name</span><span class="p">,</span>
                 <span class="n">org</span><span class="o">=</span><span class="n">resolved_org</span><span class="p">,</span>
                 <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
-                <span class="n">public</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="n">public</span><span class="o">=</span><span class="n">public</span><span class="p">,</span>
                 <span class="n">clone</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                 <span class="n">clone_dir</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">)</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">(),</span>
             <span class="p">)</span>
             <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"repo_created"</span><span class="p">)</span>
             <span class="n">repo_created</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">log</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Repository created at </span><span class="si">{</span><span class="n">github_repo_url</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">org</span><span class="o">=</span><span class="n">resolved_org</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">public</span><span class="p">:</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"repo_private:</span><span class="si">{</span><span class="n">resolved_org</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="n">log</span><span class="p">(</span>
+                    <span class="s2">"It is private. To publish it after reviewing its history: "</span>
+                    <span class="sa">f</span><span class="s2">"gh repo edit </span><span class="si">{</span><span class="n">resolved_org</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> --visibility public "</span>
+                    <span class="s2">"--accept-visibility-change-consequences"</span>
+                <span class="p">)</span>
 
     <span class="c1"># Ensure local dir exists</span>
     <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -1044,7 +1061,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=5e0de044"></script>
+</div><script src="../../_static/documentation_options.js?v=fc7a1103"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

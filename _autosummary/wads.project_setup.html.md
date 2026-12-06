@@ -64,7 +64,7 @@ Check multiple names for availability (kwargs: `npm`, `github`, see
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### wads.project_setup.create_github_repo(name, , org=None, description='', public=True, clone=True, clone_dir=None)
+### wads.project_setup.create_github_repo(name, , org=None, description='', public=False, clone=True, clone_dir=None)
 
 Create a GitHub repository via the `gh` CLI.
 
@@ -72,7 +72,9 @@ Create a GitHub repository via the `gh` CLI.
   * **name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Repository name.
   * **org** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – GitHub org or username. Detected if not provided.
   * **description** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Repository description.
-  * **public** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If True, create a public repo. If False, private.
+  * **public** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If True, create a public repo. If False (the default), private: a first
+    push is a publication, so a repository starts private and is made public
+    after a review of its whole history (see [`setup_project()`](#wads.project_setup.setup_project)).
   * **clone** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If True, clone the repo after creation.
   * **clone_dir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Directory to clone into. Defaults to current dir.
 * **Return type:**
@@ -221,7 +223,7 @@ Returns True if opsward ran successfully, False if not available.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### wads.project_setup.setup_project(name, , description='', org=None, author=None, license='mit', root_url=None, proj_rootdir=None, create_repo=True, populate=True, create_devdocs=False, setup_opsward=False, set_pypi_secret=True, verbose=True)
+### wads.project_setup.setup_project(name, , description='', org=None, author=None, license='mit', root_url=None, proj_rootdir=None, create_repo=True, populate=True, create_devdocs=False, setup_opsward=False, set_pypi_secret=True, public=False, verbose=True)
 
 Orchestrate full project creation.
 
@@ -238,7 +240,14 @@ Steps (each independently skippable via keyword args):
    [`ensure_pypi_secret()`](#wads.project_setup.ensure_pypi_secret). If no token is found, a warning with the
    > one-line remedy is returned and printed; project creation still succeeds.
 
-Returns a summary dict with keys: path, steps_completed, warnings.
+`public` says whether the repository is created public. The default is private:
+a repository’s first push is a publication (force-pushed commits stay fetchable by
+SHA, and PR refs keep theirs), so review the whole history first, then make it public
+with `gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences`.
+(Before issue #283 every repository created here was public.)
+
+Returns a summary dict with keys: path, steps_completed, warnings (a repository created
+private is noted there as `repo_private:OWNER/NAME`).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
