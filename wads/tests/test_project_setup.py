@@ -385,6 +385,98 @@ class TestEnsurePypiSecret:
         assert self.FAKE not in repr(out)
 
 
+class TestRepositoryVisibility:
+    """A repository starts private; ``public=True`` is the explicit choice (#283). A fake ``gh``: nothing is created."""
+
+    def _create(self, tmp_path, **kw):
+        from wads import project_setup as ps
+
+        with (
+            patch.object(ps, "_require_gh"),
+            patch.object(ps.subprocess, "run") as run,
+        ):
+            ps.create_github_repo("pkg", org="me", clone_dir=str(tmp_path), **kw)
+        return run.call_args.args[0]
+
+    def test_create_github_repo_is_private_by_default(self, tmp_path):
+        cmd = self._create(tmp_path)
+        assert "--private" in cmd and "--public" not in cmd
+
+    def test_create_github_repo_public_on_request(self, tmp_path):
+        cmd = self._create(tmp_path, public=True)
+        assert "--public" in cmd and "--private" not in cmd
+
+    def _setup(self, tmp_path, **kw):
+        from wads import project_setup as ps
+
+        with (
+            patch.object(ps, "repo_exists", return_value=False),
+            patch.object(ps, "create_github_repo") as create,
+            patch("wads.populate.populate_pkg_dir"),
+            patch.object(ps, "ensure_pypi_secret", return_value={"status": "set", "message": ""}),
+        ):
+            ps.setup_project("pkg", org="me", proj_rootdir=str(tmp_path / "pkg"), verbose=False, **kw)
+        return create.call_args.kwargs
+
+    def test_setup_project_creates_a_private_repo_by_default(self, tmp_path):
+        assert self._setup(tmp_path)["public"] is False
+
+    def test_setup_project_passes_public_through(self, tmp_path):
+        assert self._setup(tmp_path, public=True)["public"] is True
+
+    def test_the_private_default_says_how_to_publish_later(self, tmp_path, capsys):
+        from wads import project_setup as ps
+
+        with (
+            patch.object(ps, "repo_exists", return_value=False),
+            patch.object(ps, "create_github_repo"),
+            patch("wads.populate.populate_pkg_dir"),
+            patch.object(ps, "ensure_pypi_secret", return_value={"status": "set", "message": ""}),
+        ):
+            ps.setup_project("pkg", org="me", proj_rootdir=str(tmp_path / "pkg"))
+        assert "gh repo edit me/pkg --visibility public --accept-visibility-change-consequences" in capsys.readouterr().out
+
+    def test_a_private_repo_is_noted_in_the_result(self, tmp_path):
+        from wads import project_setup as ps
+
+        with (
+            patch.object(ps, "repo_exists", return_value=False),
+            patch.object(ps, "create_github_repo"),
+            patch("wads.populate.populate_pkg_dir"),
+            patch.object(ps, "ensure_pypi_secret", return_value={"status": "set", "message": ""}),
+        ):
+            res = ps.setup_project("pkg", org="me", proj_rootdir=str(tmp_path / "pkg"), verbose=False)
+            res_public = ps.setup_project("pkg", org="me", proj_rootdir=str(tmp_path / "pkg"), verbose=False, public=True)
+        assert "repo_private:me/pkg" in res["warnings"]
+        assert "repo_private:me/pkg" not in res_public["warnings"]
+
+
+class TestSetupProjectCommand:
+    """The ``setup-project`` command: every flag is off by default, so ``--public`` means public and nothing is turned off by accident."""
+
+    def _run(self, *argv):
+        from wads.__main__ import main
+
+        with (
+            patch("wads.project_setup.setup_project", return_value={}) as sp,
+            patch("sys.argv", ["wads", "setup-project", *argv]),
+            pytest.raises(SystemExit),
+        ):
+            main()
+        return sp.call_args.kwargs
+
+    def test_defaults_create_a_private_populated_repo(self):
+        kw = self._run("pkg")
+        assert kw["public"] is False and kw["create_repo"] is True and kw["populate"] is True
+
+    def test_public_flag(self):
+        assert self._run("pkg", "--public")["public"] is True
+
+    def test_steps_are_turned_off_by_no_flags(self):
+        kw = self._run("pkg", "--no-create-repo", "--no-populate")
+        assert kw["create_repo"] is False and kw["populate"] is False
+
+
 class TestSetupProjectPypiSecret:
     def _run(self, tmp_path, outcome, **kw):
         from wads import project_setup as ps

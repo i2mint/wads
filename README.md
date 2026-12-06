@@ -322,6 +322,21 @@ The tool will:
 - Identify root causes
 - Generate fix instructions with file locations and suggested changes
 
+## Creating a repository
+
+```bash
+wads setup-project mypackage --description "Does X"            # private
+wads setup-project mypackage --description "Does X" --public   # public from the first push
+```
+
+A repository's first push is a publication: commits that were force-pushed away stay fetchable by SHA, and pull-request refs keep theirs. So `setup_project` and `create_github_repo` create **private** repositories unless you pass `public=True` (`--public`). When the history has been reviewed, make the repository public with one command:
+
+```bash
+gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences
+```
+
+Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan, and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)
+
 ## On-demand CI
 
 For repos that should not run CI on every push (Actions minutes are free on public repos but metered on private ones), set:

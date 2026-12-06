@@ -290,7 +290,7 @@ def create_github_repo(
     *,
     org: str | None = None,
     description: str = "",
-    public: bool = True,
+    public: bool = False,
     clone: bool = True,
     clone_dir: str | None = None,
 ) -> str:
@@ -300,7 +300,9 @@ def create_github_repo(
         name: Repository name.
         org: GitHub org or username. Detected if not provided.
         description: Repository description.
-        public: If True, create a public repo. If False, private.
+        public: If True, create a public repo. If False (the default), private: a first
+            push is a publication, so a repository starts private and is made public
+            after a review of its whole history (see :func:`setup_project`).
         clone: If True, clone the repo after creation.
         clone_dir: Directory to clone into. Defaults to current dir.
 
@@ -481,6 +483,7 @@ def setup_project(
     create_devdocs: bool = False,
     setup_opsward: bool = False,
     set_pypi_secret: bool = True,
+    public: bool = False,
     verbose: bool = True,
 ) -> dict:
     """Orchestrate full project creation.
@@ -497,7 +500,14 @@ def setup_project(
        :func:`ensure_pypi_secret`. If no token is found, a warning with the
        one-line remedy is returned and printed; project creation still succeeds.
 
-    Returns a summary dict with keys: path, steps_completed, warnings.
+    ``public`` says whether the repository is created public. The default is private:
+    a repository's first push is a publication (force-pushed commits stay fetchable by
+    SHA, and PR refs keep theirs), so review the whole history first, then make it public
+    with ``gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences``.
+    (Before issue #283 every repository created here was public.)
+
+    Returns a summary dict with keys: path, steps_completed, warnings (a repository created
+    private is noted there as ``repo_private:OWNER/NAME``).
     """
     from wads.populate import populate_pkg_dir
 
@@ -528,13 +538,20 @@ def setup_project(
                 name,
                 org=resolved_org,
                 description=description,
-                public=True,
+                public=public,
                 clone=True,
                 clone_dir=os.path.dirname(pkg_dir) or os.getcwd(),
             )
             steps.append("repo_created")
             repo_created = True
             log(f"Repository created at {github_repo_url(name, org=resolved_org)}")
+            if not public:
+                warnings.append(f"repo_private:{resolved_org}/{name}")
+                log(
+                    "It is private. To publish it after reviewing its history: "
+                    f"gh repo edit {resolved_org}/{name} --visibility public "
+                    "--accept-visibility-change-consequences"
+                )
 
     # Ensure local dir exists
     os.makedirs(pkg_dir, exist_ok=True)
