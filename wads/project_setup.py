@@ -494,7 +494,7 @@ def setup_project(
     3. Populate project files (if populate)
     4. Create misc/docs/ (if create_devdocs)
     5. Run opsward generate (if setup_opsward and opsward is available)
-    6. Set the ``PYPI_PASSWORD`` Actions secret (if this call created the repo, and
+    6. Set the ``PYPI_PASSWORD`` Actions secret (if this call created a *public* repo, and
        populate and set_pypi_secret, and publishing is enabled, and the repo cannot
        already see one; a pre-existing repo is left alone); see
        :func:`ensure_pypi_secret`. If no token is found, a warning with the
@@ -591,7 +591,16 @@ def setup_project(
             log("Opsward not available — skipping AI agent setup")
 
     # 6. PyPI publish secret (personal repos do not inherit an org secret)
-    if repo_created and set_pypi_secret and populate:
+    if repo_created and set_pypi_secret and populate and not public:
+        # Without the secret the generated CI cannot publish: a private repo's first push
+        # must not upload its source to PyPI (i2mint/wads#288).
+        warnings.append("pypi_secret_skipped_private")
+        log(
+            "PyPI secret: not set (the repository is private, so CI cannot publish yet). "
+            "When you make it public, run ensure_pypi_secret(...) or `wads-secrets add "
+            "PYPI_PASSWORD`."
+        )
+    elif repo_created and set_pypi_secret and populate:
         outcome = ensure_pypi_secret(
             f"{resolved_org}/{name}", pyproject=os.path.join(pkg_dir, "pyproject.toml")
         )

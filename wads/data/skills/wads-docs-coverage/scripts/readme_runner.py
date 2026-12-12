@@ -397,9 +397,10 @@ def main(argv=None) -> int:
         except FileNotFoundError:
             root = None  # reported below
         args.python = root and project_python(root)
-        if args.python:
-            os.environ["_README_RUNNER_CHILD"] = "1"  # one hop, never a loop
     if args.python and Path(args.python).resolve() != Path(sys.executable).resolve():
+        # One hop, never a loop: the child must not auto-detect the repo's .venv again,
+        # also when --python named the interpreter (i2mint/wads#288).
+        os.environ["_README_RUNNER_CHILD"] = "1"
         cmd = [args.python, str(Path(__file__).resolve())]
         cmd += list(sys.argv[1:] if argv is None else argv)
         cmd = [

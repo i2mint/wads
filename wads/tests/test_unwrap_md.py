@@ -53,3 +53,15 @@ def test_cli_rewrites_in_place_and_check_does_not(tmp_path):
     assert mod.main([str(f), "--check"]) == 1 and f.read_text() == "a\nb\n"
     assert mod.main([str(f)]) == 0 and f.read_text() == "a b\n"
     assert mod.main([str(f), "--check"]) == 0
+
+
+def test_setext_headings_are_kept():
+    src = "Title\n=====\n\nBody\nwraps.\n"
+    assert unwrap_md(src) == "Title\n=====\n\nBody wraps.\n"
+
+
+def test_a_fence_indented_inside_a_list_item_stays_a_block():
+    src = "1. Install:\n\n    ```bash\n    pip install x\n    pip install y\n    ```\n\n2. Done\n"
+    assert unwrap_md(src) == src
+    glued = "1. Install:\n    ```bash\n    a\n    b\n    ```\n"
+    assert unwrap_md(glued) == glued

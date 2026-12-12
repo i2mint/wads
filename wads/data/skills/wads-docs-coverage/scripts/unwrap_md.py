@@ -8,7 +8,7 @@ place (``--check`` rewrites nothing and exits 1 when a file would change). As a 
 Only plain paragraphs and the continuation lines of list items are joined. Left alone:
 fenced code, indented code and output blocks, tables, headings, block quotes, HTML
 blocks and comments, link-reference definitions, horizontal rules, front matter, and
-lines that end in a hard break (two spaces or a backslash).
+setext headings, lines that end in a hard break (two spaces or a backslash).
 
 >>> print(unwrap_md("A long\\nsentence that\\nwraps.\\n\\n- an item\\n  that wraps\\n- two\\n"))
 A long sentence that wraps.
@@ -26,9 +26,10 @@ import re
 import sys
 from pathlib import Path
 
-_FENCE = re.compile(r"^\s{0,3}(```|~~~)")
+_FENCE = re.compile(r"^\s*(```|~~~)")  # any indent: a list item may hold a fence
 _HEADING = re.compile(r"^\s{0,3}#{1,6}(\s|$)")
 _LIST = re.compile(r"^(\s*)([-*+]|\d{1,9}[.)])\s+")
+_SETEXT = re.compile(r"^\s{0,3}=+\s*$")  # underline of a setext heading
 _RULE = re.compile(r"^\s{0,3}([-*_])(\s*\1){2,}\s*$")
 _TABLE = re.compile(r"^\s*\|")
 _QUOTE = re.compile(r"^\s{0,3}>")
@@ -44,6 +45,7 @@ def _is_block_start(line: str) -> bool:
         or _FENCE.match(line)
         or _HEADING.match(line)
         or _RULE.match(line)
+        or _SETEXT.match(line)
         or _TABLE.match(line)
         or _QUOTE.match(line)
         or _HTML.match(line)
