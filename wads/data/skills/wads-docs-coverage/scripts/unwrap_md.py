@@ -26,7 +26,7 @@ import re
 import sys
 from pathlib import Path
 
-_FENCE = re.compile(r"^\s*(```|~~~)")  # any indent: a list item may hold a fence
+_FENCE = re.compile(r"^\s*(`{3,}|~{3,})")  # any indent: a list item may hold a fence
 _HEADING = re.compile(r"^\s{0,3}#{1,6}(\s|$)")
 _LIST = re.compile(r"^(\s*)([-*+]|\d{1,9}[.)])\s+")
 _SETEXT = re.compile(r"^\s{0,3}=+\s*$")  # underline of a setext heading
@@ -67,21 +67,27 @@ def unwrap_md(text: str) -> str:
         if j is not None:
             out.extend(lines[: j + 1])
             i = j + 1
-    fence = None
+    fence = None  # (char, length) of the open fence
+    in_list = False  # the last text outside a fence belonged to a list item
     while i < n:
         line = lines[i]
         m = _FENCE.match(line)
         if fence is not None:
             out.append(line)
-            if m and m.group(1) == fence:
+            # a closer: same char, at least as long, no info string
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1] and not line.strip().strip(fence[0]):
                 fence = None
             i += 1
             continue
-        if m:
-            fence = m.group(1)
+        if m and (len(line) - len(line.lstrip()) < 4 or in_list):
+            fence = (m.group(1)[0], len(m.group(1)))
             out.append(line)
             i += 1
             continue
+        if _LIST.match(line):
+            in_list = True
+        elif line.strip() and not line.startswith((" ", "\t")):
+            in_list = False
         list_item = _LIST.match(line)
         starts_text = not _is_block_start(line) and (
             list_item or not _INDENTED_CODE.match(line)

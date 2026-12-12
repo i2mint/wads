@@ -78,10 +78,8 @@ def test_an_explicit_python_marks_the_rerun_as_a_child(tmp_path, monkeypatch):
     (tmp_path / "README.md").write_text("```python\nx = 1\n```\n")
     seen = {}
 
-    def fake_call(cmd):
-        import os
-
-        seen["env"] = os.environ.get("_README_RUNNER_CHILD")
+    def fake_call(cmd, env=None):
+        seen["env"] = env["_README_RUNNER_CHILD"]
         return 0
 
     monkeypatch.delenv("_README_RUNNER_CHILD", raising=False)

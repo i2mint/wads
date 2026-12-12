@@ -560,3 +560,15 @@ class TestPrivateRepoSkipsPypiSecret:
         res, secret = self._run(tmp_path, public=True)
         secret.assert_called_once()
         assert "pypi_secret_set" in res["steps_completed"]
+
+
+def test_private_setup_disables_publishing_and_keeps_comments(tmp_path):
+    from wads.project_setup import disable_publishing
+
+    p = tmp_path / "pyproject.toml"
+    p.write_text("[tool.wads.ci.publish]\n# keep me\nenabled = true\nskip_ci_marker = \"[skip ci]\"\n[tool.x]\nenabled = true\n")
+    assert disable_publishing(str(p)) is True
+    text = p.read_text()
+    assert "# keep me" in text and "enabled = false" in text and text.count("enabled = true") == 1
+    assert disable_publishing(str(p)) is True  # idempotent
+    assert disable_publishing(str(tmp_path / "missing.toml")) is False

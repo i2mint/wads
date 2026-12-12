@@ -469,6 +469,49 @@ def ensure_pypi_secret(
 # ---------------------------------------------------------------------------
 
 
+def disable_publishing(pyproject: str) -> bool:
+    """Set ``enabled = false`` in ``[tool.wads.ci.publish]`` of *pyproject*, keeping its comments.
+
+    Returns True when the file now says so (also when it already did), False when there is
+    no such file or section/key to edit. An org-level ``PYPI_PASSWORD`` secret is visible
+    to a new repo, so not setting the secret alone does not stop the first push publishing
+    (i2mint/wads#288).
+
+    >>> import tempfile, os
+    >>> d = tempfile.mkdtemp(); p = os.path.join(d, 'pyproject.toml')
+    >>> _ = open(p, 'w').write('[tool.wads.ci.publish]\\n# c\\nenabled = true\\nx = 1\\n')
+    >>> disable_publishing(p), open(p).read().splitlines()[2]
+    (True, 'enabled = false  # private repository: set true when you make it public')
+    """
+    import re
+
+    try:
+        with open(pyproject, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return False
+    section = re.search(r"^\[tool\.wads\.ci\.publish\]\s*$", text, re.MULTILINE)
+    if not section:
+        return False
+    nxt = re.search(r"^\[", text[section.end() :], re.MULTILINE)
+    end = section.end() + nxt.start() if nxt else len(text)
+    body = text[section.end() : end]
+    if re.search(r"^enabled\s*=\s*false\b", body, re.MULTILINE):
+        return True
+    new_body, n = re.subn(
+        r"^enabled\s*=\s*true\b.*$",
+        "enabled = false  # private repository: set true when you make it public",
+        body,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    if not n:
+        return False
+    with open(pyproject, "w", encoding="utf-8") as f:
+        f.write(text[: section.end()] + new_body + text[end:])
+    return True
+
+
 def setup_project(
     name: str,
     *,
@@ -595,10 +638,12 @@ def setup_project(
         # Without the secret the generated CI cannot publish: a private repo's first push
         # must not upload its source to PyPI (i2mint/wads#288).
         warnings.append("pypi_secret_skipped_private")
+        if disable_publishing(os.path.join(pkg_dir, "pyproject.toml")):
+            steps.append("publishing_disabled_private")
         log(
-            "PyPI secret: not set (the repository is private, so CI cannot publish yet). "
-            "When you make it public, run ensure_pypi_secret(...) or `wads-secrets add "
-            "PYPI_PASSWORD`."
+            "PyPI secret: not set, and [tool.wads.ci.publish] enabled = false (the repository "
+            "is private). When you make it public: set enabled = true and run "
+            "`wads-secrets add PYPI_PASSWORD`."
         )
     elif repo_created and set_pypi_secret and populate:
         outcome = ensure_pypi_secret(

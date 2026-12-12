@@ -65,3 +65,15 @@ def test_a_fence_indented_inside_a_list_item_stays_a_block():
     assert unwrap_md(src) == src
     glued = "1. Install:\n    ```bash\n    a\n    b\n    ```\n"
     assert unwrap_md(glued) == glued
+
+
+def test_an_indented_code_block_outside_a_list_does_not_open_a_fence():
+    src = "Para\n\n    ```\n    shown\n\nText\nwrapped.\n\n```python\na = 1\nb = 2\n```\n"
+    assert unwrap_md(src) == "Para\n\n    ```\n    shown\n\nText wrapped.\n\n```python\na = 1\nb = 2\n```\n"
+
+
+def test_a_fence_closes_only_on_a_bare_fence_at_least_as_long():
+    src = "```\na\n```python\nb\nc\n```\n\nafter\nwrapped\n"
+    assert unwrap_md(src) == "```\na\n```python\nb\nc\n```\n\nafter wrapped\n"
+    longer = "````markdown\n```\ninner\nlines\n```\n````\n"
+    assert unwrap_md(longer) == longer
