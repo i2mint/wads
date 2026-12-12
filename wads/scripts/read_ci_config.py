@@ -120,6 +120,9 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         read_ci_config = ci_config_module.read_ci_config
         doctests_hidden_by_testpaths = ci_config_module.doctests_hidden_by_testpaths
         overridden_testpaths = ci_config_module.overridden_testpaths
+        subpackages_without_reusable_workflow = (
+            ci_config_module.subpackages_without_reusable_workflow
+        )
 
         # Read configuration
         config = read_ci_config(pyproject_path)
@@ -284,6 +287,22 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
                 f'names "{testpath}", but a path in [tool.wads.ci.testing].pytest_args '
                 f'replaces testpaths, so CI never collects it. Add "{testpath}" to '
                 f"pytest_args (see i2mint/wads#287)."
+            )
+
+        # [[tool.wads.ci.packages]] needs the reusable workflow (i2mint/wads#253).
+        try:
+            inline_ci = subpackages_without_reusable_workflow(
+                config.data, _project_dir(pyproject_path)
+            )
+        except Exception:  # a diagnostic must never fail the setup job
+            inline_ci = False
+        if inline_ci:
+            print(
+                "::warning title=Subpackages not released::[[tool.wads.ci.packages]] is "
+                "set, but no workflow calls the reusable uv-ci.yml: the inline "
+                "github_ci_uv.yml has no subpackage jobs, so nothing is released from "
+                "those directories. Convert with `wads-migrate ci-to-stub` "
+                "(see i2mint/wads#253)."
             )
 
         # check.windows commands cmd.exe cannot run, e.g. `which` (i2mint/wads#192),

@@ -1536,6 +1536,51 @@ def pytest_arg_paths(data: dict, repo_dir: str | Path = ".") -> list[str]:
     return paths
 
 
+#: A ``uses:`` line calling the reusable workflow (any pin), or a hand-mirrored ``sub-plan:``
+#: job. Matches the call, not the name: the inline template mentions ``uv-ci.yml`` in a comment.
+_REUSABLE_CALL_RE = re.compile(
+    r"^[ \t-]*(?:uses:\s*\S*\.github/workflows/uv-ci\.yml|sub-plan:)", re.MULTILINE
+)
+
+
+def subpackages_without_reusable_workflow(
+    data: dict, repo_dir: str | Path = "."
+) -> bool:
+    """True when ``[[tool.wads.ci.packages]]`` is set but no workflow can release it.
+
+    The ``sub-plan`` / ``sub-wheels`` / ``sub-publish`` jobs exist only in the reusable
+    workflow ``uv-ci.yml``; the inline ``github_ci_uv.yml`` has none, so a repo that copied
+    the inline workflow reads the config and releases nothing (i2mint/wads#253). A workflow
+    file under ``.github/workflows`` that calls ``uv-ci.yml`` (any pin) or defines ``sub-plan`` satisfies it
+    (an org wrapper that calls it indirectly still warns);
+    with no workflow files at all there is nothing to judge (False).
+
+    >>> import tempfile, pathlib
+    >>> d = pathlib.Path(tempfile.mkdtemp()); (d / '.github' / 'workflows').mkdir(parents=True)
+    >>> data = {'tool': {'wads': {'ci': {'packages': [{'dir': 'rust'}]}}}}
+    >>> _ = (d / '.github' / 'workflows' / 'ci.yml').write_text('jobs: {setup: {}}')
+    >>> subpackages_without_reusable_workflow(data, d)
+    True
+    >>> _ = (d / '.github' / 'workflows' / 'ci.yml').write_text(
+    ...     'uses: i2mint/wads/.github/workflows/uv-ci.yml@master')
+    >>> subpackages_without_reusable_workflow(data, d)
+    False
+    """
+    packages = (
+        (((data.get("tool") or {}).get("wads") or {}).get("ci") or {}).get("packages")
+    )
+    if not packages:
+        return False
+    workflows = list((Path(repo_dir) / ".github" / "workflows").glob("*.y*ml"))
+    if not workflows:
+        return False
+    for workflow in workflows:
+        text = workflow.read_text(encoding="utf-8", errors="ignore")
+        if _REUSABLE_CALL_RE.search(text):
+            return False
+    return True
+
+
 def read_ci_config(pyproject_path: str | Path) -> CIConfig:
     """
     Read CI configuration from pyproject.toml.
