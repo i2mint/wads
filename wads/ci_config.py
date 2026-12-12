@@ -1420,6 +1420,8 @@ def doctests_hidden_by_testpaths(data: dict, repo_dir: str | Path = ".") -> list
     if not testpaths:
         return []
     covers = [Path(str(t)).as_posix().strip("/").removeprefix("./") for t in testpaths]
+    # a path in pytest_args replaces testpaths (i2mint/wads#287): it is what CI collects
+    covers = pytest_arg_paths(data, repo) or covers
     name = ((data.get("project") or {}).get("name") or "").replace("-", "_")
     hidden = []
     for candidate in (repo / name, repo / "src" / name):
@@ -1459,36 +1461,78 @@ def overridden_testpaths(data: dict, repo_dir: str | Path = ".") -> list[str]:
     [['tests'], [], []]
     """
     repo = Path(repo_dir)
-    tool = data.get("tool") or {}
-    ini = (tool.get("pytest") or {}).get("ini_options") or {}
+    ini = ((data.get("tool") or {}).get("pytest") or {}).get("ini_options") or {}
     testpaths = ini.get("testpaths")
     if isinstance(testpaths, str):
         testpaths = testpaths.split()
-    args = (((tool.get("wads") or {}).get("ci") or {}).get("testing") or {}).get(
-        "pytest_args"
-    )
-    if isinstance(args, str):
-        args = shlex.split(args)
-    if not testpaths or not args:
-        return []
-
-    def norm(path: str) -> str:
-        n = Path(path).as_posix().strip("/").removeprefix("./")
-        return "" if n == "." else n
-
-    given = [
-        norm(a.split("::")[0])
-        for a in args
-        if isinstance(a, str) and not a.startswith("-") and (repo / a.split("::")[0]).exists()
-    ]
-    if not given:
+    given = pytest_arg_paths(data, repo)
+    if not testpaths or not given:
         return []
 
     def covered(testpath: str) -> bool:
-        t = norm(testpath)
+        t = _norm_path(str(testpath))
         return any(g == "" or t == g or t.startswith(g + "/") for g in given)
 
-    return [str(t) for t in testpaths if not covered(str(t))]
+    return [str(t) for t in testpaths if not covered(t)]
+
+
+#: pytest options whose value is the *next* argument (``-k expr``, ``-p xdist``, ...): that
+#: argument is not a test path even when it names an existing directory.
+_PYTEST_VALUE_OPTIONS = frozenset(
+    "-k -m -p -c -o -n --rootdir --ignore --ignore-glob --deselect --cov --cov-report "
+    "--cov-config --basetemp --confcutdir --junitxml --maxfail --durations -W --import-mode "
+    "--override-ini --tb --color --log-level --cache-dir".split()
+)
+
+
+def _norm_path(path: str) -> str:
+    n = Path(path.replace("\\", "/")).as_posix().strip("/").removeprefix("./")
+    return "" if n == "." else n
+
+
+def pytest_arg_paths(data: dict, repo_dir: str | Path = ".") -> list[str]:
+    """Normalised test paths named in ``[tool.wads.ci.testing].pytest_args``.
+
+    An argument counts as a path when it is not an option or an option's value and names
+    (before any ``::``) something that exists under *repo_dir*; absolute paths inside the
+    repo are made relative to it.
+
+    >>> import tempfile, pathlib
+    >>> with tempfile.TemporaryDirectory() as d:
+    ...     _ = (pathlib.Path(d) / 'pkg').mkdir()
+    ...     args = ['-p', 'pkg', '--doctest-modules', 'pkg::t', '--cov=pkg']
+    ...     pytest_arg_paths({'tool': {'wads': {'ci': {'testing': {'pytest_args': args}}}}}, d)
+    ['pkg']
+    """
+    repo = Path(repo_dir)
+    args = (
+        (((data.get("tool") or {}).get("wads") or {}).get("ci") or {}).get("testing") or {}
+    ).get("pytest_args")
+    if isinstance(args, str):
+        try:
+            args = shlex.split(args)
+        except ValueError:  # unbalanced quotes: fall back as pytest_doctest_flags does
+            args = args.split()
+    paths, skip_next = [], False
+    for arg in args if isinstance(args, list) else []:
+        if skip_next:
+            skip_next = False
+            continue
+        if not isinstance(arg, str):
+            continue
+        if arg.startswith("-"):
+            skip_next = arg in _PYTEST_VALUE_OPTIONS
+            continue
+        target = arg.split("::")[0].replace("\\", "/")
+        full = repo / target
+        if not full.exists():
+            continue
+        try:
+            target = full.resolve().relative_to(repo.resolve()).as_posix()
+        except ValueError:
+            continue
+        paths.append(_norm_path(target))
+    return paths
 
 
 def read_ci_config(pyproject_path: str | Path) -> CIConfig:

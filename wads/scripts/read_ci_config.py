@@ -119,9 +119,7 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         ci_config_module = load_wads_module("ci_config")
         read_ci_config = ci_config_module.read_ci_config
         doctests_hidden_by_testpaths = ci_config_module.doctests_hidden_by_testpaths
-        overridden_testpaths = (
-            ci_config_module.overridden_testpaths
-        )
+        overridden_testpaths = ci_config_module.overridden_testpaths
 
         # Read configuration
         config = read_ci_config(pyproject_path)
