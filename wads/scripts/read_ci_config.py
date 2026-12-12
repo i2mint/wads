@@ -275,16 +275,14 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
 
         # testpaths overridden by a path in pytest_args (i2mint/wads#287). A warning only.
         try:
-            overridden = overridden_testpaths(
-                config.data, _project_dir(pyproject_path)
-            )
+            overridden = overridden_testpaths(config.data, _project_dir(pyproject_path))
         except Exception:  # a diagnostic must never fail the setup job
             overridden = []
         for testpath in overridden:
             print(
                 f"::warning title=testpaths overridden::[tool.pytest.ini_options].testpaths "
                 f'names "{testpath}", but a path in [tool.wads.ci.testing].pytest_args '
-                f"replaces testpaths, so CI never collects it. Add \"{testpath}\" to "
+                f'replaces testpaths, so CI never collects it. Add "{testpath}" to '
                 f"pytest_args (see i2mint/wads#287)."
             )
 

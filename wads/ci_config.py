@@ -1506,7 +1506,8 @@ def pytest_arg_paths(data: dict, repo_dir: str | Path = ".") -> list[str]:
     """
     repo = Path(repo_dir)
     args = (
-        (((data.get("tool") or {}).get("wads") or {}).get("ci") or {}).get("testing") or {}
+        (((data.get("tool") or {}).get("wads") or {}).get("ci") or {}).get("testing")
+        or {}
     ).get("pytest_args")
     if isinstance(args, str):
         try:
