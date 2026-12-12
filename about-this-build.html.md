@@ -2,18 +2,16 @@
 
 # About this build
 
-This documentation was built on **2026-12-12 11:01 UTC** from commit <a href="https://github.com/i2mint/wads/commit/7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d"><code>7fdd8a8</code></a> on branch <code>master</code>, for **wads 0.2.121** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-12 11:33 UTC** from commit <a href="https://github.com/i2mint/wads/commit/0f1b49ac4ce50da1c2627b715b8bd716308c49f6"><code>0f1b49a</code></a> on branch <code>master</code>, for **wads 0.2.122** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.121) is behind the latest release on PyPI (0.2.122): `pip install wads` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d"><code>7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/0f1b49ac4ce50da1c2627b715b8bd716308c49f6"><code>0f1b49ac4ce50da1c2627b715b8bd716308c49f6</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -24,9 +22,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/48965883078">48965883078</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/48968806236">48968806236</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d</code> (in the history of the built commit) |
+| Event commit | <code>0f1b49ac4ce50da1c2627b715b8bd716308c49f6</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -51,13 +49,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.122/">0.2.122</a>, newer than the documented version (0.2.121).
+Latest release: <a href="https://pypi.org/project/wads/0.2.122/">0.2.122</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d
+git checkout 0f1b49ac4ce50da1c2627b715b8bd716308c49f6
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -21,6 +21,7 @@ Key capabilities:
 | [`create_github_repo`](#wads.project_setup.create_github_repo)(name, \*[, org, ...])             | Create a GitHub repository via the `gh` CLI.                                                    |
 | [`create_misc_docs`](#wads.project_setup.create_misc_docs)(pkg_dir, \*[, sections])            | Create misc/docs/ directory with template markdown files.                                       |
 | [`detect_github_username`](#wads.project_setup.detect_github_username)()                             | Detect the current GitHub username.                                                             |
+| [`disable_publishing`](#wads.project_setup.disable_publishing)(pyproject)                        | Set `enabled = false` in `[tool.wads.ci.publish]` of *pyproject*, keeping its comments.         |
 | [`ensure_pypi_secret`](#wads.project_setup.ensure_pypi_secret)(repo, \*, pyproject[, ...])       | Give `repo` a `PYPI_PASSWORD` Actions secret when its CI will need one.                         |
 | [`github_repo_url`](#wads.project_setup.github_repo_url)(name, \*[, org])                     | Return the GitHub repository URL for org/name.                                                  |
 | [`is_available_on_github`](#wads.project_setup.is_available_on_github)(name, \*[, org])              | Check if a repository name is available on GitHub.                                              |
@@ -107,6 +108,26 @@ Returns None if detection fails.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### wads.project_setup.disable_publishing(pyproject)
+
+Set `enabled = false` in `[tool.wads.ci.publish]` of *pyproject*, keeping its comments.
+
+Returns True when the file now says so (also when it already did), False when there is
+no such file or section/key to edit. An org-level `PYPI_PASSWORD` secret is visible
+to a new repo, so not setting the secret alone does not stop the first push publishing
+(i2mint/wads#288).
+
+```pycon
+>>> import tempfile, os
+>>> d = tempfile.mkdtemp(); p = os.path.join(d, 'pyproject.toml')
+>>> _ = open(p, 'w').write('[tool.wads.ci.publish]\n# c\nenabled = true\nx = 1\n')
+>>> disable_publishing(p), open(p).read().splitlines()[2]
+(True, 'enabled = false  # private repository: set true when you make it public')
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### wads.project_setup.ensure_pypi_secret(repo, , pyproject, environ=None, pypirc=None, secret_name='PYPI_PASSWORD')
 
@@ -234,7 +255,7 @@ Steps (each independently skippable via keyword args):
 3. Populate project files (if populate)
 4. Create misc/docs/ (if create_devdocs)
 5. Run opsward generate (if setup_opsward and opsward is available)
-6. Set the `PYPI_PASSWORD` Actions secret (if this call created the repo, and
+6. Set the `PYPI_PASSWORD` Actions secret (if this call created a *public* repo, and
    populate and set_pypi_secret, and publishing is enabled, and the repo cannot
    already see one; a pre-existing repo is left alone); see
    [`ensure_pypi_secret()`](#wads.project_setup.ensure_pypi_secret). If no token is found, a warning with the

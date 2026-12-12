@@ -1,4 +1,4 @@
-> built 2026-12-12 11:01 UTC from 7fdd8a8 (master) · wads 0.2.121. Details: build_info.json
+> built 2026-12-12 11:33 UTC from 0f1b49a (master) · wads 0.2.122. Details: build_info.json
 
 # index.html.md
 
@@ -7587,6 +7587,7 @@ Key capabilities:
 | [`create_github_repo`](_autosummary/wads.project_setup.html.md#wads.project_setup.create_github_repo)(name, \*[, org, ...])             | Create a GitHub repository via the `gh` CLI.                                                    |
 | [`create_misc_docs`](_autosummary/wads.project_setup.html.md#wads.project_setup.create_misc_docs)(pkg_dir, \*[, sections])            | Create misc/docs/ directory with template markdown files.                                       |
 | [`detect_github_username`](_autosummary/wads.project_setup.html.md#wads.project_setup.detect_github_username)()                             | Detect the current GitHub username.                                                             |
+| [`disable_publishing`](_autosummary/wads.project_setup.html.md#wads.project_setup.disable_publishing)(pyproject)                        | Set `enabled = false` in `[tool.wads.ci.publish]` of *pyproject*, keeping its comments.         |
 | [`ensure_pypi_secret`](_autosummary/wads.project_setup.html.md#wads.project_setup.ensure_pypi_secret)(repo, \*, pyproject[, ...])       | Give `repo` a `PYPI_PASSWORD` Actions secret when its CI will need one.                         |
 | [`github_repo_url`](_autosummary/wads.project_setup.html.md#wads.project_setup.github_repo_url)(name, \*[, org])                     | Return the GitHub repository URL for org/name.                                                  |
 | [`is_available_on_github`](_autosummary/wads.project_setup.html.md#wads.project_setup.is_available_on_github)(name, \*[, org])              | Check if a repository name is available on GitHub.                                              |
@@ -7673,6 +7674,26 @@ Returns None if detection fails.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### wads.project_setup.disable_publishing(pyproject)
+
+Set `enabled = false` in `[tool.wads.ci.publish]` of *pyproject*, keeping its comments.
+
+Returns True when the file now says so (also when it already did), False when there is
+no such file or section/key to edit. An org-level `PYPI_PASSWORD` secret is visible
+to a new repo, so not setting the secret alone does not stop the first push publishing
+(i2mint/wads#288).
+
+```pycon
+>>> import tempfile, os
+>>> d = tempfile.mkdtemp(); p = os.path.join(d, 'pyproject.toml')
+>>> _ = open(p, 'w').write('[tool.wads.ci.publish]\n# c\nenabled = true\nx = 1\n')
+>>> disable_publishing(p), open(p).read().splitlines()[2]
+(True, 'enabled = false  # private repository: set true when you make it public')
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### wads.project_setup.ensure_pypi_secret(repo, , pyproject, environ=None, pypirc=None, secret_name='PYPI_PASSWORD')
 
@@ -7800,7 +7821,7 @@ Steps (each independently skippable via keyword args):
 3. Populate project files (if populate)
 4. Create misc/docs/ (if create_devdocs)
 5. Run opsward generate (if setup_opsward and opsward is available)
-6. Set the `PYPI_PASSWORD` Actions secret (if this call created the repo, and
+6. Set the `PYPI_PASSWORD` Actions secret (if this call created a *public* repo, and
    populate and set_pypi_secret, and publishing is enabled, and the repo cannot
    already see one; a pre-existing repo is left alone); see
    [`ensure_pypi_secret()`](_autosummary/wads.project_setup.html.md#wads.project_setup.ensure_pypi_secret). If no token is found, a warning with the
@@ -10319,18 +10340,16 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-12-12 11:01 UTC** from commit <a href="https://github.com/i2mint/wads/commit/7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d"><code>7fdd8a8</code></a> on branch <code>master</code>, for **wads 0.2.121** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-12 11:33 UTC** from commit <a href="https://github.com/i2mint/wads/commit/0f1b49ac4ce50da1c2627b715b8bd716308c49f6"><code>0f1b49a</code></a> on branch <code>master</code>, for **wads 0.2.122** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.121) is behind the latest release on PyPI (0.2.122): `pip install wads` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d"><code>7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/0f1b49ac4ce50da1c2627b715b8bd716308c49f6"><code>0f1b49ac4ce50da1c2627b715b8bd716308c49f6</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -10341,9 +10360,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/48965883078">48965883078</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/48968806236">48968806236</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d</code> (in the history of the built commit) |
+| Event commit | <code>0f1b49ac4ce50da1c2627b715b8bd716308c49f6</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10368,13 +10387,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.122/">0.2.122</a>, newer than the documented version (0.2.121).
+Latest release: <a href="https://pypi.org/project/wads/0.2.122/">0.2.122</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d
+git checkout 0f1b49ac4ce50da1c2627b715b8bd716308c49f6
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

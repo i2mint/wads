@@ -803,6 +803,52 @@
 <span class="c1"># ---------------------------------------------------------------------------</span>
 
 
+<div class="viewcode-block" id="disable_publishing">
+<a class="viewcode-back" href="../../_autosummary/wads.project_setup.html#wads.project_setup.disable_publishing">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">disable_publishing</span><span class="p">(</span><span class="n">pyproject</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set ``enabled = false`` in ``[tool.wads.ci.publish]`` of *pyproject*, keeping its comments.</span>
+
+<span class="sd">    Returns True when the file now says so (also when it already did), False when there is</span>
+<span class="sd">    no such file or section/key to edit. An org-level ``PYPI_PASSWORD`` secret is visible</span>
+<span class="sd">    to a new repo, so not setting the secret alone does not stop the first push publishing</span>
+<span class="sd">    (i2mint/wads#288).</span>
+
+<span class="sd">    &gt;&gt;&gt; import tempfile, os</span>
+<span class="sd">    &gt;&gt;&gt; d = tempfile.mkdtemp(); p = os.path.join(d, 'pyproject.toml')</span>
+<span class="sd">    &gt;&gt;&gt; _ = open(p, 'w').write('[tool.wads.ci.publish]\\n# c\\nenabled = true\\nx = 1\\n')</span>
+<span class="sd">    &gt;&gt;&gt; disable_publishing(p), open(p).read().splitlines()[2]</span>
+<span class="sd">    (True, 'enabled = false  # private repository: set true when you make it public')</span>
+<span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">pyproject</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">text</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">section</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\[tool\.wads\.ci\.publish\][ \t]*(#[^\r\n]*)?\r?$"</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">section</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">nxt</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\["</span><span class="p">,</span> <span class="n">text</span><span class="p">[</span><span class="n">section</span><span class="o">.</span><span class="n">end</span><span class="p">()</span> <span class="p">:],</span> <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span><span class="p">)</span>
+    <span class="n">end</span> <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">end</span><span class="p">()</span> <span class="o">+</span> <span class="n">nxt</span><span class="o">.</span><span class="n">start</span><span class="p">()</span> <span class="k">if</span> <span class="n">nxt</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="n">section</span><span class="o">.</span><span class="n">end</span><span class="p">()</span> <span class="p">:</span> <span class="n">end</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^[ \t]*enabled\s*=\s*false\b"</span><span class="p">,</span> <span class="n">body</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="n">new_body</span><span class="p">,</span> <span class="n">n</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">subn</span><span class="p">(</span>
+        <span class="sa">r</span><span class="s2">"^[ \t]*enabled\s*=\s*true\b[^\r\n]*"</span><span class="p">,</span>
+        <span class="s2">"enabled = false  # private repository: set true when you make it public"</span><span class="p">,</span>
+        <span class="n">body</span><span class="p">,</span>
+        <span class="n">count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="n">flags</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">n</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">pyproject</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">text</span><span class="p">[:</span> <span class="n">section</span><span class="o">.</span><span class="n">end</span><span class="p">()]</span> <span class="o">+</span> <span class="n">new_body</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">end</span><span class="p">:])</span>
+    <span class="k">return</span> <span class="kc">True</span></div>
+
+
+
 <div class="viewcode-block" id="setup_project">
 <a class="viewcode-back" href="../../_autosummary/wads.project_setup.html#wads.project_setup.setup_project">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">setup_project</span><span class="p">(</span>
@@ -830,7 +876,7 @@
 <span class="sd">    3. Populate project files (if populate)</span>
 <span class="sd">    4. Create misc/docs/ (if create_devdocs)</span>
 <span class="sd">    5. Run opsward generate (if setup_opsward and opsward is available)</span>
-<span class="sd">    6. Set the ``PYPI_PASSWORD`` Actions secret (if this call created the repo, and</span>
+<span class="sd">    6. Set the ``PYPI_PASSWORD`` Actions secret (if this call created a *public* repo, and</span>
 <span class="sd">       populate and set_pypi_secret, and publishing is enabled, and the repo cannot</span>
 <span class="sd">       already see one; a pre-existing repo is left alone); see</span>
 <span class="sd">       :func:`ensure_pypi_secret`. If no token is found, a warning with the</span>
@@ -927,7 +973,24 @@
             <span class="n">log</span><span class="p">(</span><span class="s2">"Opsward not available — skipping AI agent setup"</span><span class="p">)</span>
 
     <span class="c1"># 6. PyPI publish secret (personal repos do not inherit an org secret)</span>
-    <span class="k">if</span> <span class="n">repo_created</span> <span class="ow">and</span> <span class="n">set_pypi_secret</span> <span class="ow">and</span> <span class="n">populate</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">repo_created</span> <span class="ow">and</span> <span class="n">populate</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">public</span><span class="p">:</span>
+        <span class="c1"># The first push of a private repo must not publish (i2mint/wads#288): an org-level</span>
+        <span class="c1"># PYPI_PASSWORD may be visible to it, so publishing is switched off in pyproject too.</span>
+        <span class="k">if</span> <span class="n">disable_publishing</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="s2">"pyproject.toml"</span><span class="p">)):</span>
+            <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"publishing_disabled_private"</span><span class="p">)</span>
+            <span class="n">log</span><span class="p">(</span>
+                <span class="s2">"[tool.wads.ci.publish] enabled = false (the repository is private). "</span>
+                <span class="s2">"When you make it public: set enabled = true and `wads-secrets add PYPI_PASSWORD`."</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"publishing_not_disabled_private"</span><span class="p">)</span>
+            <span class="n">log</span><span class="p">(</span>
+                <span class="s2">"WARNING: could not set [tool.wads.ci.publish] enabled = false in "</span>
+                <span class="s2">"pyproject.toml; set it by hand before pushing, or the first push publishes."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">set_pypi_secret</span><span class="p">:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"pypi_secret_skipped_private"</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">repo_created</span> <span class="ow">and</span> <span class="n">set_pypi_secret</span> <span class="ow">and</span> <span class="n">populate</span><span class="p">:</span>
         <span class="n">outcome</span> <span class="o">=</span> <span class="n">ensure_pypi_secret</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">resolved_org</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">pyproject</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="s2">"pyproject.toml"</span><span class="p">)</span>
         <span class="p">)</span>
@@ -1061,7 +1124,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=28965ff8"></script>
+</div><script src="../../_static/documentation_options.js?v=0827c513"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
