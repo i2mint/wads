@@ -490,7 +490,9 @@ def disable_publishing(pyproject: str) -> bool:
             text = f.read()
     except OSError:
         return False
-    section = re.search(r"^\[tool\.wads\.ci\.publish\][ \t]*(#[^\r\n]*)?\r?$", text, re.MULTILINE)
+    section = re.search(
+        r"^\[tool\.wads\.ci\.publish\][ \t]*(#[^\r\n]*)?\r?$", text, re.MULTILINE
+    )
     if not section:
         return False
     nxt = re.search(r"^\[", text[section.end() :], re.MULTILINE)
