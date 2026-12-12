@@ -281,3 +281,46 @@ class TestActionDefinitions:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_install_deps_uv_retries_with_refresh_when_the_index_is_stale(tmp_path):
+    """#286: a failed resolve is retried once with --refresh; a first-try success is not."""
+    import os
+    import subprocess
+
+    import wads
+
+    action = Path(wads.__file__).parent.parent / "actions" / "install-deps-uv" / "action.yml"
+    if not action.exists():
+        pytest.skip(f"action not found: {action}")
+    step = yaml.safe_load(action.read_text())["runs"]["steps"][0]["run"]
+    step = step.replace("${{ inputs.extras }}", "dev")
+
+    def run(fail_first: bool) -> list[str]:
+        bindir, log, count = tmp_path / "bin", tmp_path / "calls.log", tmp_path / "n"
+        bindir.mkdir(exist_ok=True)
+        for f in (log, count):
+            f.unlink(missing_ok=True)
+        (bindir / "uv").write_text(
+            "#!/bin/bash\n"
+            'echo "$@" >> "$FAKE_LOG"\n'
+            'n=$(cat "$FAKE_COUNT" 2>/dev/null || echo 0); echo $((n+1)) > "$FAKE_COUNT"\n'
+            '[ "$FAKE_FAIL_FIRST" = 1 ] && [ "$n" = 0 ] && exit 1\n'
+            "exit 0\n"
+        )
+        (bindir / "uv").chmod(0o755)
+        env = {
+            **os.environ,
+            "PATH": f"{bindir}:{os.environ['PATH']}",
+            "FAKE_LOG": str(log),
+            "FAKE_COUNT": str(count),
+            "FAKE_FAIL_FIRST": "1" if fail_first else "0",
+        }
+        subprocess.run(["bash", "-e", "-c", step], env=env, cwd=tmp_path, check=True)
+        return log.read_text().splitlines()
+
+    assert run(fail_first=False) == ['pip install -e .[dev]']
+    assert run(fail_first=True) == [
+        'pip install -e .[dev]',
+        'pip install --refresh -e .[dev]',
+    ]

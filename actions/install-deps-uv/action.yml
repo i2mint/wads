@@ -21,7 +21,17 @@ runs:
         fi
 
         if [ -n "${{ inputs.extras }}" ]; then
-          uv pip install -e ".[${{ inputs.extras }}]"
+          target=".[${{ inputs.extras }}]"
         else
-          uv pip install -e .
+          target="."
+        fi
+
+        # uv trusts a cached simple-index response until its HTTP max-age runs out (about
+        # 10 minutes on PyPI), and setup-uv restores that cache: a dependency published
+        # minutes ago then reads "only X<=old is available" (#286). A failed resolve is
+        # retried once with --refresh, which revalidates the cached index; a cache hit
+        # on the first try costs nothing.
+        if ! uv pip install -e "$target"; then
+          echo "::warning::uv pip install failed; retrying once with --refresh (a stale cached index hides a just-published dependency)"
+          uv pip install --refresh -e "$target"
         fi
