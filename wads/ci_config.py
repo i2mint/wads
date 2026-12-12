@@ -1535,6 +1535,13 @@ def pytest_arg_paths(data: dict, repo_dir: str | Path = ".") -> list[str]:
     return paths
 
 
+#: A ``uses:`` line calling the reusable workflow (any pin), or a hand-mirrored ``sub-plan:``
+#: job. Matches the call, not the name: the inline template mentions ``uv-ci.yml`` in a comment.
+_REUSABLE_CALL_RE = re.compile(
+    r"^[ \t-]*(?:uses:\s*\S*\.github/workflows/uv-ci\.yml|sub-plan:)", re.MULTILINE
+)
+
+
 def subpackages_without_reusable_workflow(
     data: dict, repo_dir: str | Path = "."
 ) -> bool:
@@ -1543,7 +1550,8 @@ def subpackages_without_reusable_workflow(
     The ``sub-plan`` / ``sub-wheels`` / ``sub-publish`` jobs exist only in the reusable
     workflow ``uv-ci.yml``; the inline ``github_ci_uv.yml`` has none, so a repo that copied
     the inline workflow reads the config and releases nothing (i2mint/wads#253). A workflow
-    file under ``.github/workflows`` that mentions ``uv-ci.yml`` or ``sub-plan`` satisfies it;
+    file under ``.github/workflows`` that calls ``uv-ci.yml`` (any pin) or defines ``sub-plan`` satisfies it
+    (an org wrapper that calls it indirectly still warns);
     with no workflow files at all there is nothing to judge (False).
 
     >>> import tempfile, pathlib
@@ -1567,7 +1575,7 @@ def subpackages_without_reusable_workflow(
         return False
     for workflow in workflows:
         text = workflow.read_text(encoding="utf-8", errors="ignore")
-        if "uv-ci.yml" in text or "sub-plan" in text:
+        if _REUSABLE_CALL_RE.search(text):
             return False
     return True
 
