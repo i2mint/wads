@@ -1566,8 +1566,8 @@ def subpackages_without_reusable_workflow(
     >>> subpackages_without_reusable_workflow(data, d)
     False
     """
-    packages = (
-        (((data.get("tool") or {}).get("wads") or {}).get("ci") or {}).get("packages")
+    packages = (((data.get("tool") or {}).get("wads") or {}).get("ci") or {}).get(
+        "packages"
     )
     if not packages:
         return False
