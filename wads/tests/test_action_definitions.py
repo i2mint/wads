@@ -283,8 +283,8 @@ if __name__ == "__main__":
     pytest.main([__file__, "-v"])
 
 
-def test_install_deps_uv_retries_with_refresh_when_the_index_is_stale(tmp_path):
-    """#286: a failed resolve is retried once with --refresh; a first-try success is not."""
+def test_install_deps_uv_refreshes_the_cached_index(tmp_path):
+    """#286: the step passes --refresh so a just-published dependency is visible."""
     import os
     import subprocess
 
@@ -294,33 +294,13 @@ def test_install_deps_uv_retries_with_refresh_when_the_index_is_stale(tmp_path):
     if not action.exists():
         pytest.skip(f"action not found: {action}")
     step = yaml.safe_load(action.read_text())["runs"]["steps"][0]["run"]
-    step = step.replace("${{ inputs.extras }}", "dev")
-
-    def run(fail_first: bool) -> list[str]:
-        bindir, log, count = tmp_path / "bin", tmp_path / "calls.log", tmp_path / "n"
-        bindir.mkdir(exist_ok=True)
-        for f in (log, count):
-            f.unlink(missing_ok=True)
-        (bindir / "uv").write_text(
-            "#!/bin/bash\n"
-            'echo "$@" >> "$FAKE_LOG"\n'
-            'n=$(cat "$FAKE_COUNT" 2>/dev/null || echo 0); echo $((n+1)) > "$FAKE_COUNT"\n'
-            '[ "$FAKE_FAIL_FIRST" = 1 ] && [ "$n" = 0 ] && exit 1\n'
-            "exit 0\n"
-        )
-        (bindir / "uv").chmod(0o755)
-        env = {
-            **os.environ,
-            "PATH": f"{bindir}:{os.environ['PATH']}",
-            "FAKE_LOG": str(log),
-            "FAKE_COUNT": str(count),
-            "FAKE_FAIL_FIRST": "1" if fail_first else "0",
-        }
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    (bindir / "uv").write_text('#!/bin/bash\necho "$@" > "$FAKE_LOG"\n')
+    (bindir / "uv").chmod(0o755)
+    cases = (("dev", "pip install --refresh -e .[dev]"), ("", "pip install --refresh -e ."))
+    for extras, expected in cases:
+        log = tmp_path / "calls.log"
+        env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "FAKE_LOG": str(log), "EXTRAS": extras}
         subprocess.run(["bash", "-e", "-c", step], env=env, cwd=tmp_path, check=True)
-        return log.read_text().splitlines()
-
-    assert run(fail_first=False) == ['pip install -e .[dev]']
-    assert run(fail_first=True) == [
-        'pip install -e .[dev]',
-        'pip install --refresh -e .[dev]',
-    ]
+        assert log.read_text().strip() == expected

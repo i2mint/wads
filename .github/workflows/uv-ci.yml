@@ -528,7 +528,7 @@ jobs:
           runner=(pytest)
           if [ "$COVERAGE" = "true" ]; then runner+=(pytest-cov); fi
           echo "Resolving $target with: ${reqs[*]}"
-          uv pip install -e "$target" "${reqs[@]}" "${runner[@]}"
+          uv pip install --refresh -e "$target" "${reqs[@]}" "${runner[@]}"
           uv pip check
           uv pip list
 
