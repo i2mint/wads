@@ -119,6 +119,9 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         ci_config_module = load_wads_module("ci_config")
         read_ci_config = ci_config_module.read_ci_config
         doctests_hidden_by_testpaths = ci_config_module.doctests_hidden_by_testpaths
+        overridden_testpaths = (
+            ci_config_module.overridden_testpaths
+        )
 
         # Read configuration
         config = read_ci_config(pyproject_path)
@@ -270,6 +273,21 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
                 f"but [tool.pytest.ini_options].testpaths does not include it, so CI "
                 f"(pytest --doctest-modules, no path) never runs them. Add "
                 f'"{package_dir}" to testpaths (see i2mint/wads#56).'
+            )
+
+        # testpaths overridden by a path in pytest_args (i2mint/wads#287). A warning only.
+        try:
+            overridden = overridden_testpaths(
+                config.data, _project_dir(pyproject_path)
+            )
+        except Exception:  # a diagnostic must never fail the setup job
+            overridden = []
+        for testpath in overridden:
+            print(
+                f"::warning title=testpaths overridden::[tool.pytest.ini_options].testpaths "
+                f'names "{testpath}", but a path in [tool.wads.ci.testing].pytest_args '
+                f"replaces testpaths, so CI never collects it. Add \"{testpath}\" to "
+                f"pytest_args (see i2mint/wads#287)."
             )
 
         # check.windows commands cmd.exe cannot run, e.g. `which` (i2mint/wads#192),

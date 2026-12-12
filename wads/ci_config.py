@@ -12,6 +12,7 @@ from pathlib import Path
 import json
 import math
 import sys
+import shlex
 import warnings
 import re
 
@@ -1434,6 +1435,60 @@ def doctests_hidden_by_testpaths(data: dict, repo_dir: str | Path = ".") -> list
         if has_doctests:
             hidden.append(rel)
     return hidden
+
+
+def overridden_testpaths(data: dict, repo_dir: str | Path = ".") -> list[str]:
+    """``testpaths`` entries that a path in ``[tool.wads.ci.testing].pytest_args`` overrides.
+
+    pytest uses ``testpaths`` only when no path is given on the command line, so a path in
+    ``pytest_args`` (``["--doctest-modules", "mypkg"]``) silently stops ``tests/`` being
+    collected while CI stays green (i2mint/wads#287). Returns the ``testpaths`` entries
+    that no such path equals or contains. An argument counts as a path when it names (before
+    any ``::``) something that exists under *repo_dir*, which keeps option values (``-k expr``)
+    out. Empty when there are no testpaths or no path argument.
+
+    >>> import tempfile, pathlib
+    >>> with tempfile.TemporaryDirectory() as d:
+    ...     for n in ('tests', 'pkg'): (pathlib.Path(d) / n).mkdir()
+    ...     def check(args):
+    ...         data = {'tool': {'pytest': {'ini_options': {'testpaths': ['tests']}},
+    ...                          'wads': {'ci': {'testing': {'pytest_args': args}}}}}
+    ...         return overridden_testpaths(data, d)
+    ...     result = [check(['-v', 'pkg']), check(['-v', 'tests', 'pkg']), check(['-k', 'x'])]
+    >>> result
+    [['tests'], [], []]
+    """
+    repo = Path(repo_dir)
+    tool = data.get("tool") or {}
+    ini = (tool.get("pytest") or {}).get("ini_options") or {}
+    testpaths = ini.get("testpaths")
+    if isinstance(testpaths, str):
+        testpaths = testpaths.split()
+    args = (((tool.get("wads") or {}).get("ci") or {}).get("testing") or {}).get(
+        "pytest_args"
+    )
+    if isinstance(args, str):
+        args = shlex.split(args)
+    if not testpaths or not args:
+        return []
+
+    def norm(path: str) -> str:
+        n = Path(path).as_posix().strip("/").removeprefix("./")
+        return "" if n == "." else n
+
+    given = [
+        norm(a.split("::")[0])
+        for a in args
+        if isinstance(a, str) and not a.startswith("-") and (repo / a.split("::")[0]).exists()
+    ]
+    if not given:
+        return []
+
+    def covered(testpath: str) -> bool:
+        t = norm(testpath)
+        return any(g == "" or t == g or t.startswith(g + "/") for g in given)
+
+    return [str(t) for t in testpaths if not covered(str(t))]
 
 
 def read_ci_config(pyproject_path: str | Path) -> CIConfig:
