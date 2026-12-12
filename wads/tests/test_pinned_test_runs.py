@@ -351,6 +351,7 @@ def test_the_pin_step_script_passes_each_requirement_as_one_argument(
     assert calls[0] == [
         "pip",
         "install",
+        "--refresh",
         "-e",
         target,
         *requirements,
