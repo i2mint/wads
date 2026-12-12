@@ -360,6 +360,9 @@ settings in CI workflow files.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.render_minimal_env_placeholders" title="wads.ci_config.render_minimal_env_placeholders"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_minimal_env_placeholders</span></code></a>(...)</p></td>
 <td><p>Render the inline template's env placeholders without a [tool.wads.ci] config: workflow-level env gets PROJECT_NAME only, and the test-job placeholders render empty (there are no declared secret-backed vars).</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.subpackages_without_reusable_workflow" title="wads.ci_config.subpackages_without_reusable_workflow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subpackages_without_reusable_workflow</span></code></a>(data)</p></td>
+<td><p>True when <code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.packages]]</span></code> is set but no workflow can release it.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1452,6 +1455,35 @@ workflow never carries literal placeholder lines.</p>
 </dl>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.ci_config.subpackages_without_reusable_workflow">
+<span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">subpackages_without_reusable_workflow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#subpackages_without_reusable_workflow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.subpackages_without_reusable_workflow" title="Link to this definition">¶</a></dt>
+<dd><p>True when <code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.packages]]</span></code> is set but no workflow can release it.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">sub-plan</span></code> / <code class="docutils literal notranslate"><span class="pre">sub-wheels</span></code> / <code class="docutils literal notranslate"><span class="pre">sub-publish</span></code> jobs exist only in the reusable
+workflow <code class="docutils literal notranslate"><span class="pre">uv-ci.yml</span></code>; the inline <code class="docutils literal notranslate"><span class="pre">github_ci_uv.yml</span></code> has none, so a repo that copied
+the inline workflow reads the config and releases nothing (i2mint/wads#253). A workflow
+file under <code class="docutils literal notranslate"><span class="pre">.github/workflows</span></code> that calls <code class="docutils literal notranslate"><span class="pre">uv-ci.yml</span></code> (any pin) or defines <code class="docutils literal notranslate"><span class="pre">sub-plan</span></code> satisfies it
+(an org wrapper that calls it indirectly still warns);
+with no workflow files at all there is nothing to judge (False).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="o">,</span><span class="w"> </span><span class="nn">pathlib</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">());</span> <span class="p">(</span><span class="n">d</span> <span class="o">/</span> <span class="s1">'.github'</span> <span class="o">/</span> <span class="s1">'workflows'</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'tool'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wads'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'ci'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'packages'</span><span class="p">:</span> <span class="p">[{</span><span class="s1">'dir'</span><span class="p">:</span> <span class="s1">'rust'</span><span class="p">}]}}}}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="p">(</span><span class="n">d</span> <span class="o">/</span> <span class="s1">'.github'</span> <span class="o">/</span> <span class="s1">'workflows'</span> <span class="o">/</span> <span class="s1">'ci.yml'</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s1">'jobs: {setup: </span><span class="si">{}</span><span class="s1">}'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">subpackages_without_reusable_workflow</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">_</span> <span class="o">=</span> <span class="p">(</span><span class="n">d</span> <span class="o">/</span> <span class="s1">'.github'</span> <span class="o">/</span> <span class="s1">'workflows'</span> <span class="o">/</span> <span class="s1">'ci.yml'</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="s1">'uses: i2mint/wads/.github/workflows/uv-ci.yml@master'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">subpackages_without_reusable_workflow</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+<span class="go">False</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
         </article>
@@ -1604,6 +1636,7 @@ workflow never carries literal placeholder lines.</p>
 <li><a class="reference internal" href="#wads.ci_config.pytest_arg_paths"><code class="docutils literal notranslate"><span class="pre">pytest_arg_paths()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.read_ci_config"><code class="docutils literal notranslate"><span class="pre">read_ci_config()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.render_minimal_env_placeholders"><code class="docutils literal notranslate"><span class="pre">render_minimal_env_placeholders()</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.subpackages_without_reusable_workflow"><code class="docutils literal notranslate"><span class="pre">subpackages_without_reusable_workflow()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -1615,7 +1648,7 @@ workflow never carries literal placeholder lines.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=81d62b9e"></script>
+</div><script src="../_static/documentation_options.js?v=28965ff8"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

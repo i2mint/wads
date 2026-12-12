@@ -27,6 +27,7 @@ wads.ci\_config
       pytest_arg_paths
       read_ci_config
       render_minimal_env_placeholders
+      subpackages_without_reusable_workflow
    
    .. rubric:: Classes
 

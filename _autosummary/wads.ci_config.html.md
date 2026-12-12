@@ -27,6 +27,7 @@ settings in CI workflow files.
 | [`pytest_arg_paths`](#wads.ci_config.pytest_arg_paths)(data[, repo_dir])               | Normalised test paths named in `[tool.wads.ci.testing].pytest_args`.                                                                                                                                             |
 | [`read_ci_config`](#wads.ci_config.read_ci_config)(pyproject_path)                   | Read CI configuration from pyproject.toml.                                                                                                                                                                       |
 | [`render_minimal_env_placeholders`](#wads.ci_config.render_minimal_env_placeholders)(...)             | Render the inline template's env placeholders without a [tool.wads.ci] config: workflow-level env gets PROJECT_NAME only, and the test-job placeholders render empty (there are no declared secret-backed vars). |
+| [`subpackages_without_reusable_workflow`](#wads.ci_config.subpackages_without_reusable_workflow)(data)      | True when `[[tool.wads.ci.packages]]` is set but no workflow can release it.                                                                                                                                     |
 
 ### Classes
 
@@ -895,3 +896,30 @@ workflow never carries literal placeholder lines.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.ci_config.subpackages_without_reusable_workflow(data, repo_dir='.')
+
+True when `[[tool.wads.ci.packages]]` is set but no workflow can release it.
+
+The `sub-plan` / `sub-wheels` / `sub-publish` jobs exist only in the reusable
+workflow `uv-ci.yml`; the inline `github_ci_uv.yml` has none, so a repo that copied
+the inline workflow reads the config and releases nothing (i2mint/wads#253). A workflow
+file under `.github/workflows` that calls `uv-ci.yml` (any pin) or defines `sub-plan` satisfies it
+(an org wrapper that calls it indirectly still warns);
+with no workflow files at all there is nothing to judge (False).
+
+```pycon
+>>> import tempfile, pathlib
+>>> d = pathlib.Path(tempfile.mkdtemp()); (d / '.github' / 'workflows').mkdir(parents=True)
+>>> data = {'tool': {'wads': {'ci': {'packages': [{'dir': 'rust'}]}}}}
+>>> _ = (d / '.github' / 'workflows' / 'ci.yml').write_text('jobs: {setup: {}}')
+>>> subpackages_without_reusable_workflow(data, d)
+True
+>>> _ = (d / '.github' / 'workflows' / 'ci.yml').write_text(
+...     'uses: i2mint/wads/.github/workflows/uv-ci.yml@master')
+>>> subpackages_without_reusable_workflow(data, d)
+False
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)

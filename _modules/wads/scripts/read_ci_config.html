@@ -420,6 +420,9 @@
         <span class="n">read_ci_config</span> <span class="o">=</span> <span class="n">ci_config_module</span><span class="o">.</span><span class="n">read_ci_config</span>
         <span class="n">doctests_hidden_by_testpaths</span> <span class="o">=</span> <span class="n">ci_config_module</span><span class="o">.</span><span class="n">doctests_hidden_by_testpaths</span>
         <span class="n">overridden_testpaths</span> <span class="o">=</span> <span class="n">ci_config_module</span><span class="o">.</span><span class="n">overridden_testpaths</span>
+        <span class="n">subpackages_without_reusable_workflow</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">ci_config_module</span><span class="o">.</span><span class="n">subpackages_without_reusable_workflow</span>
+        <span class="p">)</span>
 
         <span class="c1"># Read configuration</span>
         <span class="n">config</span> <span class="o">=</span> <span class="n">read_ci_config</span><span class="p">(</span><span class="n">pyproject_path</span><span class="p">)</span>
@@ -575,17 +578,31 @@
 
         <span class="c1"># testpaths overridden by a path in pytest_args (i2mint/wads#287). A warning only.</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">overridden</span> <span class="o">=</span> <span class="n">overridden_testpaths</span><span class="p">(</span>
-                <span class="n">config</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">_project_dir</span><span class="p">(</span><span class="n">pyproject_path</span><span class="p">)</span>
-            <span class="p">)</span>
+            <span class="n">overridden</span> <span class="o">=</span> <span class="n">overridden_testpaths</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">_project_dir</span><span class="p">(</span><span class="n">pyproject_path</span><span class="p">))</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># a diagnostic must never fail the setup job</span>
             <span class="n">overridden</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">testpath</span> <span class="ow">in</span> <span class="n">overridden</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"::warning title=testpaths overridden::[tool.pytest.ini_options].testpaths "</span>
                 <span class="sa">f</span><span class="s1">'names "</span><span class="si">{</span><span class="n">testpath</span><span class="si">}</span><span class="s1">", but a path in [tool.wads.ci.testing].pytest_args '</span>
-                <span class="sa">f</span><span class="s2">"replaces testpaths, so CI never collects it. Add </span><span class="se">\"</span><span class="si">{</span><span class="n">testpath</span><span class="si">}</span><span class="se">\"</span><span class="s2"> to "</span>
+                <span class="sa">f</span><span class="s1">'replaces testpaths, so CI never collects it. Add "</span><span class="si">{</span><span class="n">testpath</span><span class="si">}</span><span class="s1">" to '</span>
                 <span class="sa">f</span><span class="s2">"pytest_args (see i2mint/wads#287)."</span>
+            <span class="p">)</span>
+
+        <span class="c1"># [[tool.wads.ci.packages]] needs the reusable workflow (i2mint/wads#253).</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">inline_ci</span> <span class="o">=</span> <span class="n">subpackages_without_reusable_workflow</span><span class="p">(</span>
+                <span class="n">config</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">_project_dir</span><span class="p">(</span><span class="n">pyproject_path</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># a diagnostic must never fail the setup job</span>
+            <span class="n">inline_ci</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="n">inline_ci</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span>
+                <span class="s2">"::warning title=Subpackages not released::[[tool.wads.ci.packages]] is "</span>
+                <span class="s2">"set, but no workflow calls the reusable uv-ci.yml: the inline "</span>
+                <span class="s2">"github_ci_uv.yml has no subpackage jobs, so nothing is released from "</span>
+                <span class="s2">"those directories. Convert with `wads-migrate ci-to-stub` "</span>
+                <span class="s2">"(see i2mint/wads#253)."</span>
             <span class="p">)</span>
 
         <span class="c1"># check.windows commands cmd.exe cannot run, e.g. `which` (i2mint/wads#192),</span>
@@ -682,7 +699,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=81d62b9e"></script>
+</div><script src="../../../_static/documentation_options.js?v=28965ff8"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

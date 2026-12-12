@@ -1,4 +1,4 @@
-> built 2026-12-12 10:46 UTC from f36cdaf (master) · wads 0.2.120. Details: build_info.json
+> built 2026-12-12 11:01 UTC from 7fdd8a8 (master) · wads 0.2.121. Details: build_info.json
 
 # index.html.md
 
@@ -1318,6 +1318,7 @@ settings in CI workflow files.
 | [`pytest_arg_paths`](_autosummary/wads.ci_config.html.md#wads.ci_config.pytest_arg_paths)(data[, repo_dir])               | Normalised test paths named in `[tool.wads.ci.testing].pytest_args`.                                                                                                                                             |
 | [`read_ci_config`](_autosummary/wads.ci_config.html.md#wads.ci_config.read_ci_config)(pyproject_path)                   | Read CI configuration from pyproject.toml.                                                                                                                                                                       |
 | [`render_minimal_env_placeholders`](_autosummary/wads.ci_config.html.md#wads.ci_config.render_minimal_env_placeholders)(...)             | Render the inline template's env placeholders without a [tool.wads.ci] config: workflow-level env gets PROJECT_NAME only, and the test-job placeholders render empty (there are no declared secret-backed vars). |
+| [`subpackages_without_reusable_workflow`](_autosummary/wads.ci_config.html.md#wads.ci_config.subpackages_without_reusable_workflow)(data)      | True when `[[tool.wads.ci.packages]]` is set but no workflow can release it.                                                                                                                                     |
 
 ### Classes
 
@@ -2186,6 +2187,33 @@ workflow never carries literal placeholder lines.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.ci_config.subpackages_without_reusable_workflow(data, repo_dir='.')
+
+True when `[[tool.wads.ci.packages]]` is set but no workflow can release it.
+
+The `sub-plan` / `sub-wheels` / `sub-publish` jobs exist only in the reusable
+workflow `uv-ci.yml`; the inline `github_ci_uv.yml` has none, so a repo that copied
+the inline workflow reads the config and releases nothing (i2mint/wads#253). A workflow
+file under `.github/workflows` that calls `uv-ci.yml` (any pin) or defines `sub-plan` satisfies it
+(an org wrapper that calls it indirectly still warns);
+with no workflow files at all there is nothing to judge (False).
+
+```pycon
+>>> import tempfile, pathlib
+>>> d = pathlib.Path(tempfile.mkdtemp()); (d / '.github' / 'workflows').mkdir(parents=True)
+>>> data = {'tool': {'wads': {'ci': {'packages': [{'dir': 'rust'}]}}}}
+>>> _ = (d / '.github' / 'workflows' / 'ci.yml').write_text('jobs: {setup: {}}')
+>>> subpackages_without_reusable_workflow(data, d)
+True
+>>> _ = (d / '.github' / 'workflows' / 'ci.yml').write_text(
+...     'uses: i2mint/wads/.github/workflows/uv-ci.yml@master')
+>>> subpackages_without_reusable_workflow(data, d)
+False
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 
 # _autosummary/wads.ci_local.html.md
@@ -9004,8 +9032,10 @@ tag (`<tag_prefix><current version>`) before enabling this, or the first run, fi
 releases the version in `pyproject.toml`. The Rust checks (fmt, clippy, cargo test) run for each
 releasing subpackage in the `sub-rust-checks` job, ahead of its wheels. A subpackage’s own `[tool.wads.ci.build.native]` `publish_crates` /
 `crates_dir` (relative to its dir) feed the `sub-crates-dry-run` and `sub-crates` jobs, which run
-before that package’s `sub-publish` (crates.io, then PyPI). Not covered yet: the
-inline `wads/data/github_ci_uv.yml` has no subpackage jobs (the reusable workflow only).
+before that package’s `sub-publish` (crates.io, then PyPI). The
+inline `wads/data/github_ci_uv.yml` has no subpackage jobs (the reusable workflow only):
+`read-ci-config` warns when `[[tool.wads.ci.packages]]` is set and no workflow calls
+`uv-ci.yml` (i2mint/wads#253).
 
 Everything here is standard library only: the CI jobs load this file by path
 (`wads/scripts/_checkout_import.py`), without installing wads.
@@ -10289,16 +10319,18 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-12-12 10:46 UTC** from commit <a href="https://github.com/i2mint/wads/commit/f36cdaf219e62050273e5573e217f2d2288f2f06"><code>f36cdaf</code></a> on branch <code>master</code>, for **wads 0.2.120** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-12 11:01 UTC** from commit <a href="https://github.com/i2mint/wads/commit/7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d"><code>7fdd8a8</code></a> on branch <code>master</code>, for **wads 0.2.121** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.2.121) is behind the latest release on PyPI (0.2.122): `pip install wads` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/f36cdaf219e62050273e5573e217f2d2288f2f06"><code>f36cdaf219e62050273e5573e217f2d2288f2f06</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d"><code>7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -10309,9 +10341,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/48964569290">48964569290</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/48965883078">48965883078</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>f36cdaf219e62050273e5573e217f2d2288f2f06</code> (in the history of the built commit) |
+| Event commit | <code>7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10336,13 +10368,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.120/">0.2.120</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/wads/0.2.122/">0.2.122</a>, newer than the documented version (0.2.121).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout f36cdaf219e62050273e5573e217f2d2288f2f06
+git checkout 7fdd8a8cee6ecff57a28d0f3a64de7d80f3e086d
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
