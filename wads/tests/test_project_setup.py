@@ -493,12 +493,12 @@ class TestSetupProjectPypiSecret:
         return res, ens
 
     def test_step_recorded_when_set(self, tmp_path):
-        res, ens = self._run(tmp_path, {"status": "set", "message": "ok"})
+        res, ens = self._run(tmp_path, {"status": "set", "message": "ok"}, public=True)
         assert "pypi_secret_set" in res["steps_completed"]
         assert ens.call_args.args[0] == "me/pkg"
 
     def test_warning_when_no_token(self, tmp_path):
-        res, _ = self._run(tmp_path, {"status": "no_token", "message": "remedy"})
+        res, _ = self._run(tmp_path, {"status": "no_token", "message": "remedy"}, public=True)
         assert "pypi_secret_no_token" in res["warnings"]
 
     def test_pre_existing_repo_is_left_alone(self, tmp_path):
@@ -534,3 +534,41 @@ def test_check_name_availability_skips_github_by_default():
     gh.assert_not_called()
     assert result["github_available"] is None
     assert result["npm_available"] is None
+
+
+class TestPrivateRepoSkipsPypiSecret:
+    """#288: a private repo gets no PyPI secret, so its first push cannot publish."""
+
+    def _run(self, tmp_path, **kw):
+        from wads import project_setup as ps
+
+        with (
+            patch.object(ps, "repo_exists", return_value=False),
+            patch.object(ps, "create_github_repo"),
+            patch("wads.populate.populate_pkg_dir"),
+            patch.object(ps, "ensure_pypi_secret", return_value={"status": "set", "message": ""}) as secret,
+        ):
+            res = ps.setup_project("pkg", org="me", proj_rootdir=str(tmp_path / "pkg"), verbose=False, **kw)
+        return res, secret
+
+    def test_private_default_sets_no_secret(self, tmp_path):
+        res, secret = self._run(tmp_path)
+        secret.assert_not_called()
+        assert "pypi_secret_skipped_private" in res["warnings"]
+
+    def test_public_still_sets_it(self, tmp_path):
+        res, secret = self._run(tmp_path, public=True)
+        secret.assert_called_once()
+        assert "pypi_secret_set" in res["steps_completed"]
+
+
+def test_private_setup_disables_publishing_and_keeps_comments(tmp_path):
+    from wads.project_setup import disable_publishing
+
+    p = tmp_path / "pyproject.toml"
+    p.write_text("[tool.wads.ci.publish]\n# keep me\nenabled = true\nskip_ci_marker = \"[skip ci]\"\n[tool.x]\nenabled = true\n")
+    assert disable_publishing(str(p)) is True
+    text = p.read_text()
+    assert "# keep me" in text and "enabled = false" in text and text.count("enabled = true") == 1
+    assert disable_publishing(str(p)) is True  # idempotent
+    assert disable_publishing(str(tmp_path / "missing.toml")) is False

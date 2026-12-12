@@ -8,7 +8,7 @@ place (``--check`` rewrites nothing and exits 1 when a file would change). As a 
 Only plain paragraphs and the continuation lines of list items are joined. Left alone:
 fenced code, indented code and output blocks, tables, headings, block quotes, HTML
 blocks and comments, link-reference definitions, horizontal rules, front matter, and
-lines that end in a hard break (two spaces or a backslash).
+setext headings, lines that end in a hard break (two spaces or a backslash).
 
 >>> print(unwrap_md("A long\\nsentence that\\nwraps.\\n\\n- an item\\n  that wraps\\n- two\\n"))
 A long sentence that wraps.
@@ -26,9 +26,10 @@ import re
 import sys
 from pathlib import Path
 
-_FENCE = re.compile(r"^\s{0,3}(```|~~~)")
+_FENCE = re.compile(r"^\s*(`{3,}|~{3,})")  # any indent: a list item may hold a fence
 _HEADING = re.compile(r"^\s{0,3}#{1,6}(\s|$)")
 _LIST = re.compile(r"^(\s*)([-*+]|\d{1,9}[.)])\s+")
+_SETEXT = re.compile(r"^\s{0,3}=+\s*$")  # underline of a setext heading
 _RULE = re.compile(r"^\s{0,3}([-*_])(\s*\1){2,}\s*$")
 _TABLE = re.compile(r"^\s*\|")
 _QUOTE = re.compile(r"^\s{0,3}>")
@@ -44,6 +45,7 @@ def _is_block_start(line: str) -> bool:
         or _FENCE.match(line)
         or _HEADING.match(line)
         or _RULE.match(line)
+        or _SETEXT.match(line)
         or _TABLE.match(line)
         or _QUOTE.match(line)
         or _HTML.match(line)
@@ -65,21 +67,28 @@ def unwrap_md(text: str) -> str:
         if j is not None:
             out.extend(lines[: j + 1])
             i = j + 1
-    fence = None
+    fence = None  # (char, length) of the open fence
+    in_list = False  # the last text outside a fence belonged to a list item
     while i < n:
         line = lines[i]
         m = _FENCE.match(line)
         if fence is not None:
             out.append(line)
-            if m and m.group(1) == fence:
+            # a closer: same char, at least as long, no info string
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1] and not line.strip().strip(fence[0]):
                 fence = None
             i += 1
             continue
-        if m:
-            fence = m.group(1)
+        if m and (len(line) - len(line.lstrip()) < 4 or in_list):
+            fence = (m.group(1)[0], len(m.group(1)))
+            in_list = in_list and len(line) - len(line.lstrip()) >= 4  # a fence ends a list's reach
             out.append(line)
             i += 1
             continue
+        if _LIST.match(line) and len(line) - len(line.lstrip()) < 4:
+            in_list = True
+        elif line.strip() and not line.startswith((" ", "\t")):
+            in_list = False
         list_item = _LIST.match(line)
         starts_text = not _is_block_start(line) and (
             list_item or not _INDENTED_CODE.match(line)

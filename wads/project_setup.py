@@ -469,6 +469,49 @@ def ensure_pypi_secret(
 # ---------------------------------------------------------------------------
 
 
+def disable_publishing(pyproject: str) -> bool:
+    """Set ``enabled = false`` in ``[tool.wads.ci.publish]`` of *pyproject*, keeping its comments.
+
+    Returns True when the file now says so (also when it already did), False when there is
+    no such file or section/key to edit. An org-level ``PYPI_PASSWORD`` secret is visible
+    to a new repo, so not setting the secret alone does not stop the first push publishing
+    (i2mint/wads#288).
+
+    >>> import tempfile, os
+    >>> d = tempfile.mkdtemp(); p = os.path.join(d, 'pyproject.toml')
+    >>> _ = open(p, 'w').write('[tool.wads.ci.publish]\\n# c\\nenabled = true\\nx = 1\\n')
+    >>> disable_publishing(p), open(p).read().splitlines()[2]
+    (True, 'enabled = false  # private repository: set true when you make it public')
+    """
+    import re
+
+    try:
+        with open(pyproject, encoding="utf-8", newline="") as f:
+            text = f.read()
+    except OSError:
+        return False
+    section = re.search(r"^\[tool\.wads\.ci\.publish\][ \t]*(#[^\r\n]*)?\r?$", text, re.MULTILINE)
+    if not section:
+        return False
+    nxt = re.search(r"^\[", text[section.end() :], re.MULTILINE)
+    end = section.end() + nxt.start() if nxt else len(text)
+    body = text[section.end() : end]
+    if re.search(r"^[ \t]*enabled\s*=\s*false\b", body, re.MULTILINE):
+        return True
+    new_body, n = re.subn(
+        r"^[ \t]*enabled\s*=\s*true\b[^\r\n]*",
+        "enabled = false  # private repository: set true when you make it public",
+        body,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    if not n:
+        return False
+    with open(pyproject, "w", encoding="utf-8", newline="") as f:
+        f.write(text[: section.end()] + new_body + text[end:])
+    return True
+
+
 def setup_project(
     name: str,
     *,
@@ -494,7 +537,7 @@ def setup_project(
     3. Populate project files (if populate)
     4. Create misc/docs/ (if create_devdocs)
     5. Run opsward generate (if setup_opsward and opsward is available)
-    6. Set the ``PYPI_PASSWORD`` Actions secret (if this call created the repo, and
+    6. Set the ``PYPI_PASSWORD`` Actions secret (if this call created a *public* repo, and
        populate and set_pypi_secret, and publishing is enabled, and the repo cannot
        already see one; a pre-existing repo is left alone); see
        :func:`ensure_pypi_secret`. If no token is found, a warning with the
@@ -591,7 +634,24 @@ def setup_project(
             log("Opsward not available — skipping AI agent setup")
 
     # 6. PyPI publish secret (personal repos do not inherit an org secret)
-    if repo_created and set_pypi_secret and populate:
+    if repo_created and populate and not public:
+        # The first push of a private repo must not publish (i2mint/wads#288): an org-level
+        # PYPI_PASSWORD may be visible to it, so publishing is switched off in pyproject too.
+        if disable_publishing(os.path.join(pkg_dir, "pyproject.toml")):
+            steps.append("publishing_disabled_private")
+            log(
+                "[tool.wads.ci.publish] enabled = false (the repository is private). "
+                "When you make it public: set enabled = true and `wads-secrets add PYPI_PASSWORD`."
+            )
+        else:
+            warnings.append("publishing_not_disabled_private")
+            log(
+                "WARNING: could not set [tool.wads.ci.publish] enabled = false in "
+                "pyproject.toml; set it by hand before pushing, or the first push publishes."
+            )
+        if set_pypi_secret:
+            warnings.append("pypi_secret_skipped_private")
+    elif repo_created and set_pypi_secret and populate:
         outcome = ensure_pypi_secret(
             f"{resolved_org}/{name}", pyproject=os.path.join(pkg_dir, "pyproject.toml")
         )

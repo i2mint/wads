@@ -397,17 +397,23 @@ def main(argv=None) -> int:
         except FileNotFoundError:
             root = None  # reported below
         args.python = root and project_python(root)
-        if args.python:
-            os.environ["_README_RUNNER_CHILD"] = "1"  # one hop, never a loop
-    if args.python and Path(args.python).resolve() != Path(sys.executable).resolve():
+    # abspath, not resolve: a venv's bin/python is a symlink to the base interpreter, and
+    # resolving would treat the venv as "already running" (its packages unused).
+    if (
+        args.python
+        and not os.environ.get("_README_RUNNER_CHILD")
+        and os.path.abspath(args.python) != os.path.abspath(sys.executable)
+    ):
         cmd = [args.python, str(Path(__file__).resolve())]
         cmd += list(sys.argv[1:] if argv is None else argv)
         cmd = [
             c
             for i, c in enumerate(cmd)
-            if not (c == "--python" or cmd[i - 1] == "--python")
+            if not (c == "--python" or c.startswith("--python=") or cmd[i - 1] == "--python")
         ]
-        return subprocess.call(cmd)
+        # One hop, never a loop: the child must not auto-detect the repo's .venv again,
+        # also when --python named the interpreter (i2mint/wads#288).
+        return subprocess.call(cmd, env={**os.environ, "_README_RUNNER_CHILD": "1"})
     print(f"readme_runner: interpreter {sys.executable}", file=sys.stderr)
 
     try:

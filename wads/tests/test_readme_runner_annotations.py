@@ -68,3 +68,33 @@ def test_project_python_prefers_the_repo_venv(tmp_path, monkeypatch):
     py.parent.mkdir(parents=True)
     py.write_text("")
     assert rr.project_python(tmp_path) == str(py)
+
+
+def test_an_explicit_python_marks_the_rerun_as_a_child(tmp_path, monkeypatch):
+    """#288: --python re-runs once; the child must not auto-detect the repo's .venv again."""
+    import sys
+
+    rr = _load()
+    (tmp_path / "README.md").write_text("```python\nx = 1\n```\n")
+    seen = {}
+
+    def fake_call(cmd, env=None):
+        seen["env"] = env["_README_RUNNER_CHILD"]
+        return 0
+
+    monkeypatch.delenv("_README_RUNNER_CHILD", raising=False)
+    monkeypatch.setattr(rr.subprocess, "call", fake_call)
+    other = tmp_path / "other-python"
+    other.write_text("")
+    assert rr.main([str(tmp_path), "--python", str(other)]) == 0
+    assert seen["env"] == "1"
+    monkeypatch.delenv("_README_RUNNER_CHILD", raising=False)
+
+
+def test_the_child_never_reruns_again(tmp_path, monkeypatch):
+    """A child (marker set) runs in place even when --python=... still names another interpreter."""
+    rr = _load()
+    (tmp_path / "README.md").write_text("```python\nx = 1\n```\n")
+    monkeypatch.setenv("_README_RUNNER_CHILD", "1")
+    monkeypatch.setattr(rr.subprocess, "call", lambda *a, **k: pytest.fail("looped"))
+    assert rr.main([str(tmp_path), "--python=python3"]) in (0, 1)

@@ -53,3 +53,34 @@ def test_cli_rewrites_in_place_and_check_does_not(tmp_path):
     assert mod.main([str(f), "--check"]) == 1 and f.read_text() == "a\nb\n"
     assert mod.main([str(f)]) == 0 and f.read_text() == "a b\n"
     assert mod.main([str(f), "--check"]) == 0
+
+
+def test_setext_headings_are_kept():
+    src = "Title\n=====\n\nBody\nwraps.\n"
+    assert unwrap_md(src) == "Title\n=====\n\nBody wraps.\n"
+
+
+def test_a_fence_indented_inside_a_list_item_stays_a_block():
+    src = "1. Install:\n\n    ```bash\n    pip install x\n    pip install y\n    ```\n\n2. Done\n"
+    assert unwrap_md(src) == src
+    glued = "1. Install:\n    ```bash\n    a\n    b\n    ```\n"
+    assert unwrap_md(glued) == glued
+
+
+def test_an_indented_code_block_outside_a_list_does_not_open_a_fence():
+    src = "Para\n\n    ```\n    shown\n\nText\nwrapped.\n\n```python\na = 1\nb = 2\n```\n"
+    assert unwrap_md(src) == "Para\n\n    ```\n    shown\n\nText wrapped.\n\n```python\na = 1\nb = 2\n```\n"
+
+
+def test_a_fence_closes_only_on_a_bare_fence_at_least_as_long():
+    src = "```\na\n```python\nb\nc\n```\n\nafter\nwrapped\n"
+    assert unwrap_md(src) == "```\na\n```python\nb\nc\n```\n\nafter wrapped\n"
+    longer = "````markdown\n```\ninner\nlines\n```\n````\n"
+    assert unwrap_md(longer) == longer
+
+
+def test_a_fence_ends_a_lists_reach_and_indented_list_markers_do_not_start_one():
+    after_fence = "- a\n```\nx\n```\n    ```\n    l1\n    l2\n"
+    assert unwrap_md(after_fence) == after_fence
+    indented_code = "Para\n\n    - x\n    ```\n    l1\n    l2\n```\nk\n```\n"
+    assert unwrap_md(indented_code) == indented_code
