@@ -307,6 +307,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shlex</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 
@@ -1782,6 +1783,8 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="n">testpaths</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">[]</span>
     <span class="n">covers</span> <span class="o">=</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">t</span><span class="p">))</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"./"</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">testpaths</span><span class="p">]</span>
+    <span class="c1"># a path in pytest_args replaces testpaths (i2mint/wads#287): it is what CI collects</span>
+    <span class="n">covers</span> <span class="o">=</span> <span class="n">pytest_arg_paths</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">repo</span><span class="p">)</span> <span class="ow">or</span> <span class="n">covers</span>
     <span class="n">name</span> <span class="o">=</span> <span class="p">((</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"project"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">)</span>
     <span class="n">hidden</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="p">(</span><span class="n">repo</span> <span class="o">/</span> <span class="n">name</span><span class="p">,</span> <span class="n">repo</span> <span class="o">/</span> <span class="s2">"src"</span> <span class="o">/</span> <span class="n">name</span><span class="p">):</span>
@@ -1797,6 +1800,108 @@
         <span class="k">if</span> <span class="n">has_doctests</span><span class="p">:</span>
             <span class="n">hidden</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">rel</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">hidden</span></div>
+
+
+
+<div class="viewcode-block" id="overridden_testpaths">
+<a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.overridden_testpaths">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">overridden_testpaths</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">repo_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">=</span> <span class="s2">"."</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``testpaths`` entries that a path in ``[tool.wads.ci.testing].pytest_args`` overrides.</span>
+
+<span class="sd">    pytest uses ``testpaths`` only when no path is given on the command line, so a path in</span>
+<span class="sd">    ``pytest_args`` (``["--doctest-modules", "mypkg"]``) silently stops ``tests/`` being</span>
+<span class="sd">    collected while CI stays green (i2mint/wads#287). Returns the ``testpaths`` entries</span>
+<span class="sd">    that no such path equals or contains. An argument counts as a path when it names (before</span>
+<span class="sd">    any ``::``) something that exists under *repo_dir*, which keeps option values (``-k expr``)</span>
+<span class="sd">    out. Empty when there are no testpaths or no path argument.</span>
+
+<span class="sd">    &gt;&gt;&gt; import tempfile, pathlib</span>
+<span class="sd">    &gt;&gt;&gt; with tempfile.TemporaryDirectory() as d:</span>
+<span class="sd">    ...     for n in ('tests', 'pkg'): (pathlib.Path(d) / n).mkdir()</span>
+<span class="sd">    ...     def check(args):</span>
+<span class="sd">    ...         data = {'tool': {'pytest': {'ini_options': {'testpaths': ['tests']}},</span>
+<span class="sd">    ...                          'wads': {'ci': {'testing': {'pytest_args': args}}}}}</span>
+<span class="sd">    ...         return overridden_testpaths(data, d)</span>
+<span class="sd">    ...     result = [check(['-v', 'pkg']), check(['-v', 'tests', 'pkg']), check(['-k', 'x'])]</span>
+<span class="sd">    &gt;&gt;&gt; result</span>
+<span class="sd">    [['tests'], [], []]</span>
+<span class="sd">    """</span>
+    <span class="n">repo</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">repo_dir</span><span class="p">)</span>
+    <span class="n">ini</span> <span class="o">=</span> <span class="p">((</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tool"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pytest"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ini_options"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">testpaths</span> <span class="o">=</span> <span class="n">ini</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"testpaths"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">testpaths</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">testpaths</span> <span class="o">=</span> <span class="n">testpaths</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+    <span class="n">given</span> <span class="o">=</span> <span class="n">pytest_arg_paths</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">repo</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">testpaths</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">given</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">covered</span><span class="p">(</span><span class="n">testpath</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="n">_norm_path</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">testpath</span><span class="p">))</span>
+        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">g</span> <span class="o">==</span> <span class="s2">""</span> <span class="ow">or</span> <span class="n">t</span> <span class="o">==</span> <span class="n">g</span> <span class="ow">or</span> <span class="n">t</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">g</span> <span class="o">+</span> <span class="s2">"/"</span><span class="p">)</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">given</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">testpaths</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">covered</span><span class="p">(</span><span class="n">t</span><span class="p">)]</span></div>
+
+
+
+<span class="c1">#: pytest options whose value is the *next* argument (``-k expr``, ``-p xdist``, ...): that</span>
+<span class="c1">#: argument is not a test path even when it names an existing directory.</span>
+<span class="n">_PYTEST_VALUE_OPTIONS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="s2">"-k -m -p -c -o -n --rootdir --ignore --ignore-glob --deselect --cov --cov-report "</span>
+    <span class="s2">"--cov-config --basetemp --confcutdir --junitxml --maxfail --durations -W --import-mode "</span>
+    <span class="s2">"--override-ini --tb --color --log-level --cache-dir"</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_norm_path</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\\</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">))</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"./"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="s2">"."</span> <span class="k">else</span> <span class="n">n</span>
+
+
+<div class="viewcode-block" id="pytest_arg_paths">
+<a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.pytest_arg_paths">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pytest_arg_paths</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">repo_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">=</span> <span class="s2">"."</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Normalised test paths named in ``[tool.wads.ci.testing].pytest_args``.</span>
+
+<span class="sd">    An argument counts as a path when it is not an option or an option's value and names</span>
+<span class="sd">    (before any ``::``) something that exists under *repo_dir*; absolute paths inside the</span>
+<span class="sd">    repo are made relative to it.</span>
+
+<span class="sd">    &gt;&gt;&gt; import tempfile, pathlib</span>
+<span class="sd">    &gt;&gt;&gt; with tempfile.TemporaryDirectory() as d:</span>
+<span class="sd">    ...     _ = (pathlib.Path(d) / 'pkg').mkdir()</span>
+<span class="sd">    ...     args = ['-p', 'pkg', '--doctest-modules', 'pkg::t', '--cov=pkg']</span>
+<span class="sd">    ...     pytest_arg_paths({'tool': {'wads': {'ci': {'testing': {'pytest_args': args}}}}}, d)</span>
+<span class="sd">    ['pkg']</span>
+<span class="sd">    """</span>
+    <span class="n">repo</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">repo_dir</span><span class="p">)</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">(((</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tool"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wads"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ci"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"testing"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pytest_args"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">args</span> <span class="o">=</span> <span class="n">shlex</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># unbalanced quotes: fall back as pytest_doctest_flags does</span>
+            <span class="n">args</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+    <span class="n">paths</span><span class="p">,</span> <span class="n">skip_next</span> <span class="o">=</span> <span class="p">[],</span> <span class="kc">False</span>
+    <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">args</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="p">[]:</span>
+        <span class="k">if</span> <span class="n">skip_next</span><span class="p">:</span>
+            <span class="n">skip_next</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">arg</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"-"</span><span class="p">):</span>
+            <span class="n">skip_next</span> <span class="o">=</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">_PYTEST_VALUE_OPTIONS</span>
+            <span class="k">continue</span>
+        <span class="n">target</span> <span class="o">=</span> <span class="n">arg</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"::"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\\</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"/"</span><span class="p">)</span>
+        <span class="n">full</span> <span class="o">=</span> <span class="n">repo</span> <span class="o">/</span> <span class="n">target</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">full</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">continue</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">target</span> <span class="o">=</span> <span class="n">full</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">repo</span><span class="o">.</span><span class="n">resolve</span><span class="p">())</span><span class="o">.</span><span class="n">as_posix</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_norm_path</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">paths</span></div>
 
 
 
@@ -1875,7 +1980,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=553a6565"></script>
+</div><script src="../../_static/documentation_options.js?v=81d62b9e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -23,6 +23,8 @@ settings in CI workflow files.
 |---------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`get_ci_config_or_defaults`](#wads.ci_config.get_ci_config_or_defaults)(pyproject_path[, ...]) | Read CI configuration from pyproject.toml, using defaults if file doesn't exist.                                                                                                                                 |
 | [`ignored_commands_message`](#wads.ci_config.ignored_commands_message)(key, commands)          | The one sentence both `read_ci_config` and `wads ci-local` say about an ignored `[tool.wads.ci.commands]` key (single line: it goes in a workflow command).                                                      |
+| [`overridden_testpaths`](#wads.ci_config.overridden_testpaths)(data[, repo_dir])           | `testpaths` entries that a path in `[tool.wads.ci.testing].pytest_args` overrides.                                                                                                                               |
+| [`pytest_arg_paths`](#wads.ci_config.pytest_arg_paths)(data[, repo_dir])               | Normalised test paths named in `[tool.wads.ci.testing].pytest_args`.                                                                                                                                             |
 | [`read_ci_config`](#wads.ci_config.read_ci_config)(pyproject_path)                   | Read CI configuration from pyproject.toml.                                                                                                                                                                       |
 | [`render_minimal_env_placeholders`](#wads.ci_config.render_minimal_env_placeholders)(...)             | Render the inline template's env placeholders without a [tool.wads.ci] config: workflow-level env gets PROJECT_NAME only, and the test-job placeholders render empty (there are no declared secret-backed vars). |
 
@@ -815,6 +817,53 @@ ignored `[tool.wads.ci.commands]` key (single line: it goes in a workflow comman
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.ci_config.overridden_testpaths(data, repo_dir='.')
+
+`testpaths` entries that a path in `[tool.wads.ci.testing].pytest_args` overrides.
+
+pytest uses `testpaths` only when no path is given on the command line, so a path in
+`pytest_args` (`["--doctest-modules", "mypkg"]`) silently stops `tests/` being
+collected while CI stays green (i2mint/wads#287). Returns the `testpaths` entries
+that no such path equals or contains. An argument counts as a path when it names (before
+any `::`) something that exists under *repo_dir*, which keeps option values (`-k expr`)
+out. Empty when there are no testpaths or no path argument.
+
+```pycon
+>>> import tempfile, pathlib
+>>> with tempfile.TemporaryDirectory() as d:
+...     for n in ('tests', 'pkg'): (pathlib.Path(d) / n).mkdir()
+...     def check(args):
+...         data = {'tool': {'pytest': {'ini_options': {'testpaths': ['tests']}},
+...                          'wads': {'ci': {'testing': {'pytest_args': args}}}}}
+...         return overridden_testpaths(data, d)
+...     result = [check(['-v', 'pkg']), check(['-v', 'tests', 'pkg']), check(['-k', 'x'])]
+>>> result
+[['tests'], [], []]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### wads.ci_config.pytest_arg_paths(data, repo_dir='.')
+
+Normalised test paths named in `[tool.wads.ci.testing].pytest_args`.
+
+An argument counts as a path when it is not an option or an option’s value and names
+(before any `::`) something that exists under *repo_dir*; absolute paths inside the
+repo are made relative to it.
+
+```pycon
+>>> import tempfile, pathlib
+>>> with tempfile.TemporaryDirectory() as d:
+...     _ = (pathlib.Path(d) / 'pkg').mkdir()
+...     args = ['-p', 'pkg', '--doctest-modules', 'pkg::t', '--cov=pkg']
+...     pytest_arg_paths({'tool': {'wads': {'ci': {'testing': {'pytest_args': args}}}}}, d)
+['pkg']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### wads.ci_config.read_ci_config(pyproject_path)
 

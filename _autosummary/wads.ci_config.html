@@ -348,6 +348,12 @@ settings in CI workflow files.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.ignored_commands_message" title="wads.ci_config.ignored_commands_message"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ignored_commands_message</span></code></a>(key, commands)</p></td>
 <td><p>The one sentence both <code class="docutils literal notranslate"><span class="pre">read_ci_config</span></code> and <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">ci-local</span></code> say about an ignored <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.commands]</span></code> key (single line: it goes in a workflow command).</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.overridden_testpaths" title="wads.ci_config.overridden_testpaths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">overridden_testpaths</span></code></a>(data[, repo_dir])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">testpaths</span></code> entries that a path in <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.testing].pytest_args</span></code> overrides.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.pytest_arg_paths" title="wads.ci_config.pytest_arg_paths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pytest_arg_paths</span></code></a>(data[, repo_dir])</p></td>
+<td><p>Normalised test paths named in <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.testing].pytest_args</span></code>.</p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.read_ci_config" title="wads.ci_config.read_ci_config"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_ci_config</span></code></a>(pyproject_path)</p></td>
 <td><p>Read CI configuration from pyproject.toml.</p></td>
 </tr>
@@ -1358,6 +1364,57 @@ ignored <code class="docutils literal notranslate"><span class="pre">[tool.wads.
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="wads.ci_config.overridden_testpaths">
+<span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">overridden_testpaths</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#overridden_testpaths"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.overridden_testpaths" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">testpaths</span></code> entries that a path in <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.testing].pytest_args</span></code> overrides.</p>
+<p>pytest uses <code class="docutils literal notranslate"><span class="pre">testpaths</span></code> only when no path is given on the command line, so a path in
+<code class="docutils literal notranslate"><span class="pre">pytest_args</span></code> (<code class="docutils literal notranslate"><span class="pre">[&quot;--doctest-modules&quot;,</span> <span class="pre">&quot;mypkg&quot;]</span></code>) silently stops <code class="docutils literal notranslate"><span class="pre">tests/</span></code> being
+collected while CI stays green (i2mint/wads#287). Returns the <code class="docutils literal notranslate"><span class="pre">testpaths</span></code> entries
+that no such path equals or contains. An argument counts as a path when it names (before
+any <code class="docutils literal notranslate"><span class="pre">::</span></code>) something that exists under <em>repo_dir</em>, which keeps option values (<code class="docutils literal notranslate"><span class="pre">-k</span> <span class="pre">expr</span></code>)
+out. Empty when there are no testpaths or no path argument.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="o">,</span><span class="w"> </span><span class="nn">pathlib</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">d</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'tests'</span><span class="p">,</span> <span class="s1">'pkg'</span><span class="p">):</span> <span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">/</span> <span class="n">n</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">()</span>
+<span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">args</span><span class="p">):</span>
+<span class="gp">... </span>        <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'tool'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'pytest'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'ini_options'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'testpaths'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'tests'</span><span class="p">]}},</span>
+<span class="gp">... </span>                         <span class="s1">'wads'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'ci'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'testing'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'pytest_args'</span><span class="p">:</span> <span class="n">args</span><span class="p">}}}}}</span>
+<span class="gp">... </span>        <span class="k">return</span> <span class="n">overridden_testpaths</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">result</span> <span class="o">=</span> <span class="p">[</span><span class="n">check</span><span class="p">([</span><span class="s1">'-v'</span><span class="p">,</span> <span class="s1">'pkg'</span><span class="p">]),</span> <span class="n">check</span><span class="p">([</span><span class="s1">'-v'</span><span class="p">,</span> <span class="s1">'tests'</span><span class="p">,</span> <span class="s1">'pkg'</span><span class="p">]),</span> <span class="n">check</span><span class="p">([</span><span class="s1">'-k'</span><span class="p">,</span> <span class="s1">'x'</span><span class="p">])]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span>
+<span class="go">[['tests'], [], []]</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.ci_config.pytest_arg_paths">
+<span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">pytest_arg_paths</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#pytest_arg_paths"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.pytest_arg_paths" title="Link to this definition">¶</a></dt>
+<dd><p>Normalised test paths named in <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.testing].pytest_args</span></code>.</p>
+<p>An argument counts as a path when it is not an option or an option’s value and names
+(before any <code class="docutils literal notranslate"><span class="pre">::</span></code>) something that exists under <em>repo_dir</em>; absolute paths inside the
+repo are made relative to it.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="o">,</span><span class="w"> </span><span class="nn">pathlib</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">d</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">/</span> <span class="s1">'pkg'</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">()</span>
+<span class="gp">... </span>    <span class="n">args</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'-p'</span><span class="p">,</span> <span class="s1">'pkg'</span><span class="p">,</span> <span class="s1">'--doctest-modules'</span><span class="p">,</span> <span class="s1">'pkg::t'</span><span class="p">,</span> <span class="s1">'--cov=pkg'</span><span class="p">]</span>
+<span class="gp">... </span>    <span class="n">pytest_arg_paths</span><span class="p">({</span><span class="s1">'tool'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'wads'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'ci'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'testing'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'pytest_args'</span><span class="p">:</span> <span class="n">args</span><span class="p">}}}}},</span> <span class="n">d</span><span class="p">)</span>
+<span class="go">['pkg']</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="wads.ci_config.read_ci_config">
 <span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">read_ci_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pyproject_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#read_ci_config"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.read_ci_config" title="Link to this definition">¶</a></dt>
 <dd><p>Read CI configuration from pyproject.toml.</p>
@@ -1543,6 +1600,8 @@ workflow never carries literal placeholder lines.</p>
 <li><a class="reference internal" href="#wads.ci_config.doctests_hidden_by_testpaths"><code class="docutils literal notranslate"><span class="pre">doctests_hidden_by_testpaths()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.get_ci_config_or_defaults"><code class="docutils literal notranslate"><span class="pre">get_ci_config_or_defaults()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.ignored_commands_message"><code class="docutils literal notranslate"><span class="pre">ignored_commands_message()</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.overridden_testpaths"><code class="docutils literal notranslate"><span class="pre">overridden_testpaths()</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.pytest_arg_paths"><code class="docutils literal notranslate"><span class="pre">pytest_arg_paths()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.read_ci_config"><code class="docutils literal notranslate"><span class="pre">read_ci_config()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.render_minimal_env_placeholders"><code class="docutils literal notranslate"><span class="pre">render_minimal_env_placeholders()</span></code></a></li>
 </ul>
@@ -1556,7 +1615,7 @@ workflow never carries literal placeholder lines.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=553a6565"></script>
+</div><script src="../_static/documentation_options.js?v=81d62b9e"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

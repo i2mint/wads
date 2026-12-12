@@ -1,4 +1,4 @@
-> built 2026-12-12 10:30 UTC from 3ca3f79 (master) · wads 0.2.119. Details: build_info.json
+> built 2026-12-12 10:46 UTC from f36cdaf (master) · wads 0.2.120. Details: build_info.json
 
 # index.html.md
 
@@ -1314,6 +1314,8 @@ settings in CI workflow files.
 |---------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`get_ci_config_or_defaults`](_autosummary/wads.ci_config.html.md#wads.ci_config.get_ci_config_or_defaults)(pyproject_path[, ...]) | Read CI configuration from pyproject.toml, using defaults if file doesn't exist.                                                                                                                                 |
 | [`ignored_commands_message`](_autosummary/wads.ci_config.html.md#wads.ci_config.ignored_commands_message)(key, commands)          | The one sentence both `read_ci_config` and `wads ci-local` say about an ignored `[tool.wads.ci.commands]` key (single line: it goes in a workflow command).                                                      |
+| [`overridden_testpaths`](_autosummary/wads.ci_config.html.md#wads.ci_config.overridden_testpaths)(data[, repo_dir])           | `testpaths` entries that a path in `[tool.wads.ci.testing].pytest_args` overrides.                                                                                                                               |
+| [`pytest_arg_paths`](_autosummary/wads.ci_config.html.md#wads.ci_config.pytest_arg_paths)(data[, repo_dir])               | Normalised test paths named in `[tool.wads.ci.testing].pytest_args`.                                                                                                                                             |
 | [`read_ci_config`](_autosummary/wads.ci_config.html.md#wads.ci_config.read_ci_config)(pyproject_path)                   | Read CI configuration from pyproject.toml.                                                                                                                                                                       |
 | [`render_minimal_env_placeholders`](_autosummary/wads.ci_config.html.md#wads.ci_config.render_minimal_env_placeholders)(...)             | Render the inline template's env placeholders without a [tool.wads.ci] config: workflow-level env gets PROJECT_NAME only, and the test-job placeholders render empty (there are no declared secret-backed vars). |
 
@@ -2106,6 +2108,53 @@ ignored `[tool.wads.ci.commands]` key (single line: it goes in a workflow comman
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.ci_config.overridden_testpaths(data, repo_dir='.')
+
+`testpaths` entries that a path in `[tool.wads.ci.testing].pytest_args` overrides.
+
+pytest uses `testpaths` only when no path is given on the command line, so a path in
+`pytest_args` (`["--doctest-modules", "mypkg"]`) silently stops `tests/` being
+collected while CI stays green (i2mint/wads#287). Returns the `testpaths` entries
+that no such path equals or contains. An argument counts as a path when it names (before
+any `::`) something that exists under *repo_dir*, which keeps option values (`-k expr`)
+out. Empty when there are no testpaths or no path argument.
+
+```pycon
+>>> import tempfile, pathlib
+>>> with tempfile.TemporaryDirectory() as d:
+...     for n in ('tests', 'pkg'): (pathlib.Path(d) / n).mkdir()
+...     def check(args):
+...         data = {'tool': {'pytest': {'ini_options': {'testpaths': ['tests']}},
+...                          'wads': {'ci': {'testing': {'pytest_args': args}}}}}
+...         return overridden_testpaths(data, d)
+...     result = [check(['-v', 'pkg']), check(['-v', 'tests', 'pkg']), check(['-k', 'x'])]
+>>> result
+[['tests'], [], []]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### wads.ci_config.pytest_arg_paths(data, repo_dir='.')
+
+Normalised test paths named in `[tool.wads.ci.testing].pytest_args`.
+
+An argument counts as a path when it is not an option or an option’s value and names
+(before any `::`) something that exists under *repo_dir*; absolute paths inside the
+repo are made relative to it.
+
+```pycon
+>>> import tempfile, pathlib
+>>> with tempfile.TemporaryDirectory() as d:
+...     _ = (pathlib.Path(d) / 'pkg').mkdir()
+...     args = ['-p', 'pkg', '--doctest-modules', 'pkg::t', '--cov=pkg']
+...     pytest_arg_paths({'tool': {'wads': {'ci': {'testing': {'pytest_args': args}}}}}, d)
+['pkg']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### wads.ci_config.read_ci_config(pyproject_path)
 
@@ -10240,18 +10289,16 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-12-12 10:30 UTC** from commit <a href="https://github.com/i2mint/wads/commit/3ca3f79a0448366be5f89c6b6f7f00aac243ebcb"><code>3ca3f79</code></a> on branch <code>master</code>, for **wads 0.2.119** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-12 10:46 UTC** from commit <a href="https://github.com/i2mint/wads/commit/f36cdaf219e62050273e5573e217f2d2288f2f06"><code>f36cdaf</code></a> on branch <code>master</code>, for **wads 0.2.120** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.119) is behind the latest release on PyPI (0.2.120): `pip install wads` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/3ca3f79a0448366be5f89c6b6f7f00aac243ebcb"><code>3ca3f79a0448366be5f89c6b6f7f00aac243ebcb</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/f36cdaf219e62050273e5573e217f2d2288f2f06"><code>f36cdaf219e62050273e5573e217f2d2288f2f06</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -10262,9 +10309,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/48963174094">48963174094</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/48964569290">48964569290</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>3ca3f79a0448366be5f89c6b6f7f00aac243ebcb</code> (in the history of the built commit) |
+| Event commit | <code>f36cdaf219e62050273e5573e217f2d2288f2f06</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10289,13 +10336,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.120/">0.2.120</a>, newer than the documented version (0.2.119).
+Latest release: <a href="https://pypi.org/project/wads/0.2.120/">0.2.120</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 3ca3f79a0448366be5f89c6b6f7f00aac243ebcb
+git checkout f36cdaf219e62050273e5573e217f2d2288f2f06
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
