@@ -89,3 +89,12 @@ def test_an_explicit_python_marks_the_rerun_as_a_child(tmp_path, monkeypatch):
     assert rr.main([str(tmp_path), "--python", str(other)]) == 0
     assert seen["env"] == "1"
     monkeypatch.delenv("_README_RUNNER_CHILD", raising=False)
+
+
+def test_the_child_never_reruns_again(tmp_path, monkeypatch):
+    """A child (marker set) runs in place even when --python=... still names another interpreter."""
+    rr = _load()
+    (tmp_path / "README.md").write_text("```python\nx = 1\n```\n")
+    monkeypatch.setenv("_README_RUNNER_CHILD", "1")
+    monkeypatch.setattr(rr.subprocess, "call", lambda *a, **k: pytest.fail("looped"))
+    assert rr.main([str(tmp_path), "--python=python3"]) in (0, 1)

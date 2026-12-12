@@ -486,20 +486,20 @@ def disable_publishing(pyproject: str) -> bool:
     import re
 
     try:
-        with open(pyproject, encoding="utf-8") as f:
+        with open(pyproject, encoding="utf-8", newline="") as f:
             text = f.read()
     except OSError:
         return False
-    section = re.search(r"^\[tool\.wads\.ci\.publish\]\s*$", text, re.MULTILINE)
+    section = re.search(r"^\[tool\.wads\.ci\.publish\][ \t]*(#.*)?$", text, re.MULTILINE)
     if not section:
         return False
     nxt = re.search(r"^\[", text[section.end() :], re.MULTILINE)
     end = section.end() + nxt.start() if nxt else len(text)
     body = text[section.end() : end]
-    if re.search(r"^enabled\s*=\s*false\b", body, re.MULTILINE):
+    if re.search(r"^[ \t]*enabled\s*=\s*false\b", body, re.MULTILINE):
         return True
     new_body, n = re.subn(
-        r"^enabled\s*=\s*true\b.*$",
+        r"^[ \t]*enabled\s*=\s*true\b[^\r\n]*",
         "enabled = false  # private repository: set true when you make it public",
         body,
         count=1,
@@ -507,7 +507,7 @@ def disable_publishing(pyproject: str) -> bool:
     )
     if not n:
         return False
-    with open(pyproject, "w", encoding="utf-8") as f:
+    with open(pyproject, "w", encoding="utf-8", newline="") as f:
         f.write(text[: section.end()] + new_body + text[end:])
     return True
 
@@ -634,17 +634,23 @@ def setup_project(
             log("Opsward not available — skipping AI agent setup")
 
     # 6. PyPI publish secret (personal repos do not inherit an org secret)
-    if repo_created and set_pypi_secret and populate and not public:
-        # Without the secret the generated CI cannot publish: a private repo's first push
-        # must not upload its source to PyPI (i2mint/wads#288).
-        warnings.append("pypi_secret_skipped_private")
+    if repo_created and populate and not public:
+        # The first push of a private repo must not publish (i2mint/wads#288): an org-level
+        # PYPI_PASSWORD may be visible to it, so publishing is switched off in pyproject too.
         if disable_publishing(os.path.join(pkg_dir, "pyproject.toml")):
             steps.append("publishing_disabled_private")
-        log(
-            "PyPI secret: not set, and [tool.wads.ci.publish] enabled = false (the repository "
-            "is private). When you make it public: set enabled = true and run "
-            "`wads-secrets add PYPI_PASSWORD`."
-        )
+            log(
+                "[tool.wads.ci.publish] enabled = false (the repository is private). "
+                "When you make it public: set enabled = true and `wads-secrets add PYPI_PASSWORD`."
+            )
+        else:
+            warnings.append("publishing_not_disabled_private")
+            log(
+                "WARNING: could not set [tool.wads.ci.publish] enabled = false in "
+                "pyproject.toml; set it by hand before pushing, or the first push publishes."
+            )
+        if set_pypi_secret:
+            warnings.append("pypi_secret_skipped_private")
     elif repo_created and set_pypi_secret and populate:
         outcome = ensure_pypi_secret(
             f"{resolved_org}/{name}", pyproject=os.path.join(pkg_dir, "pyproject.toml")

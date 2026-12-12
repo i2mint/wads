@@ -399,13 +399,17 @@ def main(argv=None) -> int:
         args.python = root and project_python(root)
     # abspath, not resolve: a venv's bin/python is a symlink to the base interpreter, and
     # resolving would treat the venv as "already running" (its packages unused).
-    if args.python and os.path.abspath(args.python) != os.path.abspath(sys.executable):
+    if (
+        args.python
+        and not os.environ.get("_README_RUNNER_CHILD")
+        and os.path.abspath(args.python) != os.path.abspath(sys.executable)
+    ):
         cmd = [args.python, str(Path(__file__).resolve())]
         cmd += list(sys.argv[1:] if argv is None else argv)
         cmd = [
             c
             for i, c in enumerate(cmd)
-            if not (c == "--python" or cmd[i - 1] == "--python")
+            if not (c == "--python" or c.startswith("--python=") or cmd[i - 1] == "--python")
         ]
         # One hop, never a loop: the child must not auto-detect the repo's .venv again,
         # also when --python named the interpreter (i2mint/wads#288).

@@ -81,10 +81,11 @@ def unwrap_md(text: str) -> str:
             continue
         if m and (len(line) - len(line.lstrip()) < 4 or in_list):
             fence = (m.group(1)[0], len(m.group(1)))
+            in_list = in_list and len(line) - len(line.lstrip()) >= 4  # a fence ends a list's reach
             out.append(line)
             i += 1
             continue
-        if _LIST.match(line):
+        if _LIST.match(line) and len(line) - len(line.lstrip()) < 4:
             in_list = True
         elif line.strip() and not line.startswith((" ", "\t")):
             in_list = False
