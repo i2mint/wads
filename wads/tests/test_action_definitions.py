@@ -1,5 +1,7 @@
 """Test GitHub Actions action.yml files."""
 
+import os
+
 import yaml
 from pathlib import Path
 import pytest
@@ -283,6 +285,7 @@ if __name__ == "__main__":
     pytest.main([__file__, "-v"])
 
 
+@pytest.mark.skipif(os.name == "nt", reason="fake uv is a bash script")
 def test_install_deps_uv_refreshes_the_cached_index(tmp_path):
     """#286: the step passes --refresh so a just-published dependency is visible."""
     import os

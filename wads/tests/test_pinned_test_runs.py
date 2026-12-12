@@ -300,7 +300,7 @@ def test_the_pin_step_runs_only_on_pinned_legs_after_the_normal_install():
 def test_pins_resolve_with_the_project_then_pip_check():
     """One resolve: a pin outside the package's ranges fails instead of overriding."""
     run = _step("Install Pinned Requirements")["run"]
-    install = run.index('uv pip install -e "$target" "${reqs[@]}"')
+    install = run.index('uv pip install --refresh -e "$target" "${reqs[@]}"')
     assert install < run.index("uv pip check")
     assert 'target=".[$INSTALL_EXTRAS]"' in run
 
