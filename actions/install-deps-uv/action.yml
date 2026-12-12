@@ -12,6 +12,8 @@ runs:
   steps:
     - name: Install Dependencies
       shell: bash
+      env:
+        EXTRAS: ${{ inputs.extras }}
       run: |
         # Activate venv (cross-platform: bin/ on Linux/macOS, Scripts/ on Windows)
         if [ -f ".venv/bin/activate" ]; then
@@ -20,8 +22,14 @@ runs:
           source .venv/Scripts/activate
         fi
 
-        if [ -n "${{ inputs.extras }}" ]; then
-          uv pip install -e ".[${{ inputs.extras }}]"
+        if [ -n "$EXTRAS" ]; then
+          target=".[$EXTRAS]"
         else
-          uv pip install -e .
+          target="."
         fi
+
+        # uv trusts a cached simple-index response until its HTTP max-age runs out (about
+        # 10 minutes on PyPI), and setup-uv restores that cache: a dependency published
+        # minutes ago then reads "only X<=old is available" (#286). --refresh revalidates
+        # the cached index (one conditional request per package; wheels stay cached).
+        uv pip install --refresh -e "$target"

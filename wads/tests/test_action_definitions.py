@@ -1,5 +1,7 @@
 """Test GitHub Actions action.yml files."""
 
+import os
+
 import yaml
 from pathlib import Path
 import pytest
@@ -281,3 +283,27 @@ class TestActionDefinitions:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+@pytest.mark.skipif(os.name == "nt", reason="fake uv is a bash script")
+def test_install_deps_uv_refreshes_the_cached_index(tmp_path):
+    """#286: the step passes --refresh so a just-published dependency is visible."""
+    import os
+    import subprocess
+
+    import wads
+
+    action = Path(wads.__file__).parent.parent / "actions" / "install-deps-uv" / "action.yml"
+    if not action.exists():
+        pytest.skip(f"action not found: {action}")
+    step = yaml.safe_load(action.read_text())["runs"]["steps"][0]["run"]
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    (bindir / "uv").write_text('#!/bin/bash\necho "$@" > "$FAKE_LOG"\n')
+    (bindir / "uv").chmod(0o755)
+    cases = (("dev", "pip install --refresh -e .[dev]"), ("", "pip install --refresh -e ."))
+    for extras, expected in cases:
+        log = tmp_path / "calls.log"
+        env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "FAKE_LOG": str(log), "EXTRAS": extras}
+        subprocess.run(["bash", "-e", "-c", step], env=env, cwd=tmp_path, check=True)
+        assert log.read_text().strip() == expected
