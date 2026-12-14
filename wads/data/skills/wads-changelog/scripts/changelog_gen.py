@@ -456,18 +456,26 @@ def write_missing_sections(repo: Path, report: dict) -> str:
     )
 
 
-def insert_sections_from(repo: Path, other_text: str) -> str:
+def insert_sections_from(
+    repo: Path, other_text: str, base_text: str | None = None
+) -> str:
     """Insert the version sections of *other_text* that CHANGELOG.md lacks.
 
     For the publish job's push-back replay: a queued run's bump commit and the
     run before it each added a section at the same spot, so the replay keeps
     upstream's file and re-adds only this run's section (additive, like
-    ``--write``; sections already present are left alone).
+    ``--write``; sections already present are left alone). With *base_text*
+    (the merge base) only versions *other_text* added since the base are taken,
+    so a section upstream deleted on purpose is not resurrected.
     """
     path = repo / "CHANGELOG.md"
     text = _read(path)
     lines, sections = parse_changelog(text)
     covered = {s["version"] for s in sections if s["version"]}
+    if base_text is not None:
+        covered |= {
+            s["version"] for s in parse_changelog(base_text)[1] if s["version"]
+        }
     o_lines, o_sections = parse_changelog(other_text)
     ends = [s["start"] for s in o_sections[1:]] + [len(o_lines)]
     new = []
@@ -563,6 +571,11 @@ def main(argv: list[str] | None = None) -> int:
         help="date of the --release section (default: today, UTC)",
     )
     parser.add_argument(
+        "--base", metavar="FILE",
+        help="with --insert-from: the merge base, so only sections added "
+             "since it are inserted",
+    )
+    parser.add_argument(
         "--insert-from", metavar="FILE",
         help="insert the version sections FILE has and CHANGELOG.md lacks "
              "(the publish job's push-back replay; see insert_sections_from)",
@@ -593,7 +606,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.insert_from:
         other = _read(Path(args.insert_from))
-        print(insert_sections_from(repo, other))
+        base = _read(Path(args.base)) if args.base else None
+        print(insert_sections_from(repo, other, base))
         return 0
 
     pending = None

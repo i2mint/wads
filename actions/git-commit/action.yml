@@ -298,17 +298,23 @@ runs:
                 esac
                 case "$path" in
                   CHANGELOG.md)
-                    # Upstream's file, plus the section this run's commit added.
+                    # Upstream's file, plus the section this run's commit added
+                    # (not one upstream removed since the merge base).
                     stage3=$(mktemp)
+                    stage1=$(mktemp)
                     git show ":3:$path" > "$stage3" 2>/dev/null || true
+                    git show ":1:$path" > "$stage1" 2>/dev/null || true
                     if ! git checkout --ours -- "$path" 2>/dev/null; then
-                      git rebase --abort || true
-                      echo "::error::'$path' was deleted or renamed on 'origin/$branch'. Resolve by hand."
-                      exit 1
+                      # Upstream deleted the changelog: the release itself is
+                      # already on PyPI, so accept the deletion and go on.
+                      echo "::warning::'$path' was deleted on 'origin/$branch'; not restoring it."
+                      git rm -q -- "$path" || true
+                      rm -f "$stage3" "$stage1"
+                      continue
                     fi
-                    python3 -I "$GITHUB_ACTION_PATH/../../wads/data/skills/wads-changelog/scripts/changelog_gen.py" . --insert-from "$stage3" \
+                    python3 -I "$GITHUB_ACTION_PATH/../../wads/data/skills/wads-changelog/scripts/changelog_gen.py" . --insert-from "$stage3" --base "$stage1" \
                       || echo "::warning::Could not re-add this release's CHANGELOG section; kept upstream's file."
-                    rm -f "$stage3"
+                    rm -f "$stage3" "$stage1"
                     git add -- "$path"
                     continue
                     ;;

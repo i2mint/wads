@@ -133,6 +133,7 @@ def test_insert_from_adds_only_missing_sections_and_keeps_crlf(tmp_path):
     text = (tmp_path / "CHANGELOG.md").read_bytes().decode()
     assert text.index("0.1.1") < text.index("0.1.0")
     assert "\r\n- a\r\n" in text  # existing lines untouched
+    assert "## [0.1.1] - d\r\n\r\n- b\r\n" in text  # inserted lines match
     assert gen.insert_sections_from(tmp_path, other).startswith("CHANGELOG.md already")
 
 
