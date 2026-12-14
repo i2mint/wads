@@ -26,6 +26,7 @@ wads --help
 | [`docs_ignore`](wads.docs_ignore.html.md#module-wads.docs_ignore)                 | Remove the legacy `docs/*` line from a repo's `.gitignore` (i2mint/wads#249).                                                    |
 | [`docs_redirects`](wads.docs_redirects.html.md#module-wads.docs_redirects)           | Redirect stubs for GitHub Pages sites whose project moved to another owner (i2mint/wads#248).                                    |
 | [`fleet_migrate`](wads.fleet_migrate.html.md#module-wads.fleet_migrate)             | Batch migration helpers across the user's local Python ecosystem.                                                                |
+| [`import_timing`](wads.import_timing.html.md#module-wads.import_timing)             | Time module imports warm, in a fresh interpreter (issue #207).                                                                   |
 | [`install_skills`](wads.install_skills.html.md#module-wads.install_skills)           | Install wads Claude Code skills to ~/.claude/skills/ for global availability.                                                    |
 | [`install_system_deps`](wads.install_system_deps.html.md#module-wads.install_system_deps) | Install system dependencies from [tool.wads.ops.\*] sections in pyproject.toml.                                                  |
 | [`licence_check`](wads.licence_check.html.md#module-wads.licence_check)             | Audit the licence perimeter of a package's installed dependency closure.                                                         |

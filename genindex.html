@@ -215,6 +215,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.docs_ignore.html">wads.docs_ignore</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.docs_redirects.html">wads.docs_redirects</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.fleet_migrate.html">wads.fleet_migrate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.import_timing.html">wads.import_timing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.install_skills.html">wads.install_skills</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.install_system_deps.html">wads.install_system_deps</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.licence_check.html">wads.licence_check</a></li>
@@ -692,6 +693,8 @@
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.Canary.family">family (wads.licence_check.Canary attribute)</a>
 </li>
+        <li><a href="_autosummary/wads.import_timing.html#wads.import_timing.fastest_import">fastest_import() (in module wads.import_timing)</a>
+</li>
         <li><a href="_autosummary/wads.agents.ci_debug_agent.html#wads.agents.ci_debug_agent.fetch_workflow_logs">fetch_workflow_logs() (in module wads.agents.ci_debug_agent)</a>
 </li>
         <li><a href="_autosummary/wads.agents.ci_debug_agent.html#wads.agents.ci_debug_agent.fetch_workflow_runs">fetch_workflow_runs() (in module wads.agents.ci_debug_agent)</a>
@@ -712,10 +715,10 @@
 </li>
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.FlipResult">FlipResult (class in wads.ci_trigger)</a>
 </li>
-        <li><a href="_autosummary/wads.pack.html#wads.pack.folders_that_have_init_py_files">folders_that_have_init_py_files() (in module wads.pack)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/wads.pack.html#wads.pack.folders_that_have_init_py_files">folders_that_have_init_py_files() (in module wads.pack)</a>
+</li>
         <li><a href="_autosummary/wads.undeclared_imports.html#wads.undeclared_imports.format_undeclared_imports">format_undeclared_imports() (in module wads.undeclared_imports)</a>
 </li>
         <li><a href="_autosummary/wads.workdirs.html#wads.workdirs.free_inodes">free_inodes() (in module wads.workdirs)</a>
@@ -1135,6 +1138,8 @@
           <li><a href="_autosummary/wads.docs_redirects.html#module-wads.docs_redirects">wads.docs_redirects</a>
 </li>
           <li><a href="_autosummary/wads.fleet_migrate.html#module-wads.fleet_migrate">wads.fleet_migrate</a>
+</li>
+          <li><a href="_autosummary/wads.import_timing.html#module-wads.import_timing">wads.import_timing</a>
 </li>
           <li><a href="_autosummary/wads.install_skills.html#module-wads.install_skills">wads.install_skills</a>
 </li>
@@ -1751,10 +1756,14 @@
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.THIS_ENVIRONMENT">THIS_ENVIRONMENT (in module wads.licence_check)</a>
 </li>
-        <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.to_ci_env_block">to_ci_env_block() (wads.ci_config.CIConfig method)</a>
+        <li><a href="_autosummary/wads.import_timing.html#wads.import_timing.time_imports">time_imports() (in module wads.import_timing)</a>
+</li>
+        <li><a href="_autosummary/wads.import_timing.html#wads.import_timing.time_imports_once">time_imports_once() (in module wads.import_timing)</a>
 </li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.to_ci_env_block">to_ci_env_block() (wads.ci_config.CIConfig method)</a>
+</li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.to_ci_template_substitutions">to_ci_template_substitutions() (wads.ci_config.CIConfig method)</a>
 </li>
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.tool_problems">tool_problems() (in module wads.ci_local)</a>
@@ -1948,6 +1957,13 @@
 
         <ul>
           <li><a href="_autosummary/wads.fleet_migrate.html#module-wads.fleet_migrate">module</a>
+</li>
+        </ul></li>
+        <li>
+    wads.import_timing
+
+        <ul>
+          <li><a href="_autosummary/wads.import_timing.html#module-wads.import_timing">module</a>
 </li>
         </ul></li>
         <li>
@@ -2283,7 +2299,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=4944f0c5"></script>
+</div><script src="_static/documentation_options.js?v=e00484a3"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

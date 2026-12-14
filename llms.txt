@@ -20,6 +20,7 @@
 - [wads.docs_ignore](_autosummary/wads.docs_ignore.html.md): Remove the legacy &#96;docs/&#42;&#96; line from a repo’s &#96;.gitignore&#96; (i2mint/wads#249).
 - [wads.docs_redirects](_autosummary/wads.docs_redirects.html.md): Redirect stubs for GitHub Pages sites whose project moved to another owner (i2mint/wads#248).
 - [wads.fleet_migrate](_autosummary/wads.fleet_migrate.html.md): Batch migration helpers across the user’s local Python ecosystem.
+- [wads.import_timing](_autosummary/wads.import_timing.html.md): Time module imports warm, in a fresh interpreter (issue #207).
 - [wads.install_skills](_autosummary/wads.install_skills.html.md): Install wads Claude Code skills to ~/.claude/skills/ for global availability.
 - [wads.install_system_deps](_autosummary/wads.install_system_deps.html.md): Install system dependencies from &#91;tool.wads.ops.&#92;&#42;&#93; sections in pyproject.toml.
 - [wads.licence_check](_autosummary/wads.licence_check.html.md): Audit the licence perimeter of a package’s installed dependency closure.
@@ -58,7 +59,7 @@
 - [wads.version_sync](_autosummary/wads.version_sync.html.md): One version number for a Python package and its npm twin (i2mint/wads#210).
 - [wads.workdirs](_autosummary/wads.workdirs.html.md): Temporary work directories that record their owner, and a sweep for the ones left behind.
 - [For AI agents](ai-agents.html.md): &#96;wads&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-14 02:40 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-14 02:48 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
 
 ## Optional
 

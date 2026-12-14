@@ -1,4 +1,4 @@
-> built 2026-12-14 02:40 UTC from c5d3bde (master) · wads 0.2.124. Details: build_info.json
+> built 2026-12-14 02:48 UTC from ad3c69a (master) · wads 0.2.125. Details: build_info.json
 
 # index.html.md
 
@@ -3672,6 +3672,7 @@ wads --help
 | [`docs_ignore`](_autosummary/wads.docs_ignore.html.md#module-wads.docs_ignore)                 | Remove the legacy `docs/*` line from a repo's `.gitignore` (i2mint/wads#249).                                                    |
 | [`docs_redirects`](_autosummary/wads.docs_redirects.html.md#module-wads.docs_redirects)           | Redirect stubs for GitHub Pages sites whose project moved to another owner (i2mint/wads#248).                                    |
 | [`fleet_migrate`](_autosummary/wads.fleet_migrate.html.md#module-wads.fleet_migrate)             | Batch migration helpers across the user's local Python ecosystem.                                                                |
+| [`import_timing`](_autosummary/wads.import_timing.html.md#module-wads.import_timing)             | Time module imports warm, in a fresh interpreter (issue #207).                                                                   |
 | [`install_skills`](_autosummary/wads.install_skills.html.md#module-wads.install_skills)           | Install wads Claude Code skills to ~/.claude/skills/ for global availability.                                                    |
 | [`install_system_deps`](_autosummary/wads.install_system_deps.html.md#module-wads.install_system_deps) | Install system dependencies from [tool.wads.ops.\*] sections in pyproject.toml.                                                  |
 | [`licence_check`](_autosummary/wads.licence_check.html.md#module-wads.licence_check)             | Audit the licence perimeter of a package's installed dependency closure.                                                         |
@@ -3696,6 +3697,92 @@ wads --help
 | [`util`](_autosummary/wads.util.html.md#module-wads.util)                               | wads util                                                                                                                        |
 | [`version_sync`](_autosummary/wads.version_sync.html.md#module-wads.version_sync)               | One version number for a Python package and its npm twin (i2mint/wads#210).                                                      |
 | [`workdirs`](_autosummary/wads.workdirs.html.md#module-wads.workdirs)                       | Temporary work directories that record their owner, and a sweep for the ones left behind.                                        |
+
+
+# _autosummary/wads.import_timing.html.md
+
+# wads.import_timing
+
+Time module imports warm, in a fresh interpreter (issue #207).
+
+[`time_imports()`](_autosummary/wads.import_timing.html.md#wads.import_timing.time_imports) answers “how long does `import X` take?” the way a cold start
+would pay for it, without the noise that makes a naive timing lie:
+
+- **A fresh child interpreter** per repeat, so nothing is already in `sys.modules`.
+- **Warm, as a minimum over repeats.** The first run compiles `.pyc` files and fills
+  the disk cache; the figure to quote is the fastest clean run (`repeats=2` is the
+  smallest that is not a cold one).
+- **An empty working directory**, so no module in the caller’s directory shadows the one
+  being timed.
+- **The result goes through a file**, never stdout, which an imported module may write to.
+- **A failing import is a finding, not a crash**: it is reported under `'error'`, and
+  only when no repeat imported cleanly.
+
+The modules are imported in one interpreter, in the order given, so a dependency two of
+them share is charged to the first (that is how a program that loads them pays for it).
+For a per-module breakdown of one package’s own imports use the `wads-import-time`
+skill’s `import_profile.py` (`python -X importtime`).
+
+```pycon
+>>> times = time_imports(["json", "no_such_module_xyz"], repeats=1)
+>>> sorted(times)
+['json', 'no_such_module_xyz']
+>>> times["json"]["seconds"] >= 0 and "error" not in times["json"]
+True
+>>> times["no_such_module_xyz"]["error"].startswith("ModuleNotFoundError")
+True
+```
+
+### Functions
+
+| [`fastest_import`](_autosummary/wads.import_timing.html.md#wads.import_timing.fastest_import)(module, runs)                       | *module*'s result over *runs*: its fastest clean run, an error only if none was clean.   |
+|-----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
+| [`time_imports`](_autosummary/wads.import_timing.html.md#wads.import_timing.time_imports)(modules, \*[, repeats, timeout, ...]) | `{module: {'seconds': s[, 'error': msg]}}`: each module's warm import time.              |
+| [`time_imports_once`](_autosummary/wads.import_timing.html.md#wads.import_timing.time_imports_once)(modules, \*[, timeout, ...])     | One fresh interpreter: `{module: {'seconds': s[, 'error': msg]}}`.                       |
+
+### wads.import_timing.fastest_import(module, runs)
+
+*module*’s result over *runs*: its fastest clean run, an error only if none was clean.
+
+```pycon
+>>> runs = [{"m": {"seconds": 0.3}}, {"m": {"seconds": 0.1}}, {"m": {"seconds": 0.0, "error": "X: y"}}]
+>>> fastest_import("m", runs)
+{'seconds': 0.1}
+>>> fastest_import("m", runs[2:])
+{'seconds': 0.0, 'error': 'X: y'}
+>>> fastest_import("absent", runs)
+{'error': 'not measured'}
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### wads.import_timing.time_imports(modules, , repeats=2, timeout=30.0, python='/opt/hostedtoolcache/Python/3.12.16/x64/bin/python', env=None, preload=())
+
+`{module: {'seconds': s[, 'error': msg]}}`: each module’s warm import time.
+
+The minimum over `repeats` fresh interpreters (see the module docstring), measured
+with `python` (default: this interpreter) under `env` (default: this process’s
+environment). `env` *replaces* the environment, so build it from `os.environ`
+(a Windows child needs `SystemRoot`); a pytest plugin timer passes
+`preload=["pytest"]` and an `env` without the `PYTEST_*` load variables. A
+module whose import failed in every repeat carries `'error'`. `timeout` bounds
+each interpreter, so the worst case is `repeats * timeout`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
+
+### wads.import_timing.time_imports_once(modules, , timeout=30.0, python='/opt/hostedtoolcache/Python/3.12.16/x64/bin/python', env=None, preload=())
+
+One fresh interpreter: `{module: {'seconds': s[, 'error': msg]}}`.
+
+`preload` modules are imported first and not timed (what the timed ones are
+always loaded alongside, like `pytest` for its plugins). Raises `RuntimeError`
+when the interpreter died before writing a result, and
+`subprocess.TimeoutExpired` past `timeout`.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 
 # _autosummary/wads.install_skills.html.md
@@ -10318,7 +10405,7 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-12-14 02:40 UTC** from commit <a href="https://github.com/i2mint/wads/commit/c5d3bde4b035174786f83d79d6b2c1220d918a58"><code>c5d3bde</code></a> on branch <code>master</code>, for **wads 0.2.124** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 02:48 UTC** from commit <a href="https://github.com/i2mint/wads/commit/ad3c69a7c8a36d40eea626b619dea14d2df62506"><code>ad3c69a</code></a> on branch <code>master</code>, for **wads 0.2.125** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10327,7 +10414,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/c5d3bde4b035174786f83d79d6b2c1220d918a58"><code>c5d3bde4b035174786f83d79d6b2c1220d918a58</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/ad3c69a7c8a36d40eea626b619dea14d2df62506"><code>ad3c69a7c8a36d40eea626b619dea14d2df62506</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -10338,9 +10425,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/49199643399">49199643399</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/49200363215">49200363215</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>c5d3bde4b035174786f83d79d6b2c1220d918a58</code> (in the history of the built commit) |
+| Event commit | <code>ad3c69a7c8a36d40eea626b619dea14d2df62506</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10365,13 +10452,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.124/">0.2.124</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/wads/0.2.125/">0.2.125</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout c5d3bde4b035174786f83d79d6b2c1220d918a58
+git checkout ad3c69a7c8a36d40eea626b619dea14d2df62506
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

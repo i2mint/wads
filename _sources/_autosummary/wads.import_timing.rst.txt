@@ -1,0 +1,14 @@
+wads.import\_timing
+===================
+
+.. automodule:: wads.import_timing
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      fastest_import
+      time_imports
+      time_imports_once
+   

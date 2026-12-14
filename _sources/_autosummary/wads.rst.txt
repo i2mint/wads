@@ -26,6 +26,7 @@
    docs_ignore
    docs_redirects
    fleet_migrate
+   import_timing
    install_skills
    install_system_deps
    licence_check
