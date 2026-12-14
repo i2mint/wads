@@ -109,15 +109,15 @@ def time_imports_once(
         return json.loads(out.read_text())
 
 
-def fastest(module: str, runs: Sequence[ImportTimes]) -> dict:
+def fastest_import(module: str, runs: Sequence[ImportTimes]) -> dict:
     """*module*'s result over *runs*: its fastest clean run, an error only if none was clean.
 
     >>> runs = [{"m": {"seconds": 0.3}}, {"m": {"seconds": 0.1}}, {"m": {"seconds": 0.0, "error": "X: y"}}]
-    >>> fastest("m", runs)
+    >>> fastest_import("m", runs)
     {'seconds': 0.1}
-    >>> fastest("m", runs[2:])
+    >>> fastest_import("m", runs[2:])
     {'seconds': 0.0, 'error': 'X: y'}
-    >>> fastest("absent", runs)
+    >>> fastest_import("absent", runs)
     {'error': 'not measured'}
     """
     results = [run[module] for run in runs if module in run]
@@ -145,8 +145,11 @@ def time_imports(
 
     The minimum over ``repeats`` fresh interpreters (see the module docstring), measured
     with ``python`` (default: this interpreter) under ``env`` (default: this process's
-    environment: pass one to measure under different variables). A module whose import
-    failed in every repeat carries ``'error'``. ``timeout`` bounds each interpreter.
+    environment). ``env`` *replaces* the environment, so build it from ``os.environ``
+    (a Windows child needs ``SystemRoot``); a pytest plugin timer passes
+    ``preload=["pytest"]`` and an ``env`` without the ``PYTEST_*`` load variables. A
+    module whose import failed in every repeat carries ``'error'``. ``timeout`` bounds
+    each interpreter, so the worst case is ``repeats * timeout``.
     """
     modules = list(modules)
     if not modules:
@@ -157,4 +160,4 @@ def time_imports(
         )
         for _ in range(max(1, repeats))
     ]
-    return {module: fastest(module, runs) for module in modules}
+    return {module: fastest_import(module, runs) for module in modules}
