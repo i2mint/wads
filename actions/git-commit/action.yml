@@ -223,6 +223,9 @@ runs:
                   fi
                   ;;
                 Cargo.lock|*/Cargo.lock) ;;
+                # The release's CHANGELOG section (i2mint/wads#289): a queued run
+                # and the run before it each added one at the same spot.
+                CHANGELOG.md) ;;
                 *) only_version_files=0 ;;
               esac
             done
@@ -290,6 +293,23 @@ runs:
                         fi
                         ;;
                     esac
+                    continue
+                    ;;
+                esac
+                case "$path" in
+                  CHANGELOG.md)
+                    # Upstream's file, plus the section this run's commit added.
+                    stage3=$(mktemp)
+                    git show ":3:$path" > "$stage3" 2>/dev/null || true
+                    if ! git checkout --ours -- "$path" 2>/dev/null; then
+                      git rebase --abort || true
+                      echo "::error::'$path' was deleted or renamed on 'origin/$branch'. Resolve by hand."
+                      exit 1
+                    fi
+                    python3 -I "$GITHUB_ACTION_PATH/../../wads/data/skills/wads-changelog/scripts/changelog_gen.py" . --insert-from "$stage3" \
+                      || echo "::warning::Could not re-add this release's CHANGELOG section; kept upstream's file."
+                    rm -f "$stage3"
+                    git add -- "$path"
                     continue
                     ;;
                 esac

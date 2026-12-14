@@ -435,6 +435,54 @@ class TestPushBackRecovery:
         assert shown == 'version = "0.0.4"\n'
         assert not (clone / ".git" / "rebase-merge").exists()
 
+    def test_queued_releases_each_keep_their_changelog_section(
+        self, remote_and_clone, tmp_path
+    ):
+        """Two queued runs add a CHANGELOG section at the same spot (i2mint/wads#289).
+
+        The later run keeps upstream's file and re-adds only its own section, so
+        the replay neither conflicts nor loses either release's entries.
+        """
+        origin, clone = remote_and_clone
+        head = "# Changelog\n\n"
+        old = "## [0.0.2] - 2026-01-01\n\n- init\n"
+        _commit(clone, "CHANGELOG.md", head + old, "changelog")
+        _git("push", "origin", DEFAULT_BRANCH, cwd=clone)
+        (clone / "pyproject.toml").write_text('version = "0.0.4"\n')
+        _git("add", "pyproject.toml", cwd=clone)
+        _commit(
+            clone,
+            "CHANGELOG.md",
+            head + "## [0.0.4] - 2026-01-03\n\n- second\n\n" + old,
+            "**CI** bump to 0.0.4",
+        )
+        other = tmp_path / "earlier-release"
+        _git("clone", str(origin), str(other), cwd=tmp_path)
+        _configure(other)
+        (other / "pyproject.toml").write_text('version = "0.0.3"\n')
+        _git("add", "pyproject.toml", cwd=other)
+        _commit(
+            other,
+            "CHANGELOG.md",
+            head + "## [0.0.3] - 2026-01-02\n\n- first\n\n" + old,
+            "**CI** bump to 0.0.3",
+        )
+        _git("push", "origin", DEFAULT_BRANCH, cwd=other)
+
+        result = run_push_step(clone)
+
+        assert result.returncode == 0, result.stdout + result.stderr
+        shown = _git(
+            "show", f"origin/{DEFAULT_BRANCH}:CHANGELOG.md", cwd=clone
+        ).stdout
+        assert shown == (
+            head
+            + "## [0.0.4] - 2026-01-03\n\n- second\n\n"
+            + "## [0.0.3] - 2026-01-02\n\n- first\n\n"
+            + old
+        )
+        assert not (clone / ".git" / "rebase-merge").exists()
+
     def test_real_content_merged_concurrently_survives_the_version_bump_replay(
         self, remote_and_clone, tmp_path
     ):

@@ -109,6 +109,7 @@ def test_release_mode_is_idempotent_and_never_backfills(repo):
 def test_the_publish_job_writes_the_section_before_the_bump_commit(path):
     steps = yaml.safe_load(path.read_text())["jobs"]["publish"]["steps"]
     names = [s.get("name") for s in steps]
+    assert names.index("Update Version Number") < names.index("Write the CHANGELOG section")
     assert names.index("Write the CHANGELOG section") < names.index("Commit Changes")
     step = steps[names.index("Write the CHANGELOG section")]
     assert step["uses"] == "i2mint/wads/actions/sync-changelog@master"
@@ -118,3 +119,33 @@ def test_the_action_is_a_noop_without_a_changelog():
     action = yaml.safe_load((ROOT / "actions" / "sync-changelog" / "action.yml").read_text())
     run = action["runs"]["steps"][0]["run"]
     assert "[ ! -f CHANGELOG.md ]" in run and "--release" in run
+
+
+def test_publish_native_writes_the_section_too():
+    steps = yaml.safe_load(UV_WORKFLOWS[0].read_text())["jobs"]["publish-native"]["steps"]
+    assert "Write the CHANGELOG section" in [s.get("name") for s in steps]
+
+
+def test_insert_from_adds_only_missing_sections_and_keeps_crlf(tmp_path):
+    (tmp_path / "CHANGELOG.md").write_bytes(b"# C\r\n\r\n## [0.1.0] - d\r\n\r\n- a\r\n")
+    other = "# C\n\n## [0.1.1] - d\n\n- b\n\n## [0.1.0] - d\n\n- a\n"
+    assert gen.insert_sections_from(tmp_path, other).startswith("Inserted 1")
+    text = (tmp_path / "CHANGELOG.md").read_bytes().decode()
+    assert text.index("0.1.1") < text.index("0.1.0")
+    assert "\r\n- a\r\n" in text  # existing lines untouched
+    assert gen.insert_sections_from(tmp_path, other).startswith("CHANGELOG.md already")
+
+
+def test_a_failing_generator_only_warns(tmp_path):
+    import os, shutil, subprocess as sp
+    bash = shutil.which("bash")
+    if bash is None or os.name == "nt":
+        pytest.skip("bash step")
+    action = yaml.safe_load((ROOT / "actions" / "sync-changelog" / "action.yml").read_text())
+    (tmp_path / "CHANGELOG.md").write_text("# C\n")  # not a git repo: the generator fails
+    r = sp.run(
+        [bash, "-c", action["runs"]["steps"][0]["run"]],
+        cwd=tmp_path, capture_output=True, text=True,
+        env={**os.environ, "VERSION": "0.1.2", "GITHUB_ACTION_PATH": str(ROOT / "actions" / "sync-changelog")},
+    )
+    assert r.returncode == 0 and "::warning::" in r.stdout

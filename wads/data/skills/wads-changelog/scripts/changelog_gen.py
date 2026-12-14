@@ -44,7 +44,6 @@ FS = "\x1f"  # field separator in git log --format
 RS = "\x1e"  # record separator in git log --format
 
 VERSION_TAG_RE = re.compile(r"^v?\d+(\.\d+)+$")
-SKIP_CI_RE = re.compile(r"\[skip ci\]", re.IGNORECASE)
 # The commits wads' own CI writes ("**CI** Formatted code + Updated version to
 # 0.2.3 [skip ci]"). Only these are noise: a real change may also carry
 # "[skip ci]" (a docs-only PR merged without a CI run) and must be kept.
@@ -60,7 +59,7 @@ BARE_MERGE_RE = re.compile(r"^Merge (branch|remote-tracking branch)\b")
 PR_REF_RE = re.compile(r"(?<!\[)#(\d+)\b")
 # The trailing "(#N)" GitHub appends to a squash-merge subject is the PR; every
 # other "#N" ("closes #86", "(#158) (#171)") may be an issue.
-TRAILING_PR_RE = re.compile(r"\(#(\d+)\)(?:\s*\[skip ci\])?\s*$", re.IGNORECASE)
+TRAILING_PR_RE = re.compile(r"\(#(\d+)\)(?:\s*\[[^\]]*\])*\s*$")
 # A changelog version heading: "## [0.2.3] - 2026-06-02", "## 0.2.3", "## v0.2.3 ..."
 HEADING_VERSION_RE = re.compile(r"^##\s+\[?v?(\d+(?:\.\d+)+)\]?")
 
@@ -83,6 +82,17 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 """
+
+
+def _read(path: Path) -> str:
+    """Read text keeping line endings as they are (CRLF files stay CRLF)."""
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def _write(path: Path, text: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
 
 
 def _git(repo: Path, *args: str, timeout: int = 120) -> str:
@@ -274,8 +284,10 @@ def weave_sections(
     top), or at the end of the file if every existing version is newer.
     Existing lines are never modified, reordered, or removed.
     """
+    eol = "\r\n" if any(ln.endswith("\r\n") for ln in lines) else "\n"
     insert_at: dict[int, list[str]] = {}
     for version, rendered in new_sections:
+        rendered = rendered.replace("\r\n", "\n").replace("\n", eol)
         key = _version_key(version)
         anchor = len(lines)
         for section in sections:
@@ -286,15 +298,15 @@ def weave_sections(
     out: list[str] = []
     for i, line in enumerate(lines):
         for rendered in insert_at.get(i, []):
-            out.append(rendered + "\n")
+            out.append(rendered + eol)
         out.append(line)
     if insert_at.get(len(lines)):
         if out and not out[-1].endswith("\n"):
-            out.append("\n")
+            out.append(eol)
         if out and out[-1].strip():
-            out.append("\n")
+            out.append(eol)
         for rendered in insert_at[len(lines)]:
-            out.append(rendered + "\n")
+            out.append(rendered + eol)
     return "".join(out)
 
 
@@ -341,7 +353,7 @@ def build_report(
     gh_url = github_repo_url(repo)
     changelog_path = repo / "CHANGELOG.md"
     changelog_text = (
-        changelog_path.read_text(encoding="utf-8")
+        _read(changelog_path)
         if changelog_path.exists()
         else None
     )
@@ -437,13 +449,36 @@ def write_missing_sections(repo: Path, report: dict) -> str:
             f"{len(new_sections)} version section(s)."
         )
     lines, sections = parse_changelog(report["_changelog_text"])
-    changelog_path.write_text(
-        weave_sections(lines, sections, new_sections), encoding="utf-8"
-    )
+    _write(changelog_path, weave_sections(lines, sections, new_sections))
     return (
         f"Inserted {len(new_sections)} missing version section(s) into "
         f"{changelog_path.name}; existing content untouched."
     )
+
+
+def insert_sections_from(repo: Path, other_text: str) -> str:
+    """Insert the version sections of *other_text* that CHANGELOG.md lacks.
+
+    For the publish job's push-back replay: a queued run's bump commit and the
+    run before it each added a section at the same spot, so the replay keeps
+    upstream's file and re-adds only this run's section (additive, like
+    ``--write``; sections already present are left alone).
+    """
+    path = repo / "CHANGELOG.md"
+    text = _read(path)
+    lines, sections = parse_changelog(text)
+    covered = {s["version"] for s in sections if s["version"]}
+    o_lines, o_sections = parse_changelog(other_text)
+    ends = [s["start"] for s in o_sections[1:]] + [len(o_lines)]
+    new = []
+    for sec, end in zip(o_sections, ends):
+        if sec["version"] and sec["version"] not in covered:
+            body = "".join(o_lines[sec["start"]:end]).rstrip("\n") + "\n"
+            new.append((sec["version"], body))
+    if not new:
+        return "CHANGELOG.md already has every section -- nothing written."
+    _write(path, weave_sections(lines, sections, new))
+    return f"Inserted {len(new)} section(s) from the replayed commit."
 
 
 def human_report(report: dict, *, wrote: str | None) -> str:
@@ -528,6 +563,11 @@ def main(argv: list[str] | None = None) -> int:
         help="date of the --release section (default: today, UTC)",
     )
     parser.add_argument(
+        "--insert-from", metavar="FILE",
+        help="insert the version sections FILE has and CHANGELOG.md lacks "
+             "(the publish job's push-back replay; see insert_sections_from)",
+    )
+    parser.add_argument(
         "--no-remote-check", action="store_true",
         help="skip the read-only `git ls-remote --tags origin` "
              "unfetched-tags check (e.g. offline)",
@@ -550,6 +590,11 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
+
+    if args.insert_from:
+        other = _read(Path(args.insert_from))
+        print(insert_sections_from(repo, other))
+        return 0
 
     pending = None
     if args.release:
