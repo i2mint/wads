@@ -84,3 +84,25 @@ def test_a_fence_ends_a_lists_reach_and_indented_list_markers_do_not_start_one()
     assert unwrap_md(after_fence) == after_fence
     indented_code = "Para\n\n    - x\n    ```\n    l1\n    l2\n```\nk\n```\n"
     assert unwrap_md(indented_code) == indented_code
+
+
+def test_crlf_input_keeps_crlf_endings(tmp_path):
+    """Issue #294: a CRLF paragraph used to come back LF-joined, then CRLF lines."""
+    src = "A long\r\nsentence.\r\n\r\n- an item\r\n  wraps\r\n\r\n```\r\nkeep\r\nthis\r\n```\r\n"
+    want = "A long sentence.\r\n\r\n- an item wraps\r\n\r\n```\r\nkeep\r\nthis\r\n```\r\n"
+    assert unwrap_md(src) == want
+    path = tmp_path / "a.md"
+    path.write_bytes(src.encode())
+    assert mod.main([str(path)]) == 0
+    assert path.read_bytes() == want.encode()  # the CLI neither converts nor mixes endings
+
+
+def test_a_file_mixing_endings_is_left_byte_identical(tmp_path, capsys):
+    src = "# T\n\npara one\r\n\nmore\nwrapped\n"
+    assert unwrap_md(src) == src
+    path = tmp_path / "m.md"
+    path.write_bytes(src.encode())
+    assert mod.main([str(path), "--check"]) == 0
+    assert "skipped (mixed line endings)" in capsys.readouterr().err
+    assert mod.main([str(path)]) == 0
+    assert path.read_bytes() == src.encode()

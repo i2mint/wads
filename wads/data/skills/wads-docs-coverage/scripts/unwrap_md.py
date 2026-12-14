@@ -57,8 +57,27 @@ def _hard_break(line: str) -> bool:
     return line.endswith("  ") or line.endswith("\\")
 
 
+def _mixed_endings(text: str) -> bool:
+    return 0 < text.count("\r\n") != text.count("\n")
+
+
 def unwrap_md(text: str) -> str:
-    """``text`` with the hard-wrapped prose joined; everything else byte-identical."""
+    """``text`` with the hard-wrapped prose joined; everything else byte-identical.
+
+    A CRLF file stays CRLF. A file that mixes endings is returned unchanged:
+    there is no single ending to join with, and it must not be rewritten.
+
+    >>> unwrap_md("a\\r\\nb\\r\\n\\r\\nc\\r\\n")
+    'a b\\r\\n\\r\\nc\\r\\n'
+    """
+    if "\r\n" not in text:
+        return _unwrap_lf(text)
+    if _mixed_endings(text):
+        return text
+    return _unwrap_lf(text.replace("\r\n", "\n")).replace("\n", "\r\n")
+
+
+def _unwrap_lf(text: str) -> str:
     lines = text.split("\n")
     out: list[str] = []
     i, n = 0, len(lines)
@@ -122,13 +141,17 @@ def main(argv: list[str] | None = None) -> int:
     changed = 0
     for name in paths:
         path = Path(name)
-        old = path.read_text(encoding="utf-8")
+        with open(path, encoding="utf-8", newline="") as f:  # keep CRLF as is
+            old = f.read()
         new = unwrap_md(old)
+        if new == old and _mixed_endings(old):
+            print(f"skipped (mixed line endings): {path}", file=sys.stderr)
         if new != old:
             changed += 1
             print(f"{'would unwrap' if check else 'unwrapped'}: {path}")
             if not check:
-                path.write_text(new, encoding="utf-8")
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    f.write(new)
     return 1 if check and changed else 0
 
 
