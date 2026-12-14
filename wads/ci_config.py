@@ -1041,23 +1041,6 @@ class CIConfig:
 
         return "\n".join(lines)
 
-    def to_pre_test_step(self) -> Optional[str]:
-        """
-        Generate YAML step for pre-test commands.
-
-        Returns:
-            YAML string for pre-test step, or None if no commands
-        """
-        if not self.commands_pre_test:
-            return None
-
-        lines = ["      - name: Pre-test Setup"]
-        lines.append("        run: |")
-        for cmd in self.commands_pre_test:
-            lines.append(f"          {cmd}")
-
-        return "\n".join(lines)
-
     def has_ci_config(self) -> bool:
         """Check if any CI configuration is present."""
         return bool(self.ci_config)
@@ -1199,58 +1182,6 @@ class CIConfig:
 
         return "\n".join(lines) if lines else "  # No additional env vars configured"
 
-    def generate_pre_test_steps(self, platform: str = "linux") -> str:
-        """
-        Generate YAML steps for pre-test commands and system dependencies.
-
-        Supports legacy [tool.wads.ci.testing.system_dependencies] format.
-
-        Args:
-            platform: Platform identifier ('linux', 'macos', 'windows')
-
-        Returns:
-            YAML string for pre-test steps, or empty string if no commands/deps
-        """
-        steps = []
-        install_commands = []
-
-        # ---- LEGACY: Parse system_dependencies (DEPRECATED) ----
-        legacy_deps = self._normalize_system_deps()
-        platform_key = "ubuntu" if platform == "linux" else platform
-        legacy_packages = legacy_deps.get(platform_key, [])
-
-        if legacy_packages:
-            warnings.warn(
-                f"Using deprecated [tool.wads.ci.testing.system_dependencies]. "
-                f"Please migrate to [tool.wads.ops.*] format with install-system-deps action",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            # For Ubuntu/Linux, use apt-get
-            if platform == "linux":
-                install_commands.append("sudo apt-get update")
-                install_commands.append(
-                    f"sudo apt-get install -y {' '.join(legacy_packages)}"
-                )
-
-        # ---- Build YAML steps ----
-        if install_commands:
-            steps.append("      - name: Install System Dependencies")
-            steps.append("        run: |")
-            for cmd in install_commands:
-                steps.append(f"          {cmd}")
-
-        # Add custom pre-test commands
-        if self.commands_pre_test:
-            if steps:
-                steps.append("")  # Empty line between steps
-            steps.append("      - name: Pre-test Setup")
-            steps.append("        run: |")
-            for cmd in self.commands_pre_test:
-                steps.append(f"          {cmd}")
-
-        return "\n".join(steps) if steps else ""
-
     def generate_windows_validation_job(self) -> str:
         """
         Generate YAML for Windows validation job.
@@ -1375,7 +1306,6 @@ class CIConfig:
             "#ENV_VARS#": self.generate_env_vars_yaml(),
             "#SECRETS_BLOCK#": self.generate_stub_secrets_block(),
             "#PYTHON_VERSIONS#": json.dumps(self.python_versions),
-            "#PRE_TEST_STEPS#": self.generate_pre_test_steps(),
             "#EXCLUDE_PATHS#": ",".join(self.exclude_paths),
             "#COVERAGE_ENABLED#": str(self.coverage_enabled).lower(),
             "#PYTEST_ARGS#": " ".join(self.pytest_args),
