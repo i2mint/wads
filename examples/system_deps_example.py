@@ -239,9 +239,9 @@ def main():
     print("✅ All examples completed!")
     print("=" * 70)
     print("\nTo use in your project:")
-    print("1. Add system_dependencies to [tool.wads.ci.testing] in pyproject.toml")
-    print("2. Run 'wads populate' to regenerate CI workflow")
-    print("3. The CI will automatically install system dependencies before tests")
+    print("1. The legacy system_dependencies list is no longer installed by CI")
+    print("2. Declare system packages under [tool.wads.ops.*] instead")
+    print("3. The install-system-deps action installs them before tests")
     print()
 
 

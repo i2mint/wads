@@ -88,7 +88,7 @@ def test_no_system_deps():
 
 
 def test_ci_template_substitutions():
-    """Test that system deps are included in template substitutions."""
+    """Test the template substitutions: no legacy pre-test placeholder, Python versions render."""
     pyproject_data = {
         "project": {"name": "test-project"},
         "tool": {
