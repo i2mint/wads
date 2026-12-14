@@ -27,6 +27,7 @@ LIGHT_MODULES = [
     "wads.licensing",
     "wads.licence_check",
     "wads.util",
+    "wads.import_timing",
 ]
 
 
