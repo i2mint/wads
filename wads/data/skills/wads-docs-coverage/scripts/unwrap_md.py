@@ -60,14 +60,18 @@ def _hard_break(line: str) -> bool:
 def unwrap_md(text: str) -> str:
     """``text`` with the hard-wrapped prose joined; everything else byte-identical.
 
-    A CRLF file stays CRLF (a file mixing endings comes back all CRLF).
+    A CRLF file stays CRLF. A file that mixes endings is returned unchanged:
+    there is no single ending to join with, and it must not be rewritten.
 
     >>> unwrap_md("a\\r\\nb\\r\\n\\r\\nc\\r\\n")
     'a b\\r\\n\\r\\nc\\r\\n'
     """
-    if "\r\n" in text:
-        return _unwrap_lf(text.replace("\r\n", "\n")).replace("\n", "\r\n")
-    return _unwrap_lf(text)
+    crlf = text.count("\r\n")
+    if crlf == 0:
+        return _unwrap_lf(text)
+    if crlf != text.count("\n"):
+        return text  # mixed endings
+    return _unwrap_lf(text.replace("\r\n", "\n")).replace("\n", "\r\n")
 
 
 def _unwrap_lf(text: str) -> str:

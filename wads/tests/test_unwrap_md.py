@@ -95,3 +95,11 @@ def test_crlf_input_keeps_crlf_endings(tmp_path):
     path.write_bytes(src.encode())
     assert mod.main([str(path)]) == 0
     assert path.read_bytes() == want.encode()  # the CLI neither converts nor mixes endings
+
+
+def test_a_file_mixing_endings_is_left_byte_identical(tmp_path):
+    src = "# T\n\npara one\r\n\nmore\nwrapped\n"
+    assert unwrap_md(src) == src
+    path = tmp_path / "m.md"
+    path.write_bytes(src.encode())
+    assert mod.main([str(path), "--check"]) == 0
