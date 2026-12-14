@@ -57,6 +57,10 @@ def _hard_break(line: str) -> bool:
     return line.endswith("  ") or line.endswith("\\")
 
 
+def _mixed_endings(text: str) -> bool:
+    return 0 < text.count("\r\n") != text.count("\n")
+
+
 def unwrap_md(text: str) -> str:
     """``text`` with the hard-wrapped prose joined; everything else byte-identical.
 
@@ -66,11 +70,10 @@ def unwrap_md(text: str) -> str:
     >>> unwrap_md("a\\r\\nb\\r\\n\\r\\nc\\r\\n")
     'a b\\r\\n\\r\\nc\\r\\n'
     """
-    crlf = text.count("\r\n")
-    if crlf == 0:
+    if "\r\n" not in text:
         return _unwrap_lf(text)
-    if crlf != text.count("\n"):
-        return text  # mixed endings
+    if _mixed_endings(text):
+        return text
     return _unwrap_lf(text.replace("\r\n", "\n")).replace("\n", "\r\n")
 
 
@@ -141,6 +144,8 @@ def main(argv: list[str] | None = None) -> int:
         with open(path, encoding="utf-8", newline="") as f:  # keep CRLF as is
             old = f.read()
         new = unwrap_md(old)
+        if new == old and _mixed_endings(old):
+            print(f"skipped (mixed line endings): {path}", file=sys.stderr)
         if new != old:
             changed += 1
             print(f"{'would unwrap' if check else 'unwrapped'}: {path}")
