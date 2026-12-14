@@ -1,4 +1,4 @@
-> built 2026-12-14 02:31 UTC from fb5017b (master) · wads 0.2.123. Details: build_info.json
+> built 2026-12-14 02:40 UTC from c5d3bde (master) · wads 0.2.124. Details: build_info.json
 
 # index.html.md
 
@@ -1519,19 +1519,6 @@ Generate YAML for GitHub Pages job.
 * **Returns:**
   YAML string for GitHub Pages job, or empty string if disabled
 
-#### generate_pre_test_steps(platform='linux')
-
-Generate YAML steps for pre-test commands and system dependencies.
-
-Supports legacy [tool.wads.ci.testing.system_dependencies] format.
-
-* **Parameters:**
-  **platform** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Platform identifier (‘linux’, ‘macos’, ‘windows’)
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-* **Returns:**
-  YAML string for pre-test steps, or empty string if no commands/deps
-
 #### generate_stub_secrets_block()
 
 Render the caller-stub `secrets:` pass-through for this repo.
@@ -1906,15 +1893,6 @@ Generate all template substitutions for CI workflow generation.
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 * **Returns:**
   Dictionary mapping placeholder names to their values
-
-#### to_pre_test_step()
-
-Generate YAML step for pre-test commands.
-
-* **Return type:**
-  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
-* **Returns:**
-  YAML string for pre-test step, or None if no commands
 
 #### *property* trigger_config *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)*
 
@@ -10340,7 +10318,7 @@ cannot be removed is not reported.
 
 # About this build
 
-This documentation was built on **2026-12-14 02:31 UTC** from commit <a href="https://github.com/i2mint/wads/commit/fb5017bb73f95ad92d1e0b6ccab793985a9c26d1"><code>fb5017b</code></a> on branch <code>master</code>, for **wads 0.2.123** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 02:40 UTC** from commit <a href="https://github.com/i2mint/wads/commit/c5d3bde4b035174786f83d79d6b2c1220d918a58"><code>c5d3bde</code></a> on branch <code>master</code>, for **wads 0.2.124** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10349,7 +10327,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/wads/commit/fb5017bb73f95ad92d1e0b6ccab793985a9c26d1"><code>fb5017bb73f95ad92d1e0b6ccab793985a9c26d1</code></a> |
+| Commit              | <a href="https://github.com/i2mint/wads/commit/c5d3bde4b035174786f83d79d6b2c1220d918a58"><code>c5d3bde4b035174786f83d79d6b2c1220d918a58</code></a> |
 | Branch              | <code>master</code>                                                                                                                                |
 | Tags at this commit | none                                                                                                                                               |
 | Working tree        | clean                                                                                                                                              |
@@ -10360,9 +10338,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/wads</code>                                                                   |
-| Run          | <a href="https://github.com/i2mint/wads/actions/runs/49198514069">49198514069</a>          |
+| Run          | <a href="https://github.com/i2mint/wads/actions/runs/49199643399">49199643399</a>          |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>fb5017bb73f95ad92d1e0b6ccab793985a9c26d1</code> (in the history of the built commit) |
+| Event commit | <code>c5d3bde4b035174786f83d79d6b2c1220d918a58</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -10387,13 +10365,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.123/">0.2.123</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/wads/0.2.124/">0.2.124</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout fb5017bb73f95ad92d1e0b6ccab793985a9c26d1
+git checkout c5d3bde4b035174786f83d79d6b2c1220d918a58
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

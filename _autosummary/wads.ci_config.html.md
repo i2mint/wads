@@ -228,19 +228,6 @@ Generate YAML for GitHub Pages job.
 * **Returns:**
   YAML string for GitHub Pages job, or empty string if disabled
 
-#### generate_pre_test_steps(platform='linux')
-
-Generate YAML steps for pre-test commands and system dependencies.
-
-Supports legacy [tool.wads.ci.testing.system_dependencies] format.
-
-* **Parameters:**
-  **platform** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Platform identifier (‘linux’, ‘macos’, ‘windows’)
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-* **Returns:**
-  YAML string for pre-test steps, or empty string if no commands/deps
-
 #### generate_stub_secrets_block()
 
 Render the caller-stub `secrets:` pass-through for this repo.
@@ -615,15 +602,6 @@ Generate all template substitutions for CI workflow generation.
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 * **Returns:**
   Dictionary mapping placeholder names to their values
-
-#### to_pre_test_step()
-
-Generate YAML step for pre-test commands.
-
-* **Return type:**
-  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
-* **Returns:**
-  YAML string for pre-test step, or None if no commands
 
 #### *property* trigger_config *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)*
 

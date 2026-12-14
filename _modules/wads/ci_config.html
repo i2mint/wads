@@ -1371,26 +1371,6 @@
         <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span></div>
 
 
-<div class="viewcode-block" id="CIConfig.to_pre_test_step">
-<a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.to_pre_test_step">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">to_pre_test_step</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Generate YAML step for pre-test commands.</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            YAML string for pre-test step, or None if no commands</span>
-<span class="sd">        """</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">commands_pre_test</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">None</span>
-
-        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"      - name: Pre-test Setup"</span><span class="p">]</span>
-        <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"        run: |"</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">cmd</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">commands_pre_test</span><span class="p">:</span>
-            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"          </span><span class="si">{</span><span class="n">cmd</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span></div>
-
-
 <div class="viewcode-block" id="CIConfig.has_ci_config">
 <a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.has_ci_config">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">has_ci_config</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -1547,61 +1527,6 @@
         <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="k">if</span> <span class="n">lines</span> <span class="k">else</span> <span class="s2">"  # No additional env vars configured"</span></div>
 
 
-<div class="viewcode-block" id="CIConfig.generate_pre_test_steps">
-<a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.generate_pre_test_steps">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">generate_pre_test_steps</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">platform</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"linux"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Generate YAML steps for pre-test commands and system dependencies.</span>
-
-<span class="sd">        Supports legacy [tool.wads.ci.testing.system_dependencies] format.</span>
-
-<span class="sd">        Args:</span>
-<span class="sd">            platform: Platform identifier ('linux', 'macos', 'windows')</span>
-
-<span class="sd">        Returns:</span>
-<span class="sd">            YAML string for pre-test steps, or empty string if no commands/deps</span>
-<span class="sd">        """</span>
-        <span class="n">steps</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="n">install_commands</span> <span class="o">=</span> <span class="p">[]</span>
-
-        <span class="c1"># ---- LEGACY: Parse system_dependencies (DEPRECATED) ----</span>
-        <span class="n">legacy_deps</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_normalize_system_deps</span><span class="p">()</span>
-        <span class="n">platform_key</span> <span class="o">=</span> <span class="s2">"ubuntu"</span> <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="s2">"linux"</span> <span class="k">else</span> <span class="n">platform</span>
-        <span class="n">legacy_packages</span> <span class="o">=</span> <span class="n">legacy_deps</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">platform_key</span><span class="p">,</span> <span class="p">[])</span>
-
-        <span class="k">if</span> <span class="n">legacy_packages</span><span class="p">:</span>
-            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Using deprecated [tool.wads.ci.testing.system_dependencies]. "</span>
-                <span class="sa">f</span><span class="s2">"Please migrate to [tool.wads.ops.*] format with install-system-deps action"</span><span class="p">,</span>
-                <span class="ne">DeprecationWarning</span><span class="p">,</span>
-                <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="c1"># For Ubuntu/Linux, use apt-get</span>
-            <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="s2">"linux"</span><span class="p">:</span>
-                <span class="n">install_commands</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"sudo apt-get update"</span><span class="p">)</span>
-                <span class="n">install_commands</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"sudo apt-get install -y </span><span class="si">{</span><span class="s1">' '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">legacy_packages</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-                <span class="p">)</span>
-
-        <span class="c1"># ---- Build YAML steps ----</span>
-        <span class="k">if</span> <span class="n">install_commands</span><span class="p">:</span>
-            <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"      - name: Install System Dependencies"</span><span class="p">)</span>
-            <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"        run: |"</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">cmd</span> <span class="ow">in</span> <span class="n">install_commands</span><span class="p">:</span>
-                <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"          </span><span class="si">{</span><span class="n">cmd</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-
-        <span class="c1"># Add custom pre-test commands</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">commands_pre_test</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">steps</span><span class="p">:</span>
-                <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>  <span class="c1"># Empty line between steps</span>
-            <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"      - name: Pre-test Setup"</span><span class="p">)</span>
-            <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"        run: |"</span><span class="p">)</span>
-            <span class="k">for</span> <span class="n">cmd</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">commands_pre_test</span><span class="p">:</span>
-                <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"          </span><span class="si">{</span><span class="n">cmd</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span> <span class="k">if</span> <span class="n">steps</span> <span class="k">else</span> <span class="s2">""</span></div>
-
-
 <div class="viewcode-block" id="CIConfig.generate_windows_validation_job">
 <a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.generate_windows_validation_job">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">generate_windows_validation_job</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -1734,7 +1659,6 @@
             <span class="s2">"#ENV_VARS#"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">generate_env_vars_yaml</span><span class="p">(),</span>
             <span class="s2">"#SECRETS_BLOCK#"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">generate_stub_secrets_block</span><span class="p">(),</span>
             <span class="s2">"#PYTHON_VERSIONS#"</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">python_versions</span><span class="p">),</span>
-            <span class="s2">"#PRE_TEST_STEPS#"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">generate_pre_test_steps</span><span class="p">(),</span>
             <span class="s2">"#EXCLUDE_PATHS#"</span><span class="p">:</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">exclude_paths</span><span class="p">),</span>
             <span class="s2">"#COVERAGE_ENABLED#"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">coverage_enabled</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span>
             <span class="s2">"#PYTEST_ARGS#"</span><span class="p">:</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pytest_args</span><span class="p">),</span>
@@ -2029,7 +1953,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=a167b175"></script>
+</div><script src="../../_static/documentation_options.js?v=4944f0c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

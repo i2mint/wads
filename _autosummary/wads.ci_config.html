@@ -641,24 +641,6 @@ This is used in the #ENV_VARS# placeholder in CI templates.</p>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="wads.ci_config.CIConfig.generate_pre_test_steps">
-<span class="sig-name descname"><span class="pre">generate_pre_test_steps</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'linux'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#CIConfig.generate_pre_test_steps"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.CIConfig.generate_pre_test_steps" title="Link to this definition">¶</a></dt>
-<dd><p>Generate YAML steps for pre-test commands and system dependencies.</p>
-<p>Supports legacy [tool.wads.ci.testing.system_dependencies] format.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>platform</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Platform identifier (‘linux’, ‘macos’, ‘windows’)</p>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
-</dd>
-<dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>YAML string for pre-test steps, or empty string if no commands/deps</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
 <dt class="sig sig-object py" id="wads.ci_config.CIConfig.generate_stub_secrets_block">
 <span class="sig-name descname"><span class="pre">generate_stub_secrets_block</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#CIConfig.generate_stub_secrets_block"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.CIConfig.generate_stub_secrets_block" title="Link to this definition">¶</a></dt>
 <dd><p>Render the caller-stub <code class="docutils literal notranslate"><span class="pre">secrets:</span></code> pass-through for this repo.</p>
@@ -1114,20 +1096,6 @@ no real test suite and whose modules are not import-clean.</p>
 </dl>
 </dd></dl>
 
-<dl class="py method">
-<dt class="sig sig-object py" id="wads.ci_config.CIConfig.to_pre_test_step">
-<span class="sig-name descname"><span class="pre">to_pre_test_step</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#CIConfig.to_pre_test_step"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.CIConfig.to_pre_test_step" title="Link to this definition">¶</a></dt>
-<dd><p>Generate YAML step for pre-test commands.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>YAML string for pre-test step, or None if no commands</p>
-</dd>
-</dl>
-</dd></dl>
-
 <dl class="py property">
 <dt class="sig sig-object py" id="wads.ci_config.CIConfig.trigger_config">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">trigger_config</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span><a class="headerlink" href="#wads.ci_config.CIConfig.trigger_config" title="Link to this definition">¶</a></dt>
@@ -1569,7 +1537,6 @@ with no workflow files at all there is nothing to judge (False).</p>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.generate_env_block"><code class="docutils literal notranslate"><span class="pre">CIConfig.generate_env_block()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.generate_env_vars_yaml"><code class="docutils literal notranslate"><span class="pre">CIConfig.generate_env_vars_yaml()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.generate_github_pages_job"><code class="docutils literal notranslate"><span class="pre">CIConfig.generate_github_pages_job()</span></code></a></li>
-<li><a class="reference internal" href="#wads.ci_config.CIConfig.generate_pre_test_steps"><code class="docutils literal notranslate"><span class="pre">CIConfig.generate_pre_test_steps()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.generate_stub_secrets_block"><code class="docutils literal notranslate"><span class="pre">CIConfig.generate_stub_secrets_block()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.generate_test_env_block"><code class="docutils literal notranslate"><span class="pre">CIConfig.generate_test_env_block()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.generate_test_env_vars"><code class="docutils literal notranslate"><span class="pre">CIConfig.generate_test_env_vars()</span></code></a></li>
@@ -1610,7 +1577,6 @@ with no workflow files at all there is nothing to judge (False).</p>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.tests_enabled"><code class="docutils literal notranslate"><span class="pre">CIConfig.tests_enabled</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.to_ci_env_block"><code class="docutils literal notranslate"><span class="pre">CIConfig.to_ci_env_block()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.to_ci_template_substitutions"><code class="docutils literal notranslate"><span class="pre">CIConfig.to_ci_template_substitutions()</span></code></a></li>
-<li><a class="reference internal" href="#wads.ci_config.CIConfig.to_pre_test_step"><code class="docutils literal notranslate"><span class="pre">CIConfig.to_pre_test_step()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.trigger_config"><code class="docutils literal notranslate"><span class="pre">CIConfig.trigger_config</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.trigger_include_paths"><code class="docutils literal notranslate"><span class="pre">CIConfig.trigger_include_paths</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.trigger_mode"><code class="docutils literal notranslate"><span class="pre">CIConfig.trigger_mode</span></code></a></li>
@@ -1648,7 +1614,7 @@ with no workflow files at all there is nothing to judge (False).</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=a167b175"></script>
+</div><script src="../_static/documentation_options.js?v=4944f0c5"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
