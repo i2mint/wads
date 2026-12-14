@@ -58,7 +58,19 @@ def _hard_break(line: str) -> bool:
 
 
 def unwrap_md(text: str) -> str:
-    """``text`` with the hard-wrapped prose joined; everything else byte-identical."""
+    """``text`` with the hard-wrapped prose joined; everything else byte-identical.
+
+    A CRLF file stays CRLF (a file mixing endings comes back all CRLF).
+
+    >>> unwrap_md("a\\r\\nb\\r\\n\\r\\nc\\r\\n")
+    'a b\\r\\n\\r\\nc\\r\\n'
+    """
+    if "\r\n" in text:
+        return _unwrap_lf(text.replace("\r\n", "\n")).replace("\n", "\r\n")
+    return _unwrap_lf(text)
+
+
+def _unwrap_lf(text: str) -> str:
     lines = text.split("\n")
     out: list[str] = []
     i, n = 0, len(lines)
@@ -122,13 +134,15 @@ def main(argv: list[str] | None = None) -> int:
     changed = 0
     for name in paths:
         path = Path(name)
-        old = path.read_text(encoding="utf-8")
+        with open(path, encoding="utf-8", newline="") as f:  # keep CRLF as is
+            old = f.read()
         new = unwrap_md(old)
         if new != old:
             changed += 1
             print(f"{'would unwrap' if check else 'unwrapped'}: {path}")
             if not check:
-                path.write_text(new, encoding="utf-8")
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    f.write(new)
     return 1 if check and changed else 0
 
 

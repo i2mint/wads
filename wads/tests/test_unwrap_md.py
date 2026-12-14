@@ -84,3 +84,14 @@ def test_a_fence_ends_a_lists_reach_and_indented_list_markers_do_not_start_one()
     assert unwrap_md(after_fence) == after_fence
     indented_code = "Para\n\n    - x\n    ```\n    l1\n    l2\n```\nk\n```\n"
     assert unwrap_md(indented_code) == indented_code
+
+
+def test_crlf_input_keeps_crlf_endings(tmp_path):
+    """Issue #294: a CRLF paragraph used to come back LF-joined, then CRLF lines."""
+    src = "A long\r\nsentence.\r\n\r\n- an item\r\n  wraps\r\n\r\n```\r\nkeep\r\nthis\r\n```\r\n"
+    want = "A long sentence.\r\n\r\n- an item wraps\r\n\r\n```\r\nkeep\r\nthis\r\n```\r\n"
+    assert unwrap_md(src) == want
+    path = tmp_path / "a.md"
+    path.write_bytes(src.encode())
+    assert mod.main([str(path)]) == 0
+    assert path.read_bytes() == want.encode()  # the CLI neither converts nor mixes endings
