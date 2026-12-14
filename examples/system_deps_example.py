@@ -54,9 +54,9 @@ system_dependencies = ["ffmpeg", "libsndfile1", "portaudio19-dev"]
 
     config = CIConfig(pyproject_data)
 
-    print("\nGenerated CI steps:")
+    print("\nParsed system dependencies:")
     print("-" * 70)
-    print(config.generate_pre_test_steps())
+    print(config.system_dependencies)
     print("\n")
 
 
@@ -101,9 +101,9 @@ system_dependencies = {
 
     config = CIConfig(pyproject_data)
 
-    print("\nGenerated Ubuntu CI steps:")
+    print("\nParsed system dependencies:")
     print("-" * 70)
-    print(config.generate_pre_test_steps())
+    print(config.system_dependencies)
 
     print("\n\nWindows CI job (excerpt):")
     print("-" * 70)
@@ -160,9 +160,9 @@ system_dependencies = ["ffmpeg", "libsndfile1"]
 
     config = CIConfig(pyproject_data)
 
-    print("\nGenerated CI steps (both system deps and custom commands):")
+    print("\nParsed system dependencies (both system deps and custom commands):")
     print("-" * 70)
-    print(config.generate_pre_test_steps())
+    print(config.system_dependencies)
     print("\n")
 
 
@@ -216,9 +216,9 @@ def example_4_real_world_audio_project():
     for dep in deps["ubuntu"]:
         print(f"  • {dep}")
 
-    print("\n\nGenerated Ubuntu CI steps:")
+    print("\n\nParsed system dependencies:")
     print("-" * 70)
-    print(config.generate_pre_test_steps())
+    print(config.system_dependencies)
     print("\n")
 
 
@@ -239,9 +239,9 @@ def main():
     print("✅ All examples completed!")
     print("=" * 70)
     print("\nTo use in your project:")
-    print("1. Add system_dependencies to [tool.wads.ci.testing] in pyproject.toml")
-    print("2. Run 'wads populate' to regenerate CI workflow")
-    print("3. The CI will automatically install system dependencies before tests")
+    print("1. The legacy system_dependencies list is no longer installed by CI")
+    print("2. Declare system packages under [tool.wads.ops.*] instead")
+    print("3. The install-system-deps action installs them before tests")
     print()
 
 

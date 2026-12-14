@@ -479,7 +479,7 @@ Potential improvements:
 - ✅ Detailed logging and error reporting
 
 **What doesn't work (yet):**
-- ❌ `generate_pre_test_steps()` in ci_config.py (not called)
+- ❌ `generate_pre_test_steps()` in ci_config.py (removed, #227)
 - ❌ Automatic CI workflow generation from pyproject.toml deps
 
 ---
