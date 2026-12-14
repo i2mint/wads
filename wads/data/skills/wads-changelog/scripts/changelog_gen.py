@@ -33,6 +33,7 @@ REPO_PATH defaults to the current working directory.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import re
 import subprocess
@@ -44,9 +45,22 @@ RS = "\x1e"  # record separator in git log --format
 
 VERSION_TAG_RE = re.compile(r"^v?\d+(\.\d+)+$")
 SKIP_CI_RE = re.compile(r"\[skip ci\]", re.IGNORECASE)
+# The commits wads' own CI writes ("**CI** Formatted code + Updated version to
+# 0.2.3 [skip ci]"). Only these are noise: a real change may also carry
+# "[skip ci]" (a docs-only PR merged without a CI run) and must be kept.
+# Older forms: no ``**CI**`` prefix ("Updated version number and documentation.
+# [skip ci]"), or a stray ``--commit-message=`` before it.
+CI_BUMP_RE = re.compile(
+    r"^(?:--commit-message=)?\s*(?:\*\*CI\*\*"
+    r"|(?:Formatted code|Updated version)\b(?=.*\[skip ci\]))",
+    re.IGNORECASE,
+)
 MERGE_PR_RE = re.compile(r"^Merge pull request #(\d+)")
 BARE_MERGE_RE = re.compile(r"^Merge (branch|remote-tracking branch)\b")
 PR_REF_RE = re.compile(r"(?<!\[)#(\d+)\b")
+# The trailing "(#N)" GitHub appends to a squash-merge subject is the PR; every
+# other "#N" ("closes #86", "(#158) (#171)") may be an issue.
+TRAILING_PR_RE = re.compile(r"\(#(\d+)\)(?:\s*\[skip ci\])?\s*$", re.IGNORECASE)
 # A changelog version heading: "## [0.2.3] - 2026-06-02", "## 0.2.3", "## v0.2.3 ..."
 HEADING_VERSION_RE = re.compile(r"^##\s+\[?v?(\d+(?:\.\d+)+)\]?")
 
@@ -137,7 +151,8 @@ def github_repo_url(repo: Path) -> str | None:
 def commit_entries(repo: Path, range_spec: str) -> list[str]:
     """Filtered, transformed entry texts for first-parent commits in a range.
 
-    - drops version-bump and other ``[skip ci]`` commits (CI housekeeping)
+    - drops wads' own ``**CI**`` bump commits (other ``[skip ci]`` commits are
+      real changes and are kept)
     - drops bare merge commits ('Merge branch ...')
     - replaces 'Merge pull request #NN ...' with the PR title (the first
       body line of a GitHub merge commit) + '(#NN)'
@@ -152,14 +167,14 @@ def commit_entries(repo: Path, range_spec: str) -> list[str]:
             continue
         subject, _, body = record.partition(FS)
         subject = subject.strip()
-        if not subject or SKIP_CI_RE.search(subject):
-            continue  # CI bump commits + [skip ci] housekeeping
+        if not subject or CI_BUMP_RE.match(subject):
+            continue  # CI bump commits
         pr_merge = MERGE_PR_RE.match(subject)
         if pr_merge:
             title = next(
                 (ln.strip() for ln in body.splitlines() if ln.strip()), ""
             )
-            if title and not SKIP_CI_RE.search(title):
+            if title and not CI_BUMP_RE.match(title):
                 entries.append(f"{title} (#{pr_merge.group(1)})")
             elif not title:
                 entries.append(subject)  # no body: keep the merge subject
@@ -184,12 +199,23 @@ def categorize(entries: list[str]) -> dict:
 
 
 def link_pr_refs(text: str, gh_url: str | None) -> str:
-    """Turn bare #NN references into markdown PR links (when URL is known)."""
+    """Turn bare #NN references into markdown links (when URL is known).
+
+    The trailing ``(#NN)`` of a subject is the pull request and links to
+    ``/pull/NN``; any other ``#NN`` could be an issue (``closes #86``), so it
+    links to ``/issues/NN``, which GitHub redirects to the pull request when
+    that is what the number names.
+    """
     if not gh_url:
         return text
-    return PR_REF_RE.sub(
-        lambda m: f"[#{m.group(1)}]({gh_url}/pull/{m.group(1)})", text
-    )
+    trailing = TRAILING_PR_RE.search(text)
+    pr_span = trailing.span(1) if trailing else None
+
+    def link(m):
+        kind = "pull" if pr_span == m.span(1) else "issues"
+        return f"[#{m.group(1)}]({gh_url}/{kind}/{m.group(1)})"
+
+    return PR_REF_RE.sub(link, text)
 
 
 def render_section(
@@ -294,9 +320,24 @@ def remote_version_tags(repo: Path) -> set | None:
     return tags
 
 
-def build_report(repo: Path, *, max_versions: int, check_remote: bool) -> dict:
-    """Gather everything: diagnosis + per-version entries for missing tags."""
+def build_report(
+    repo: Path,
+    *,
+    max_versions: int,
+    check_remote: bool,
+    pending: tuple[str, str] | None = None,
+) -> dict:
+    """Gather everything: diagnosis + per-version entries for missing tags.
+
+    ``pending=(version, date)`` treats a release that is about to be tagged
+    (the CI publish job writes the section *before* the tag exists) as the
+    newest tag, covering the commits from the latest real tag up to HEAD.
+    """
     tags = collect_version_tags(repo)
+    if pending and _normalize_version(pending[0]) not in {
+        _normalize_version(t["tag"]) for t in tags
+    }:
+        tags.insert(0, {"tag": pending[0], "date": pending[1], "pending": True})
     gh_url = github_repo_url(repo)
     changelog_path = repo / "CHANGELOG.md"
     changelog_text = (
@@ -314,6 +355,8 @@ def build_report(repo: Path, *, max_versions: int, check_remote: bool) -> dict:
         t for t in tags if _normalize_version(t["tag"]) not in covered_set
     ]
     to_generate = missing[: max_versions] if max_versions else missing
+    if pending:  # release mode: this version only, never a backfill
+        to_generate = [t for t in to_generate if t.get("pending")]
 
     # Per-version commit entries (range = previous version tag .. this tag;
     # the very first release has no predecessor: root..TAG).
@@ -322,7 +365,8 @@ def build_report(repo: Path, *, max_versions: int, check_remote: bool) -> dict:
     for t in to_generate:
         idx = tag_names.index(t["tag"])
         prev = tag_names[idx + 1] if idx + 1 < len(tag_names) else None
-        range_spec = f"{prev}..{t['tag']}" if prev else t["tag"]
+        end = "HEAD" if t.get("pending") else t["tag"]
+        range_spec = f"{prev}..{end}" if prev else end
         entries = commit_entries(repo, range_spec)
         generated.append(
             {
@@ -336,7 +380,9 @@ def build_report(repo: Path, *, max_versions: int, check_remote: bool) -> dict:
         )
 
     unreleased = (
-        commit_entries(repo, f"{tag_names[0]}..HEAD") if tag_names else []
+        commit_entries(repo, f"{tag_names[0]}..HEAD")
+        if tag_names and not tags[0].get("pending")
+        else []
     )
 
     remote_only = None
@@ -351,9 +397,11 @@ def build_report(repo: Path, *, max_versions: int, check_remote: bool) -> dict:
         "changelog_path": str(changelog_path),
         "changelog_exists": changelog_text is not None,
         "github_url": gh_url,
-        "latest_tag": tags[0]["tag"] if tags else None,
+        "latest_tag": next(
+            (t["tag"] for t in tags if not t.get("pending")), None
+        ),
         "latest_covered": covered[0] if covered else None,
-        "n_version_tags": len(tags),
+        "n_version_tags": sum(1 for t in tags if not t.get("pending")),
         "covered_versions": covered,
         "missing_versions": [t["tag"] for t in missing],
         "remote_tags_not_local": remote_only,
@@ -470,6 +518,16 @@ def main(argv: list[str] | None = None) -> int:
         help="generate at most the N newest missing versions (0 = all)",
     )
     parser.add_argument(
+        "--release", metavar="VERSION",
+        help="the version about to be tagged: generate (with --write, insert) "
+             "only its section, from the latest tag up to HEAD. For the CI "
+             "publish job, which writes the section before it tags",
+    )
+    parser.add_argument(
+        "--date", metavar="YYYY-MM-DD",
+        help="date of the --release section (default: today, UTC)",
+    )
+    parser.add_argument(
         "--no-remote-check", action="store_true",
         help="skip the read-only `git ls-remote --tags origin` "
              "unfetched-tags check (e.g. offline)",
@@ -493,10 +551,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
+    pending = None
+    if args.release:
+        today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+        pending = (args.release, args.date or today)
     report = build_report(
         repo,
-        max_versions=args.max_versions,
-        check_remote=not args.no_remote_check,
+        max_versions=1 if pending else args.max_versions,
+        check_remote=not args.no_remote_check and not pending,
+        pending=pending,
     )
     if report["n_version_tags"] == 0:
         print(

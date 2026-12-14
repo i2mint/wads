@@ -538,6 +538,13 @@ jobs:
           version: ${{ env.VERSION }}
           files: ${{ needs.setup.outputs.version-sync }}
 
+      # The release's CHANGELOG.md section (i2mint/wads#289), written before the
+      # bump commit so that commit carries it. No CHANGELOG.md: no change.
+      - name: Write the CHANGELOG section
+        uses: i2mint/wads/actions/sync-changelog@master
+        with:
+          version: ${{ env.VERSION }}
+
       - name: Build Distribution
         uses: i2mint/wads/actions/build-dist-uv@master
         with:
