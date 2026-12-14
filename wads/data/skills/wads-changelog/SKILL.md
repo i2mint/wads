@@ -43,8 +43,9 @@ below were confirmed on github.com/i2mint/wads):
 - The bump commit subject is
   `**CI** Formatted code + Updated version to X.Y.Z [skip ci]` — with older
   variants (`...Updated version number and documentation. [skip ci]`, a
-  missing-space variant, even one prefixed `--commit-message=`). All carry
-  `[skip ci]`, which is what the noise filter keys on.
+  missing-space variant, even one prefixed `--commit-message=`). The noise filter keys on the
+  `**CI**` prefix (and, for the older forms, `Formatted code`/`Updated version`
+  plus `[skip ci]`); a real change that merely carries `[skip ci]` is kept.
 - PR merges appear either as squash commits (`subject (#NN)` — the PR title
   is the subject) or merge commits (`Merge pull request #NN from ...` — the
   PR title is the **first body line**).
@@ -113,7 +114,7 @@ The rules behind it (all deterministic, all in the script):
 | Rule | Detail |
 |---|---|
 | Date | the tag's `creatordate` — release-cut time for the annotated tags wads CI creates; equals the commit date for lightweight tags |
-| Noise dropped | bump commits and anything `[skip ci]`; bare `Merge branch ...` commits |
+| Noise dropped | wads' own bump commits (not every `[skip ci]` commit); bare `Merge branch ...` commits |
 | PR merge commits | replaced by the PR title (first body line) + `(#NN)` |
 | Squash merges / direct pushes | subject kept **verbatim** |
 | Categories | conventional-commit prefixes only: `feat:`→Added, `fix:`→Fixed, `docs:`→Docs, `refactor:`→Changed. Anything else lands in an uncategorized bullet list directly under the version heading — never invent a category for an unclear message |
@@ -155,11 +156,12 @@ the commit message (the ecosystem's own bump commits use it) or fold the
 changelog into a PR that's shipping anyway. Don't silently cause version
 N+1 to exist because of a docs file.
 
-⚠️ **Pitfall: `[skip ci]` filtering is greedy by design.** Humans sometimes
-mark real changes `[skip ci]` (observed in wads: a `feat: ...` docs commit).
-Those get filtered as housekeeping. Scan the preview before `--write`; if a
-filtered commit deserves an entry, add it by hand after writing — hand-edits
-are exactly what regeneration preserves.
+**In CI.** The publish job runs `changelog_gen.py --release <version> --write`
+(action `sync-changelog`) after the version bump and before the bump commit,
+only when the repo has a `CHANGELOG.md`: the new section rides in the existing
+`[skip ci]` bump commit, so no extra commit or release. It adds that one
+version, never a backfill; a failure only warns. A trailing `(#NN)` links as a
+pull request, any other `#NN` as an issue.
 
 ⚠️ **Pitfall: version numbers skip — that's real, not a bug.** wads itself
 has no `0.1.90`–`0.1.92` tags (push-back failures burn version numbers; see

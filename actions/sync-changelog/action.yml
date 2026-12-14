@@ -1,0 +1,30 @@
+name: 'Write the release version''s CHANGELOG section'
+description: 'When the repo keeps a CHANGELOG.md, insert the section for the version being released (commits since the latest tag), so the bump commit carries it (i2mint/wads#289). No CHANGELOG.md: no change.'
+branding:
+  icon: 'file-text'
+  color: 'blue'
+
+inputs:
+  version:
+    description: 'The release version (the bump step exports it as env.VERSION).'
+    required: true
+
+runs:
+  using: 'composite'
+  steps:
+    # Standard library plus git, run from this action's own checkout with the
+    # runner's python3 (no setup-python: the job's configured Python stays the
+    # one on PATH for the build that follows). Additive only: it never touches
+    # an existing line. A failure here must not block the release, which the
+    # changelog merely describes: it warns and goes on.
+    - name: Write the CHANGELOG section
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        if [ ! -f CHANGELOG.md ]; then
+          echo "No CHANGELOG.md: nothing to write."
+          exit 0
+        fi
+        python3 -I "$GITHUB_ACTION_PATH/../../wads/data/skills/wads-changelog/scripts/changelog_gen.py" . --release "$VERSION" --write \
+          || echo "::warning::Could not write the CHANGELOG section for $VERSION (the release goes on)."

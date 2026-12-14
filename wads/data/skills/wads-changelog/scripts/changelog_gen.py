@@ -33,6 +33,7 @@ REPO_PATH defaults to the current working directory.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import re
 import subprocess
@@ -43,10 +44,22 @@ FS = "\x1f"  # field separator in git log --format
 RS = "\x1e"  # record separator in git log --format
 
 VERSION_TAG_RE = re.compile(r"^v?\d+(\.\d+)+$")
-SKIP_CI_RE = re.compile(r"\[skip ci\]", re.IGNORECASE)
+# The commits wads' own CI writes ("**CI** Formatted code + Updated version to
+# 0.2.3 [skip ci]"). Only these are noise: a real change may also carry
+# "[skip ci]" (a docs-only PR merged without a CI run) and must be kept.
+# Older forms: no ``**CI**`` prefix ("Updated version number and documentation.
+# [skip ci]"), or a stray ``--commit-message=`` before it.
+CI_BUMP_RE = re.compile(
+    r"^(?:--commit-message=)?\s*(?:\*\*CI\*\*"
+    r"|(?:Formatted code|Updated version)\b(?=.*\[skip ci\]))",
+    re.IGNORECASE,
+)
 MERGE_PR_RE = re.compile(r"^Merge pull request #(\d+)")
 BARE_MERGE_RE = re.compile(r"^Merge (branch|remote-tracking branch)\b")
 PR_REF_RE = re.compile(r"(?<!\[)#(\d+)\b")
+# The trailing "(#N)" GitHub appends to a squash-merge subject is the PR; every
+# other "#N" ("closes #86", "(#158) (#171)") may be an issue.
+TRAILING_PR_RE = re.compile(r"\(#(\d+)\)(?:\s*\[[^\]]*\])*\s*$")
 # A changelog version heading: "## [0.2.3] - 2026-06-02", "## 0.2.3", "## v0.2.3 ..."
 HEADING_VERSION_RE = re.compile(r"^##\s+\[?v?(\d+(?:\.\d+)+)\]?")
 
@@ -69,6 +82,17 @@ The format is inspired by [Keep a Changelog](https://keepachangelog.com/);
 each section corresponds to a git version tag (which is also the release
 published to PyPI). Entries are commit subjects and PR titles, verbatim.
 """
+
+
+def _read(path: Path) -> str:
+    """Read text keeping line endings as they are (CRLF files stay CRLF)."""
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def _write(path: Path, text: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
 
 
 def _git(repo: Path, *args: str, timeout: int = 120) -> str:
@@ -137,7 +161,8 @@ def github_repo_url(repo: Path) -> str | None:
 def commit_entries(repo: Path, range_spec: str) -> list[str]:
     """Filtered, transformed entry texts for first-parent commits in a range.
 
-    - drops version-bump and other ``[skip ci]`` commits (CI housekeeping)
+    - drops wads' own ``**CI**`` bump commits (other ``[skip ci]`` commits are
+      real changes and are kept)
     - drops bare merge commits ('Merge branch ...')
     - replaces 'Merge pull request #NN ...' with the PR title (the first
       body line of a GitHub merge commit) + '(#NN)'
@@ -152,14 +177,14 @@ def commit_entries(repo: Path, range_spec: str) -> list[str]:
             continue
         subject, _, body = record.partition(FS)
         subject = subject.strip()
-        if not subject or SKIP_CI_RE.search(subject):
-            continue  # CI bump commits + [skip ci] housekeeping
+        if not subject or CI_BUMP_RE.match(subject):
+            continue  # CI bump commits
         pr_merge = MERGE_PR_RE.match(subject)
         if pr_merge:
             title = next(
                 (ln.strip() for ln in body.splitlines() if ln.strip()), ""
             )
-            if title and not SKIP_CI_RE.search(title):
+            if title and not CI_BUMP_RE.match(title):
                 entries.append(f"{title} (#{pr_merge.group(1)})")
             elif not title:
                 entries.append(subject)  # no body: keep the merge subject
@@ -184,12 +209,23 @@ def categorize(entries: list[str]) -> dict:
 
 
 def link_pr_refs(text: str, gh_url: str | None) -> str:
-    """Turn bare #NN references into markdown PR links (when URL is known)."""
+    """Turn bare #NN references into markdown links (when URL is known).
+
+    The trailing ``(#NN)`` of a subject is the pull request and links to
+    ``/pull/NN``; any other ``#NN`` could be an issue (``closes #86``), so it
+    links to ``/issues/NN``, which GitHub redirects to the pull request when
+    that is what the number names.
+    """
     if not gh_url:
         return text
-    return PR_REF_RE.sub(
-        lambda m: f"[#{m.group(1)}]({gh_url}/pull/{m.group(1)})", text
-    )
+    trailing = TRAILING_PR_RE.search(text)
+    pr_span = trailing.span(1) if trailing else None
+
+    def link(m):
+        kind = "pull" if pr_span == m.span(1) else "issues"
+        return f"[#{m.group(1)}]({gh_url}/{kind}/{m.group(1)})"
+
+    return PR_REF_RE.sub(link, text)
 
 
 def render_section(
@@ -248,8 +284,10 @@ def weave_sections(
     top), or at the end of the file if every existing version is newer.
     Existing lines are never modified, reordered, or removed.
     """
+    eol = "\r\n" if any(ln.endswith("\r\n") for ln in lines) else "\n"
     insert_at: dict[int, list[str]] = {}
     for version, rendered in new_sections:
+        rendered = rendered.replace("\r\n", "\n").replace("\n", eol)
         key = _version_key(version)
         anchor = len(lines)
         for section in sections:
@@ -260,15 +298,15 @@ def weave_sections(
     out: list[str] = []
     for i, line in enumerate(lines):
         for rendered in insert_at.get(i, []):
-            out.append(rendered + "\n")
+            out.append(rendered + eol)
         out.append(line)
     if insert_at.get(len(lines)):
         if out and not out[-1].endswith("\n"):
-            out.append("\n")
+            out.append(eol)
         if out and out[-1].strip():
-            out.append("\n")
+            out.append(eol)
         for rendered in insert_at[len(lines)]:
-            out.append(rendered + "\n")
+            out.append(rendered + eol)
     return "".join(out)
 
 
@@ -294,13 +332,28 @@ def remote_version_tags(repo: Path) -> set | None:
     return tags
 
 
-def build_report(repo: Path, *, max_versions: int, check_remote: bool) -> dict:
-    """Gather everything: diagnosis + per-version entries for missing tags."""
+def build_report(
+    repo: Path,
+    *,
+    max_versions: int,
+    check_remote: bool,
+    pending: tuple[str, str] | None = None,
+) -> dict:
+    """Gather everything: diagnosis + per-version entries for missing tags.
+
+    ``pending=(version, date)`` treats a release that is about to be tagged
+    (the CI publish job writes the section *before* the tag exists) as the
+    newest tag, covering the commits from the latest real tag up to HEAD.
+    """
     tags = collect_version_tags(repo)
+    if pending and _normalize_version(pending[0]) not in {
+        _normalize_version(t["tag"]) for t in tags
+    }:
+        tags.insert(0, {"tag": pending[0], "date": pending[1], "pending": True})
     gh_url = github_repo_url(repo)
     changelog_path = repo / "CHANGELOG.md"
     changelog_text = (
-        changelog_path.read_text(encoding="utf-8")
+        _read(changelog_path)
         if changelog_path.exists()
         else None
     )
@@ -314,6 +367,8 @@ def build_report(repo: Path, *, max_versions: int, check_remote: bool) -> dict:
         t for t in tags if _normalize_version(t["tag"]) not in covered_set
     ]
     to_generate = missing[: max_versions] if max_versions else missing
+    if pending:  # release mode: this version only, never a backfill
+        to_generate = [t for t in to_generate if t.get("pending")]
 
     # Per-version commit entries (range = previous version tag .. this tag;
     # the very first release has no predecessor: root..TAG).
@@ -322,7 +377,8 @@ def build_report(repo: Path, *, max_versions: int, check_remote: bool) -> dict:
     for t in to_generate:
         idx = tag_names.index(t["tag"])
         prev = tag_names[idx + 1] if idx + 1 < len(tag_names) else None
-        range_spec = f"{prev}..{t['tag']}" if prev else t["tag"]
+        end = "HEAD" if t.get("pending") else t["tag"]
+        range_spec = f"{prev}..{end}" if prev else end
         entries = commit_entries(repo, range_spec)
         generated.append(
             {
@@ -336,7 +392,9 @@ def build_report(repo: Path, *, max_versions: int, check_remote: bool) -> dict:
         )
 
     unreleased = (
-        commit_entries(repo, f"{tag_names[0]}..HEAD") if tag_names else []
+        commit_entries(repo, f"{tag_names[0]}..HEAD")
+        if tag_names and not tags[0].get("pending")
+        else []
     )
 
     remote_only = None
@@ -351,9 +409,11 @@ def build_report(repo: Path, *, max_versions: int, check_remote: bool) -> dict:
         "changelog_path": str(changelog_path),
         "changelog_exists": changelog_text is not None,
         "github_url": gh_url,
-        "latest_tag": tags[0]["tag"] if tags else None,
+        "latest_tag": next(
+            (t["tag"] for t in tags if not t.get("pending")), None
+        ),
         "latest_covered": covered[0] if covered else None,
-        "n_version_tags": len(tags),
+        "n_version_tags": sum(1 for t in tags if not t.get("pending")),
         "covered_versions": covered,
         "missing_versions": [t["tag"] for t in missing],
         "remote_tags_not_local": remote_only,
@@ -389,13 +449,44 @@ def write_missing_sections(repo: Path, report: dict) -> str:
             f"{len(new_sections)} version section(s)."
         )
     lines, sections = parse_changelog(report["_changelog_text"])
-    changelog_path.write_text(
-        weave_sections(lines, sections, new_sections), encoding="utf-8"
-    )
+    _write(changelog_path, weave_sections(lines, sections, new_sections))
     return (
         f"Inserted {len(new_sections)} missing version section(s) into "
         f"{changelog_path.name}; existing content untouched."
     )
+
+
+def insert_sections_from(
+    repo: Path, other_text: str, base_text: str | None = None
+) -> str:
+    """Insert the version sections of *other_text* that CHANGELOG.md lacks.
+
+    For the publish job's push-back replay: a queued run's bump commit and the
+    run before it each added a section at the same spot, so the replay keeps
+    upstream's file and re-adds only this run's section (additive, like
+    ``--write``; sections already present are left alone). With *base_text*
+    (the merge base) only versions *other_text* added since the base are taken,
+    so a section upstream deleted on purpose is not resurrected.
+    """
+    path = repo / "CHANGELOG.md"
+    text = _read(path)
+    lines, sections = parse_changelog(text)
+    covered = {s["version"] for s in sections if s["version"]}
+    if base_text is not None:
+        covered |= {
+            s["version"] for s in parse_changelog(base_text)[1] if s["version"]
+        }
+    o_lines, o_sections = parse_changelog(other_text)
+    ends = [s["start"] for s in o_sections[1:]] + [len(o_lines)]
+    new = []
+    for sec, end in zip(o_sections, ends):
+        if sec["version"] and sec["version"] not in covered:
+            body = "".join(o_lines[sec["start"]:end]).rstrip("\n") + "\n"
+            new.append((sec["version"], body))
+    if not new:
+        return "CHANGELOG.md already has every section -- nothing written."
+    _write(path, weave_sections(lines, sections, new))
+    return f"Inserted {len(new)} section(s) from the replayed commit."
 
 
 def human_report(report: dict, *, wrote: str | None) -> str:
@@ -470,6 +561,26 @@ def main(argv: list[str] | None = None) -> int:
         help="generate at most the N newest missing versions (0 = all)",
     )
     parser.add_argument(
+        "--release", metavar="VERSION",
+        help="the version about to be tagged: generate (with --write, insert) "
+             "only its section, from the latest tag up to HEAD. For the CI "
+             "publish job, which writes the section before it tags",
+    )
+    parser.add_argument(
+        "--date", metavar="YYYY-MM-DD",
+        help="date of the --release section (default: today, UTC)",
+    )
+    parser.add_argument(
+        "--base", metavar="FILE",
+        help="with --insert-from: the merge base, so only sections added "
+             "since it are inserted",
+    )
+    parser.add_argument(
+        "--insert-from", metavar="FILE",
+        help="insert the version sections FILE has and CHANGELOG.md lacks "
+             "(the publish job's push-back replay; see insert_sections_from)",
+    )
+    parser.add_argument(
         "--no-remote-check", action="store_true",
         help="skip the read-only `git ls-remote --tags origin` "
              "unfetched-tags check (e.g. offline)",
@@ -493,10 +604,21 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
+    if args.insert_from:
+        other = _read(Path(args.insert_from))
+        base = _read(Path(args.base)) if args.base else None
+        print(insert_sections_from(repo, other, base))
+        return 0
+
+    pending = None
+    if args.release:
+        today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+        pending = (args.release, args.date or today)
     report = build_report(
         repo,
-        max_versions=args.max_versions,
-        check_remote=not args.no_remote_check,
+        max_versions=1 if pending else args.max_versions,
+        check_remote=not args.no_remote_check and not pending,
+        pending=pending,
     )
     if report["n_version_tags"] == 0:
         print(

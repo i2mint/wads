@@ -435,6 +435,99 @@ class TestPushBackRecovery:
         assert shown == 'version = "0.0.4"\n'
         assert not (clone / ".git" / "rebase-merge").exists()
 
+    def test_queued_releases_each_keep_their_changelog_section(
+        self, remote_and_clone, tmp_path
+    ):
+        """Two queued runs add a CHANGELOG section at the same spot (i2mint/wads#289).
+
+        The later run keeps upstream's file and re-adds only its own section, so
+        the replay neither conflicts nor loses either release's entries.
+        """
+        origin, clone = remote_and_clone
+        head = "# Changelog\n\n"
+        old = "## [0.0.2] - 2026-01-01\n\n- init\n"
+        _commit(clone, "CHANGELOG.md", head + old, "changelog")
+        _git("push", "origin", DEFAULT_BRANCH, cwd=clone)
+        (clone / "pyproject.toml").write_text('version = "0.0.4"\n')
+        _git("add", "pyproject.toml", cwd=clone)
+        _commit(
+            clone,
+            "CHANGELOG.md",
+            head + "## [0.0.4] - 2026-01-03\n\n- second\n\n" + old,
+            "**CI** bump to 0.0.4",
+        )
+        other = tmp_path / "earlier-release"
+        _git("clone", str(origin), str(other), cwd=tmp_path)
+        _configure(other)
+        (other / "pyproject.toml").write_text('version = "0.0.3"\n')
+        _git("add", "pyproject.toml", cwd=other)
+        _commit(
+            other,
+            "CHANGELOG.md",
+            head + "## [0.0.3] - 2026-01-02\n\n- first\n\n" + old,
+            "**CI** bump to 0.0.3",
+        )
+        _git("push", "origin", DEFAULT_BRANCH, cwd=other)
+
+        result = run_push_step(clone)
+
+        assert result.returncode == 0, result.stdout + result.stderr
+        shown = _git(
+            "show", f"origin/{DEFAULT_BRANCH}:CHANGELOG.md", cwd=clone
+        ).stdout
+        assert shown == (
+            head
+            + "## [0.0.4] - 2026-01-03\n\n- second\n\n"
+            + "## [0.0.3] - 2026-01-02\n\n- first\n\n"
+            + old
+        )
+        assert not (clone / ".git" / "rebase-merge").exists()
+
+    def _changelog_race(self, origin, clone, tmp_path, upstream_text):
+        """This run adds 0.0.4 above 0.0.2/0.0.1; upstream meanwhile commits ``upstream_text``
+        (None = deletes the file)."""
+        base = "# C\n\n## [0.0.2] - d\n\n- b\n\n## [0.0.1] - d\n\n- a\n"
+        _commit(clone, "CHANGELOG.md", base, "changelog")
+        _git("push", "origin", DEFAULT_BRANCH, cwd=clone)
+        (clone / "pyproject.toml").write_text('version = "0.0.4"\n')
+        _git("add", "pyproject.toml", cwd=clone)
+        _commit(
+            clone, "CHANGELOG.md",
+            base.replace("## [0.0.2]", "## [0.0.4] - d\n\n- new\n\n## [0.0.2]"),
+            "**CI** bump to 0.0.4",
+        )
+        other = tmp_path / "other"
+        _git("clone", str(origin), str(other), cwd=tmp_path)
+        _configure(other)
+        if upstream_text is None:
+            _git("rm", "CHANGELOG.md", cwd=other)
+            _git("commit", "-m", "drop changelog", cwd=other)
+        else:
+            _commit(other, "CHANGELOG.md", upstream_text, "hand edit")
+        _git("push", "origin", DEFAULT_BRANCH, cwd=other)
+        return run_push_step(clone)
+
+    def test_a_section_deleted_upstream_is_not_resurrected(
+        self, remote_and_clone, tmp_path
+    ):
+        origin, clone = remote_and_clone
+        edited = "# C\n\n## [0.0.2] - d\n\n- b\n"  # a hand edit dropped 0.0.1
+        result = self._changelog_race(origin, clone, tmp_path, edited)
+        assert result.returncode == 0, result.stdout + result.stderr
+        shown = _git("show", f"origin/{DEFAULT_BRANCH}:CHANGELOG.md", cwd=clone).stdout
+        assert "## [0.0.4]" in shown and "[0.0.1]" not in shown
+
+    def test_a_changelog_deleted_upstream_does_not_fail_the_release(
+        self, remote_and_clone, tmp_path
+    ):
+        origin, clone = remote_and_clone
+        result = self._changelog_race(origin, clone, tmp_path, None)
+        assert result.returncode == 0, result.stdout + result.stderr
+        shown = _git("show", f"origin/{DEFAULT_BRANCH}:pyproject.toml", cwd=clone).stdout
+        assert shown == 'version = "0.0.4"\n'
+        tree = _git("ls-tree", "--name-only", f"origin/{DEFAULT_BRANCH}", cwd=clone).stdout
+        assert "CHANGELOG.md" not in tree
+
     def test_real_content_merged_concurrently_survives_the_version_bump_replay(
         self, remote_and_clone, tmp_path
     ):
