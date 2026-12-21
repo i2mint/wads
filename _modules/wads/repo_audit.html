@@ -699,6 +699,33 @@
     <span class="p">}</span>
 
 
+<div class="viewcode-block" id="audit_inline_old_shape">
+<a class="viewcode-back" href="../../_autosummary/wads.repo_audit.html#wads.repo_audit.audit_inline_old_shape">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">audit_inline_old_shape</span><span class="p">(</span><span class="n">rep</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Flag an inline workflow copy that predates the ``[skip publish]`` marker (i2mint/wads#262).</span>
+
+<span class="sd">    Such a copy publishes whenever CI passes, so a merge sweep can hold a release back</span>
+<span class="sd">    only with ``[skip ci]``. The check looks for the template's own code (the env var the</span>
+<span class="sd">    skip-marker step reads), not the words, which a comment could carry.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="s2">"i2mint/wads/actions/"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">text</span><span class="p">:</span>
+        <span class="k">return</span>  <span class="c1"># a hand-written uv workflow, not a copy of the wads template</span>
+    <span class="n">has_marker</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
+        <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^\s*SKIP_PUBLISH_MARKER:\s*\$\{\{"</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">rep</span><span class="o">.</span><span class="n">facts</span><span class="p">[</span><span class="s2">"ci_inline_skip_publish"</span><span class="p">]</span> <span class="o">=</span> <span class="n">has_marker</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">has_marker</span><span class="p">:</span>
+        <span class="n">rep</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
+            <span class="s2">"MEDIUM"</span><span class="p">,</span>
+            <span class="s2">"ci"</span><span class="p">,</span>
+            <span class="s2">"inline uv CI predates the `[skip publish]` marker, so a merge sweep can "</span>
+            <span class="s2">"hold a release back only with `[skip ci]`. Re-copy "</span>
+            <span class="s2">"wads/data/github_ci_uv.yml, or `wads-migrate ci-to-stub`"</span><span class="p">,</span>
+            <span class="s2">"wads-migrate"</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="audit_inline_trigger_gate">
 <a class="viewcode-back" href="../../_autosummary/wads.repo_audit.html#wads.repo_audit.audit_inline_trigger_gate">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">audit_inline_trigger_gate</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">rep</span><span class="p">,</span> <span class="n">text</span><span class="p">):</span>
@@ -846,6 +873,7 @@
         <span class="k">pass</span>  <span class="c1"># calls its own uv-ci.yml at this commit: the workflow is the SSOT itself</span>
     <span class="k">elif</span> <span class="n">info</span><span class="p">[</span><span class="s2">"format"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"uv-inline"</span><span class="p">:</span>
         <span class="n">audit_inline_trigger_gate</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">rep</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+        <span class="n">audit_inline_old_shape</span><span class="p">(</span><span class="n">rep</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
         <span class="n">sub_dirs</span> <span class="o">=</span> <span class="n">_subpackage_dirs</span><span class="p">(</span><span class="n">repo</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">sub_dirs</span><span class="p">:</span>
             <span class="n">rep</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
@@ -1535,7 +1563,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=c0b51e48"></script>
+</div><script src="../../_static/documentation_options.js?v=69f56a2e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

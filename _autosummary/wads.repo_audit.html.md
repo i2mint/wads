@@ -40,6 +40,7 @@ that defers to this module.
 | `audit_files`(repo, rep)                                                                         |                                                                                           |
 | `audit_git`(repo, rep)                                                                           |                                                                                           |
 | [`audit_github`](#wads.repo_audit.audit_github)(repo_slug, rep, project, ...)      | gh-based checks; every step degrades silently when gh/network fail.                       |
+| [`audit_inline_old_shape`](#wads.repo_audit.audit_inline_old_shape)(rep, text)               | Flag an inline workflow copy that predates the `[skip publish]` marker (i2mint/wads#262). |
 | [`audit_inline_trigger_gate`](#wads.repo_audit.audit_inline_trigger_gate)(repo, rep, text)      | Flag an inline workflow copy that predates the trigger gate while pyproject is on-demand. |
 | `audit_package`(repo, rep, project_name)                                                         |                                                                                           |
 | `audit_pypi`(rep, project)                                                                       |                                                                                           |
@@ -70,6 +71,14 @@ Accumulates facts and findings; renders text or JSON.
 ### wads.repo_audit.audit_github(repo_slug, rep, project, docs_enabled)
 
 gh-based checks; every step degrades silently when gh/network fail.
+
+### wads.repo_audit.audit_inline_old_shape(rep, text)
+
+Flag an inline workflow copy that predates the `[skip publish]` marker (i2mint/wads#262).
+
+Such a copy publishes whenever CI passes, so a merge sweep can hold a release back
+only with `[skip ci]`. The check looks for the template’s own code (the env var the
+skip-marker step reads), not the words, which a comment could carry.
 
 ### wads.repo_audit.audit_inline_trigger_gate(repo, rep, text)
 

@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-21T17:21:08Z",
+  "built_at": "2026-12-21T17:33:10Z",
   "package": {
     "name": "wads",
-    "version": "0.2.126",
+    "version": "0.2.127",
     "display_name": "wads",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "f8de55525383006e399cfd31e549cd71aec6f453",
-    "short_commit": "f8de555",
+    "commit": "2f6d37621124bb87c206e06fcc32e489bd44f085",
+    "short_commit": "2f6d376",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/f8de55525383006e399cfd31e549cd71aec6f453",
+    "commit_url": "https://github.com/i2mint/wads/commit/2f6d37621124bb87c206e06fcc32e489bd44f085",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "f8de55525383006e399cfd31e549cd71aec6f453",
+    "sha": "2f6d37621124bb87c206e06fcc32e489bd44f085",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "50855836362",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/50855836362",
+    "run_id": "50858195654",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/50858195654",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,20 +56,18 @@
   },
   "site": {
     "modules_documented": 51,
-    "objects_documented": 627
+    "objects_documented": 628
   },
   "pypi": {
     "checked": true,
     "latest": "0.2.127",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout f8de55525383006e399cfd31e549cd71aec6f453\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 2f6d37621124bb87c206e06fcc32e489bd44f085\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.2.126) is behind the latest release on PyPI (0.2.127): `pip install wads` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }
