@@ -74,7 +74,12 @@ from dataclasses import dataclass, field
 from pathlib import Path, PureWindowsPath
 from typing import Callable, Mapping, Optional, Sequence
 
-from wads.ci_config import TRIGGER_LEVELS, CIConfig, ignored_commands_message
+from wads.ci_config import (
+    TRIGGER_LEVELS,
+    CIConfig,
+    ignored_commands_message,
+    ignored_system_dependencies_message,
+)
 from wads.native_build import cargo_test_args, native_build_config
 from wads.npm_config import npm_components, npm_validate_commands
 from wads.scripts.pytest_doctest_flags import doctest_optionflags_arg
@@ -1255,6 +1260,10 @@ def run_ci_local(
         ignored_commands_message(key, commands)
         for key, commands in config.ignored_commands.items()
     ]
+    if config.ignored_system_dependencies:
+        ctx.notes.append(
+            ignored_system_dependencies_message(config.ignored_system_dependencies)
+        )
     if dropped_host:
         ctx.notes.append(f"ran without {', '.join(dropped_host)} (hosted CI has none)")
     report = CILocalReport(

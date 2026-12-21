@@ -260,6 +260,18 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
                 f"{ci_config_module.ignored_commands_message(key, commands)}"
             )
 
+        # Legacy [tool.wads.ci.testing].system_dependencies (i2mint/wads#298): CI never
+        # installs it; only [tool.wads.ops.*] is read.
+        try:
+            legacy_deps = config.ignored_system_dependencies
+        except Exception:  # a diagnostic must never fail the setup job
+            legacy_deps = []
+        if legacy_deps:
+            print(
+                f"::warning title=system_dependencies ignored::"
+                f"{ci_config_module.ignored_system_dependencies_message(legacy_deps)}"
+            )
+
         # testpaths that leave the package's doctests uncollected (i2mint/wads#56).
         # A warning only: it never reddens a run that is green today.
         try:
