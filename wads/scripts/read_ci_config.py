@@ -354,6 +354,11 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         print("[ERROR] pyproject.toml not found", file=sys.stderr)
         return 1
     except Exception as e:
+        if type(e).__name__ == "CIConfigError":  # the module is loaded by path
+            # A malformed pyproject.toml section (CIConfig names it): no traceback.
+            print(f"::error title=CI config::pyproject.toml: {e}")
+            print(f"[ERROR] pyproject.toml: {e}", file=sys.stderr)
+            return 1
         print(f"[ERROR] Error reading CI config: {e}", file=sys.stderr)
         import traceback
 
