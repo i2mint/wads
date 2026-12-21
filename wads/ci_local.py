@@ -77,6 +77,7 @@ from typing import Callable, Mapping, Optional, Sequence
 from wads.ci_config import (
     TRIGGER_LEVELS,
     CIConfig,
+    CIConfigError,
     ignored_commands_message,
     ignored_system_dependencies_message,
 )
@@ -1351,9 +1352,12 @@ def ci_local(
                 "--publish is --level deploy; it contradicts --level validate"
             )
         publish = level == "deploy"
-    if dry_run:
-        print(render_plan(plan_ci_local(repo, publish=publish, npm=not no_npm)))
-        return None
-    if not run_ci_local(repo, publish=publish, npm=not no_npm).ok:
-        raise SystemExit(1)
+    try:
+        if dry_run:
+            print(render_plan(plan_ci_local(repo, publish=publish, npm=not no_npm)))
+            return None
+        if not run_ci_local(repo, publish=publish, npm=not no_npm).ok:
+            raise SystemExit(1)
+    except CIConfigError as e:  # a malformed pyproject.toml section: say which
+        raise SystemExit(f"pyproject.toml: {e}") from None
     return None

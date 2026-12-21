@@ -7,6 +7,7 @@ settings in CI workflow files.
 """
 
 from dataclasses import dataclass
+from collections.abc import Mapping
 from typing import Any, Optional
 from pathlib import Path
 import json
@@ -228,6 +229,65 @@ class PinnedTestRun:
 IGNORED_COMMAND_KEYS = ("test", "lint", "format")
 
 
+#: ``[tool.wads.ci]`` sections that must be tables (the properties read them with
+#: ``.get``), checked once at construction so a typo names its key (#301).
+CI_TABLE_SECTIONS = (
+    "install",
+    "commands",
+    "env",
+    "quality",
+    "testing",
+    "build",
+    "publish",
+    "trigger",
+    "docs",
+    "metrics",
+    "version",
+)
+
+
+#: Nested tables of those sections that the properties also read with ``.get``.
+CI_NESTED_TABLES = (
+    ("quality", "ruff"),
+    ("quality", "black"),
+    ("quality", "mypy"),
+    ("env", "defaults"),
+    ("env", "secret_aliases"),
+)
+
+
+class CIConfigError(ValueError):
+    """A ``pyproject.toml`` section is malformed; the message names it.
+
+    Callers that report a bad config (``read_ci_config``, ``wads ci-local``) catch this
+    and nothing broader, so another ``ValueError`` keeps its traceback.
+    """
+
+
+def _table_at(data, *keys: str, path: str = "") -> Mapping:
+    """``data`` followed down ``keys``; ``{}`` where a level is absent.
+
+    A level that is present but not a table raises a ``ValueError`` naming it,
+    instead of an ``AttributeError`` deep inside a property.
+
+    >>> _table_at({"tool": {"wads": {"ci": {"a": 1}}}}, "tool", "wads", "ci")
+    {'a': 1}
+    >>> _table_at({}, "tool", "wads")
+    {}
+    >>> _table_at({"tool": {"wads": "x"}}, "tool", "wads")
+    Traceback (most recent call last):
+    ...
+    wads.ci_config.CIConfigError: [tool.wads] must be a table, got str 'x'
+    """
+    node = data
+    for key in keys:
+        node = node.get(key, {})
+        path = f"{path}.{key}" if path else key
+        if not isinstance(node, Mapping):
+            raise CIConfigError(f"[{path}] must be a table, got {type(node).__name__} {node!r}")
+    return node
+
+
 def ignored_commands_message(key: str, commands) -> str:
     """The one sentence both ``read_ci_config`` and ``wads ci-local`` say about an
     ignored ``[tool.wads.ci.commands]`` key (single line: it goes in a workflow command).
@@ -299,7 +359,18 @@ class CIConfig:
                 and measures coverage on that directory.
         """
         self.data = pyproject_data
-        self.ci_config = pyproject_data.get("tool", {}).get("wads", {}).get("ci", {})
+        self.ci_config = _table_at(pyproject_data, "tool", "wads", "ci")
+        for section in CI_TABLE_SECTIONS:
+            _table_at(self.ci_config, section, path="tool.wads.ci")
+        for nested in CI_NESTED_TABLES:
+            _table_at(self.ci_config, *nested, path="tool.wads.ci")
+        for keys in (
+            ("project",),
+            ("build-system",),
+            ("tool", "wads", "licence"),
+            ("tool", "wads", "ops"),
+        ):
+            _table_at(pyproject_data, *keys)
         dist_name = pyproject_data.get("project", {}).get("name", "")
         self._project_name = (
             project_name
