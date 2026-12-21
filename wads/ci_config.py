@@ -284,7 +284,9 @@ def _table_at(data, *keys: str, path: str = "") -> Mapping:
         node = node.get(key, {})
         path = f"{path}.{key}" if path else key
         if not isinstance(node, Mapping):
-            raise CIConfigError(f"[{path}] must be a table, got {type(node).__name__} {node!r}")
+            raise CIConfigError(
+                f"[{path}] must be a table, got {type(node).__name__} {node!r}"
+            )
     return node
 
 
