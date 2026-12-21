@@ -397,6 +397,30 @@ def _declared_trigger(repo):
     }
 
 
+def audit_inline_old_shape(rep, text):
+    """Flag an inline workflow copy that predates the ``[skip publish]`` marker (i2mint/wads#262).
+
+    Such a copy publishes whenever CI passes, so a merge sweep can hold a release back
+    only with ``[skip ci]``. The check looks for the template's own code (the env var the
+    skip-marker step reads), not the words, which a comment could carry.
+    """
+    if "i2mint/wads/actions/" not in text:
+        return  # a hand-written uv workflow, not a copy of the wads template
+    has_marker = bool(
+        re.search(r"^\s*SKIP_PUBLISH_MARKER:\s*\$\{\{", text, re.MULTILINE)
+    )
+    rep.facts["ci_inline_skip_publish"] = has_marker
+    if not has_marker:
+        rep.add(
+            "MEDIUM",
+            "ci",
+            "inline uv CI predates the `[skip publish]` marker, so a merge sweep can "
+            "hold a release back only with `[skip ci]`. Re-copy "
+            "wads/data/github_ci_uv.yml, or `wads-migrate ci-to-stub`",
+            "wads-migrate",
+        )
+
+
 def audit_inline_trigger_gate(repo, rep, text):
     """Flag an inline workflow copy that predates the trigger gate while pyproject is on-demand.
 
@@ -538,6 +562,7 @@ def audit_ci(repo, rep):
         pass  # calls its own uv-ci.yml at this commit: the workflow is the SSOT itself
     elif info["format"] == "uv-inline":
         audit_inline_trigger_gate(repo, rep, text)
+        audit_inline_old_shape(rep, text)
         sub_dirs = _subpackage_dirs(repo)
         if sub_dirs:
             rep.add(
