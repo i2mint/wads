@@ -58,7 +58,7 @@
 - [wads.version_sync](_autosummary/wads.version_sync.html.md): One version number for a Python package and its npm twin (i2mint/wads#210).
 - [wads.workdirs](_autosummary/wads.workdirs.html.md): Temporary work directories that record their owner, and a sweep for the ones left behind.
 - [For AI agents](ai-agents.html.md): wads ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-21 17:33 UTC from commit 2f6d376 on branch master, for wads ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-21 18:35 UTC from commit 3c15250 on branch master, for wads ...
 
 ## Optional
 

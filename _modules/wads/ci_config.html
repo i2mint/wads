@@ -303,6 +303,7 @@
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
@@ -533,6 +534,68 @@
 <span class="n">IGNORED_COMMAND_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"test"</span><span class="p">,</span> <span class="s2">"lint"</span><span class="p">,</span> <span class="s2">"format"</span><span class="p">)</span>
 
 
+<span class="c1">#: ``[tool.wads.ci]`` sections that must be tables (the properties read them with</span>
+<span class="c1">#: ``.get``), checked once at construction so a typo names its key (#301).</span>
+<span class="n">CI_TABLE_SECTIONS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"install"</span><span class="p">,</span>
+    <span class="s2">"commands"</span><span class="p">,</span>
+    <span class="s2">"env"</span><span class="p">,</span>
+    <span class="s2">"quality"</span><span class="p">,</span>
+    <span class="s2">"testing"</span><span class="p">,</span>
+    <span class="s2">"build"</span><span class="p">,</span>
+    <span class="s2">"publish"</span><span class="p">,</span>
+    <span class="s2">"trigger"</span><span class="p">,</span>
+    <span class="s2">"docs"</span><span class="p">,</span>
+    <span class="s2">"metrics"</span><span class="p">,</span>
+    <span class="s2">"version"</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<span class="c1">#: Nested tables of those sections that the properties also read with ``.get``.</span>
+<span class="n">CI_NESTED_TABLES</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="p">(</span><span class="s2">"quality"</span><span class="p">,</span> <span class="s2">"ruff"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"quality"</span><span class="p">,</span> <span class="s2">"black"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"quality"</span><span class="p">,</span> <span class="s2">"mypy"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"env"</span><span class="p">,</span> <span class="s2">"defaults"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"env"</span><span class="p">,</span> <span class="s2">"secret_aliases"</span><span class="p">),</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="CIConfigError">
+<a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfigError">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CIConfigError</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A ``pyproject.toml`` section is malformed; the message names it.</span>
+
+<span class="sd">    Callers that report a bad config (``read_ci_config``, ``wads ci-local``) catch this</span>
+<span class="sd">    and nothing broader, so another ``ValueError`` keeps its traceback.</span>
+<span class="sd">    """</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_table_at</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">*</span><span class="n">keys</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Mapping</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``data`` followed down ``keys``; ``{}`` where a level is absent.</span>
+
+<span class="sd">    A level that is present but not a table raises a ``ValueError`` naming it,</span>
+<span class="sd">    instead of an ``AttributeError`` deep inside a property.</span>
+
+<span class="sd">    &gt;&gt;&gt; _table_at({"tool": {"wads": {"ci": {"a": 1}}}}, "tool", "wads", "ci")</span>
+<span class="sd">    {'a': 1}</span>
+<span class="sd">    &gt;&gt;&gt; _table_at({}, "tool", "wads")</span>
+<span class="sd">    {}</span>
+<span class="sd">    &gt;&gt;&gt; _table_at({"tool": {"wads": "x"}}, "tool", "wads")</span>
+<span class="sd">    Traceback (most recent call last):</span>
+<span class="sd">    ...</span>
+<span class="sd">    wads.ci_config.CIConfigError: [tool.wads] must be a table, got str 'x'</span>
+<span class="sd">    """</span>
+    <span class="n">node</span> <span class="o">=</span> <span class="n">data</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
+        <span class="n">node</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">path</span> <span class="k">else</span> <span class="n">key</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">CIConfigError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">] must be a table, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">node</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">node</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">node</span>
+
+
 <div class="viewcode-block" id="ignored_commands_message">
 <a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.ignored_commands_message">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">ignored_commands_message</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">commands</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -612,7 +675,18 @@
 <span class="sd">                and measures coverage on that directory.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="n">pyproject_data</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span> <span class="o">=</span> <span class="n">pyproject_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tool"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wads"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ci"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span> <span class="o">=</span> <span class="n">_table_at</span><span class="p">(</span><span class="n">pyproject_data</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"wads"</span><span class="p">,</span> <span class="s2">"ci"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">section</span> <span class="ow">in</span> <span class="n">CI_TABLE_SECTIONS</span><span class="p">:</span>
+            <span class="n">_table_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">"tool.wads.ci"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">nested</span> <span class="ow">in</span> <span class="n">CI_NESTED_TABLES</span><span class="p">:</span>
+            <span class="n">_table_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span><span class="p">,</span> <span class="o">*</span><span class="n">nested</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">"tool.wads.ci"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">keys</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="p">(</span><span class="s2">"project"</span><span class="p">,),</span>
+            <span class="p">(</span><span class="s2">"build-system"</span><span class="p">,),</span>
+            <span class="p">(</span><span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"wads"</span><span class="p">,</span> <span class="s2">"licence"</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"wads"</span><span class="p">,</span> <span class="s2">"ops"</span><span class="p">),</span>
+        <span class="p">):</span>
+            <span class="n">_table_at</span><span class="p">(</span><span class="n">pyproject_data</span><span class="p">,</span> <span class="o">*</span><span class="n">keys</span><span class="p">)</span>
         <span class="n">dist_name</span> <span class="o">=</span> <span class="n">pyproject_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"project"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_project_name</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">project_name</span>

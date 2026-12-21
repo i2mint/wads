@@ -16,6 +16,8 @@ settings in CI workflow files.
 | [`TRIGGER_LEVELS`](#wads.ci_config.TRIGGER_LEVELS)             | The levels a manual run (or `wads ci-local --level`) can ask for.                                                                                  |
 | [`DFLT_SKIP_PUBLISH_MARKER`](#wads.ci_config.DFLT_SKIP_PUBLISH_MARKER)   | each suppresses one side-effecting job and nothing else.                                                                                           |
 | [`IGNORED_COMMAND_KEYS`](#wads.ci_config.IGNORED_COMMAND_KEYS)       | `[tool.wads.ci.commands]` keys the reusable workflow never runs (issue #228): `pre_test` / `post_test` run (#203); these do not.                   |
+| [`CI_TABLE_SECTIONS`](#wads.ci_config.CI_TABLE_SECTIONS)          | `[tool.wads.ci]` sections that must be tables (the properties read them with `.get`), checked once at construction so a typo names its key (#301). |
+| [`CI_NESTED_TABLES`](#wads.ci_config.CI_NESTED_TABLES)           | Nested tables of those sections that the properties also read with `.get`.                                                                         |
 
 ### Functions
 
@@ -35,6 +37,11 @@ settings in CI workflow files.
 | [`CIConfig`](#wads.ci_config.CIConfig)(pyproject_data[, project_name, root])   | Represents CI configuration extracted from pyproject.toml.                                                                                                         |
 |---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`PinnedTestRun`](#wads.ci_config.PinnedTestRun)(name, requirements, ...)           | One `[[tool.wads.ci.testing.pinned]]` entry: one more test leg of the validation job, with `requirements` resolved together with the project, on `python_version`. |
+
+### Exceptions
+
+| [`CIConfigError`](#wads.ci_config.CIConfigError)   | A `pyproject.toml` section is malformed; the message names it.   |
+|------------------------------------------------------------------|------------------------------------------------------------------|
 
 ### *class* wads.ci_config.CIConfig(pyproject_data, project_name=None, `*`, root=None)
 
@@ -692,6 +699,24 @@ Takes effect in the uv workflows (the reusable
 mirror), via the `windows-blocking` output of the read-ci-config
 action. It makes the RUN red; it does not gate publication —
 `publish` does not depend on the Windows job.
+
+### *exception* wads.ci_config.CIConfigError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A `pyproject.toml` section is malformed; the message names it.
+
+Callers that report a bad config (`read_ci_config`, `wads ci-local`) catch this
+and nothing broader, so another `ValueError` keeps its traceback.
+
+### wads.ci_config.CI_NESTED_TABLES *= (('quality', 'ruff'), ('quality', 'black'), ('quality', 'mypy'), ('env', 'defaults'), ('env', 'secret_aliases'))*
+
+Nested tables of those sections that the properties also read with `.get`.
+
+### wads.ci_config.CI_TABLE_SECTIONS *= ('install', 'commands', 'env', 'quality', 'testing', 'build', 'publish', 'trigger', 'docs', 'metrics', 'version')*
+
+`[tool.wads.ci]` sections that must be tables (the properties read them with
+`.get`), checked once at construction so a typo names its key (#301).
 
 ### wads.ci_config.DFLT_DEPLOY_MARKER *= '[run deploy]'*
 

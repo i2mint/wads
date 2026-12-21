@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-21T17:33:10Z",
+  "built_at": "2026-12-21T18:35:40Z",
   "package": {
     "name": "wads",
     "version": "0.2.127",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "2f6d37621124bb87c206e06fcc32e489bd44f085",
-    "short_commit": "2f6d376",
+    "commit": "3c152500ac3bb18cb4d965aceb8daf61638565d2",
+    "short_commit": "3c15250",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/2f6d37621124bb87c206e06fcc32e489bd44f085",
+    "commit_url": "https://github.com/i2mint/wads/commit/3c152500ac3bb18cb4d965aceb8daf61638565d2",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "2f6d37621124bb87c206e06fcc32e489bd44f085",
+    "sha": "3c152500ac3bb18cb4d965aceb8daf61638565d2",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "50858195654",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/50858195654",
+    "run_id": "50870090301",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/50870090301",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,18 +56,20 @@
   },
   "site": {
     "modules_documented": 51,
-    "objects_documented": 628
+    "objects_documented": 631
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.127",
-    "relation": "same",
+    "latest": "0.2.128",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 2f6d37621124bb87c206e06fcc32e489bd44f085\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 3c152500ac3bb18cb4d965aceb8daf61638565d2\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.2.127) is behind the latest release on PyPI (0.2.128): `pip install wads` gives newer code than these docs describe."
+    ]
   }
 }

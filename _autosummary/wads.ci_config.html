@@ -333,6 +333,12 @@ settings in CI workflow files.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.IGNORED_COMMAND_KEYS" title="wads.ci_config.IGNORED_COMMAND_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IGNORED_COMMAND_KEYS</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.commands]</span></code> keys the reusable workflow never runs (issue #228): <code class="docutils literal notranslate"><span class="pre">pre_test</span></code> / <code class="docutils literal notranslate"><span class="pre">post_test</span></code> run (#203); these do not.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.CI_TABLE_SECTIONS" title="wads.ci_config.CI_TABLE_SECTIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CI_TABLE_SECTIONS</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[tool.wads.ci]</span></code> sections that must be tables (the properties read them with <code class="docutils literal notranslate"><span class="pre">.get</span></code>), checked once at construction so a typo names its key (#301).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.CI_NESTED_TABLES" title="wads.ci_config.CI_NESTED_TABLES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CI_NESTED_TABLES</span></code></a></p></td>
+<td><p>Nested tables of those sections that the properties also read with <code class="docutils literal notranslate"><span class="pre">.get</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -379,6 +385,16 @@ settings in CI workflow files.</p>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.PinnedTestRun" title="wads.ci_config.PinnedTestRun"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PinnedTestRun</span></code></a>(name, requirements, ...)</p></td>
 <td><p>One <code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.testing.pinned]]</span></code> entry: one more test leg of the validation job, with <code class="docutils literal notranslate"><span class="pre">requirements</span></code> resolved together with the project, on <code class="docutils literal notranslate"><span class="pre">python_version</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rubric">Exceptions</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.CIConfigError" title="wads.ci_config.CIConfigError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CIConfigError</span></code></a></p></td>
+<td><p>A <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> section is malformed; the message names it.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1195,6 +1211,28 @@ action. It makes the RUN red; it does not gate publication —
 
 </dd></dl>
 
+<dl class="py exception">
+<dt class="sig sig-object py" id="wads.ci_config.CIConfigError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">CIConfigError</span></span><a class="reference internal" href="../_modules/wads/ci_config.html#CIConfigError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.CIConfigError" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a></p>
+<p>A <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> section is malformed; the message names it.</p>
+<p>Callers that report a bad config (<code class="docutils literal notranslate"><span class="pre">read_ci_config</span></code>, <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">ci-local</span></code>) catch this
+and nothing broader, so another <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> keeps its traceback.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="wads.ci_config.CI_NESTED_TABLES">
+<span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">CI_NESTED_TABLES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(('quality',</span> <span class="pre">'ruff'),</span> <span class="pre">('quality',</span> <span class="pre">'black'),</span> <span class="pre">('quality',</span> <span class="pre">'mypy'),</span> <span class="pre">('env',</span> <span class="pre">'defaults'),</span> <span class="pre">('env',</span> <span class="pre">'secret_aliases'))</span></span><a class="headerlink" href="#wads.ci_config.CI_NESTED_TABLES" title="Link to this definition">¶</a></dt>
+<dd><p>Nested tables of those sections that the properties also read with <code class="docutils literal notranslate"><span class="pre">.get</span></code>.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="wads.ci_config.CI_TABLE_SECTIONS">
+<span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">CI_TABLE_SECTIONS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('install',</span> <span class="pre">'commands',</span> <span class="pre">'env',</span> <span class="pre">'quality',</span> <span class="pre">'testing',</span> <span class="pre">'build',</span> <span class="pre">'publish',</span> <span class="pre">'trigger',</span> <span class="pre">'docs',</span> <span class="pre">'metrics',</span> <span class="pre">'version')</span></span><a class="headerlink" href="#wads.ci_config.CI_TABLE_SECTIONS" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">[tool.wads.ci]</span></code> sections that must be tables (the properties read them with
+<code class="docutils literal notranslate"><span class="pre">.get</span></code>), checked once at construction so a typo names its key (#301).</p>
+</dd></dl>
+
 <dl class="py data">
 <dt class="sig sig-object py" id="wads.ci_config.DFLT_DEPLOY_MARKER">
 <span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">DFLT_DEPLOY_MARKER</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'[run</span> <span class="pre">deploy]'</span></span><a class="headerlink" href="#wads.ci_config.DFLT_DEPLOY_MARKER" title="Link to this definition">¶</a></dt>
@@ -1628,6 +1666,9 @@ with no workflow files at all there is nothing to judge (False).</p>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.windows_blocking"><code class="docutils literal notranslate"><span class="pre">CIConfig.windows_blocking</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#wads.ci_config.CIConfigError"><code class="docutils literal notranslate"><span class="pre">CIConfigError</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.CI_NESTED_TABLES"><code class="docutils literal notranslate"><span class="pre">CI_NESTED_TABLES</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.CI_TABLE_SECTIONS"><code class="docutils literal notranslate"><span class="pre">CI_TABLE_SECTIONS</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.DFLT_DEPLOY_MARKER"><code class="docutils literal notranslate"><span class="pre">DFLT_DEPLOY_MARKER</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.DFLT_JOB_TIMEOUT_MINUTES"><code class="docutils literal notranslate"><span class="pre">DFLT_JOB_TIMEOUT_MINUTES</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.DFLT_SKIP_PUBLISH_MARKER"><code class="docutils literal notranslate"><span class="pre">DFLT_SKIP_PUBLISH_MARKER</span></code></a></li>

@@ -15,6 +15,8 @@ wads.ci\_config
       TRIGGER_LEVELS
       DFLT_SKIP_PUBLISH_MARKER
       IGNORED_COMMAND_KEYS
+      CI_TABLE_SECTIONS
+      CI_NESTED_TABLES
    
    .. rubric:: Functions
 
@@ -36,4 +38,10 @@ wads.ci\_config
    
       CIConfig
       PinnedTestRun
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      CIConfigError
    

@@ -1,4 +1,4 @@
-> built 2026-12-21 17:33 UTC from 2f6d376 (master) · wads 0.2.127. Details: build_info.json
+> built 2026-12-21 18:35 UTC from 3c15250 (master) · wads 0.2.127. Details: build_info.json
 
 # index.html.md
 
@@ -1368,6 +1368,8 @@ settings in CI workflow files.
 | [`TRIGGER_LEVELS`](_autosummary/wads.ci_config.html.md#wads.ci_config.TRIGGER_LEVELS)             | The levels a manual run (or `wads ci-local --level`) can ask for.                                                                                  |
 | [`DFLT_SKIP_PUBLISH_MARKER`](_autosummary/wads.ci_config.html.md#wads.ci_config.DFLT_SKIP_PUBLISH_MARKER)   | each suppresses one side-effecting job and nothing else.                                                                                           |
 | [`IGNORED_COMMAND_KEYS`](_autosummary/wads.ci_config.html.md#wads.ci_config.IGNORED_COMMAND_KEYS)       | `[tool.wads.ci.commands]` keys the reusable workflow never runs (issue #228): `pre_test` / `post_test` run (#203); these do not.                   |
+| [`CI_TABLE_SECTIONS`](_autosummary/wads.ci_config.html.md#wads.ci_config.CI_TABLE_SECTIONS)          | `[tool.wads.ci]` sections that must be tables (the properties read them with `.get`), checked once at construction so a typo names its key (#301). |
+| [`CI_NESTED_TABLES`](_autosummary/wads.ci_config.html.md#wads.ci_config.CI_NESTED_TABLES)           | Nested tables of those sections that the properties also read with `.get`.                                                                         |
 
 ### Functions
 
@@ -1387,6 +1389,11 @@ settings in CI workflow files.
 | [`CIConfig`](_autosummary/wads.ci_config.html.md#wads.ci_config.CIConfig)(pyproject_data[, project_name, root])   | Represents CI configuration extracted from pyproject.toml.                                                                                                         |
 |---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`PinnedTestRun`](_autosummary/wads.ci_config.html.md#wads.ci_config.PinnedTestRun)(name, requirements, ...)           | One `[[tool.wads.ci.testing.pinned]]` entry: one more test leg of the validation job, with `requirements` resolved together with the project, on `python_version`. |
+
+### Exceptions
+
+| [`CIConfigError`](_autosummary/wads.ci_config.html.md#wads.ci_config.CIConfigError)   | A `pyproject.toml` section is malformed; the message names it.   |
+|------------------------------------------------------------------|------------------------------------------------------------------|
 
 ### *class* wads.ci_config.CIConfig(pyproject_data, project_name=None, `*`, root=None)
 
@@ -2044,6 +2051,24 @@ Takes effect in the uv workflows (the reusable
 mirror), via the `windows-blocking` output of the read-ci-config
 action. It makes the RUN red; it does not gate publication —
 `publish` does not depend on the Windows job.
+
+### *exception* wads.ci_config.CIConfigError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A `pyproject.toml` section is malformed; the message names it.
+
+Callers that report a bad config (`read_ci_config`, `wads ci-local`) catch this
+and nothing broader, so another `ValueError` keeps its traceback.
+
+### wads.ci_config.CI_NESTED_TABLES *= (('quality', 'ruff'), ('quality', 'black'), ('quality', 'mypy'), ('env', 'defaults'), ('env', 'secret_aliases'))*
+
+Nested tables of those sections that the properties also read with `.get`.
+
+### wads.ci_config.CI_TABLE_SECTIONS *= ('install', 'commands', 'env', 'quality', 'testing', 'build', 'publish', 'trigger', 'docs', 'metrics', 'version')*
+
+`[tool.wads.ci]` sections that must be tables (the properties read them with
+`.get`), checked once at construction so a typo names its key (#301).
 
 ### wads.ci_config.DFLT_DEPLOY_MARKER *= '[run deploy]'*
 
@@ -10613,16 +10638,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 17:33 UTC** from commit 2f6d376 on branch master, for **wads 0.2.127** (from pyproject.toml).
+This documentation was built on **2026-12-21 18:35 UTC** from commit 3c15250 on branch master, for **wads 0.2.127** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.2.127) is behind the latest release on PyPI (0.2.128): `pip install wads` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2f6d37621124bb87c206e06fcc32e489bd44f085 |
+| Commit              | 3c152500ac3bb18cb4d965aceb8daf61638565d2 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10633,9 +10660,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 50858195654                                                                   |
+| Run          | 50870090301                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 2f6d37621124bb87c206e06fcc32e489bd44f085 (in the history of the built commit) |
+| Event commit | 3c152500ac3bb18cb4d965aceb8daf61638565d2 (in the history of the built commit) |
 
 ## Tools
 
@@ -10660,13 +10687,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.127, the same as the documented version.
+Latest release: 0.2.128, newer than the documented version (0.2.127).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 2f6d37621124bb87c206e06fcc32e489bd44f085
+git checkout 3c152500ac3bb18cb4d965aceb8daf61638565d2
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
