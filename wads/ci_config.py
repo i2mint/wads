@@ -243,6 +243,21 @@ def ignored_commands_message(key: str, commands) -> str:
     )
 
 
+def ignored_system_dependencies_message(deps) -> str:
+    """The sentence both ``read_ci_config`` and ``wads ci-local`` say about a legacy
+    ``[tool.wads.ci.testing].system_dependencies`` value, as listed by
+    ``CIConfig.ignored_system_dependencies`` (single line: it goes in a workflow command).
+
+    >>> ignored_system_dependencies_message(["ffmpeg", "libsndfile1"])
+    '[tool.wads.ci.testing].system_dependencies (ffmpeg, libsndfile1) is not installed by CI: declare the packages under [tool.wads.ops.*] instead.'
+    """
+    shown = ", ".join(" ".join(str(d).split()) for d in deps)
+    return (
+        f"[tool.wads.ci.testing].system_dependencies ({shown}) is not installed by "
+        f"CI: declare the packages under [tool.wads.ops.*] instead."
+    )
+
+
 def _package_dir_name(root, dist_name: str) -> str:
     """Name of the package directory for a distribution name, else the name itself.
 
@@ -461,6 +476,43 @@ class CIConfig:
             if value and not (key == "test" and value == ["pytest"]):
                 ignored[key] = value
         return ignored
+
+    @property
+    def ignored_system_dependencies(self) -> list[str]:
+        """The legacy ``[tool.wads.ci.testing].system_dependencies`` entries as a flat
+        list of strings (``platform: package`` for the dict form), ``[]`` when unset.
+
+        CI never installs them (it reads ``[tool.wads.ops.*]``). This is a diagnostic,
+        so it never raises: a malformed value is reported as its ``repr``.
+
+        >>> cfg = lambda t: CIConfig({"tool": {"wads": {"ci": {"testing": t}}}})
+        >>> cfg({"system_dependencies": ["ffmpeg"]}).ignored_system_dependencies
+        ['ffmpeg']
+        >>> cfg({"system_dependencies": {"ubuntu": ["ffmpeg"], "macos": "sox"}}).ignored_system_dependencies
+        ['ubuntu: ffmpeg', 'macos: sox']
+        >>> cfg({"system_dependencies": {"ubuntu": 3}}).ignored_system_dependencies
+        ['ubuntu: 3']
+        >>> cfg({"system_dependencies": "ffmpeg libsndfile1"}).ignored_system_dependencies
+        ['ffmpeg libsndfile1']
+        >>> cfg({}).ignored_system_dependencies
+        []
+        """
+
+        def as_list(value):
+            if not value:
+                return []
+            if isinstance(value, (list, tuple)):
+                return [str(v) for v in value]
+            return [str(value)]
+
+        deps = self.testing_config.get("system_dependencies", [])
+        if isinstance(deps, dict):
+            return [
+                f"{platform}: {pkg}"
+                for platform, pkgs in deps.items()
+                for pkg in as_list(pkgs)
+            ]
+        return as_list(deps)
 
     @property
     def commands_format(self) -> list[str]:

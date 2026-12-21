@@ -2,6 +2,8 @@
 
 import sys
 
+import pytest
+
 if sys.version_info >= (3, 11):
     import tomllib
 else:
@@ -122,3 +124,41 @@ if __name__ == "__main__":
     print("\n" + "=" * 60)
     print("✅ All tests passed!")
     print("=" * 60)
+
+
+@pytest.mark.parametrize(
+    "value, shown",
+    [
+        ('["ffmpeg"]', "(ffmpeg)"),
+        ('{ubuntu = ["ffmpeg"], macos = "sox"}', "(ubuntu: ffmpeg, macos: sox)"),
+        ('{ubuntu = 3}', "(ubuntu: 3)"),
+        ('"ffmpeg libsndfile1"', "(ffmpeg libsndfile1)"),
+        ("true", "(True)"),
+    ],
+)
+def test_legacy_system_dependencies_are_reported_never_fatal(
+    tmp_path, monkeypatch, capsys, value, shown
+):
+    """#298: CI never installs [tool.wads.ci.testing].system_dependencies; say so, and
+    never fail the setup job or ``wads ci-local`` over a diagnostic."""
+    import io
+
+    from wads.ci_local import RunResult, run_ci_local
+    from wads.scripts.read_ci_config import read_and_export_ci_config
+
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "0.1.0"\n\n'
+        f"[tool.wads.ci.testing]\nsystem_dependencies = {value}\n"
+    )
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
+    monkeypatch.setenv("GITHUB_ENV", str(tmp_path / "env"))
+    assert read_and_export_ci_config(str(tmp_path)) == 0
+    lines = [
+        line
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith("::warning title=system_dependencies ignored::")
+    ]
+    assert len(lines) == 1 and f"system_dependencies {shown} is not installed" in lines[0]
+    out = io.StringIO()
+    run_ci_local(tmp_path, runner=lambda argv, **kw: RunResult(0), environ={}, out=out)
+    assert f"system_dependencies {shown} is not installed by CI" in out.getvalue()
