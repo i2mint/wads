@@ -551,6 +551,24 @@
 
 
 
+<div class="viewcode-block" id="ignored_system_dependencies_message">
+<a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.ignored_system_dependencies_message">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">ignored_system_dependencies_message</span><span class="p">(</span><span class="n">deps</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The sentence both ``read_ci_config`` and ``wads ci-local`` say about a legacy</span>
+<span class="sd">    ``[tool.wads.ci.testing].system_dependencies`` value, as listed by</span>
+<span class="sd">    ``CIConfig.ignored_system_dependencies`` (single line: it goes in a workflow command).</span>
+
+<span class="sd">    &gt;&gt;&gt; ignored_system_dependencies_message(["ffmpeg", "libsndfile1"])</span>
+<span class="sd">    '[tool.wads.ci.testing].system_dependencies (ffmpeg, libsndfile1) is not installed by CI: declare the packages under [tool.wads.ops.*] instead.'</span>
+<span class="sd">    """</span>
+    <span class="n">shown</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">())</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">deps</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"[tool.wads.ci.testing].system_dependencies (</span><span class="si">{</span><span class="n">shown</span><span class="si">}</span><span class="s2">) is not installed by "</span>
+        <span class="sa">f</span><span class="s2">"CI: declare the packages under [tool.wads.ops.*] instead."</span>
+    <span class="p">)</span></div>
+
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_package_dir_name</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">dist_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Name of the package directory for a distribution name, else the name itself.</span>
 
@@ -774,6 +792,43 @@
             <span class="k">if</span> <span class="n">value</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">key</span> <span class="o">==</span> <span class="s2">"test"</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"pytest"</span><span class="p">]):</span>
                 <span class="n">ignored</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
         <span class="k">return</span> <span class="n">ignored</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">ignored_system_dependencies</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""The legacy ``[tool.wads.ci.testing].system_dependencies`` entries as a flat</span>
+<span class="sd">        list of strings (``platform: package`` for the dict form), ``[]`` when unset.</span>
+
+<span class="sd">        CI never installs them (it reads ``[tool.wads.ops.*]``). This is a diagnostic,</span>
+<span class="sd">        so it never raises: a malformed value is reported as its ``repr``.</span>
+
+<span class="sd">        &gt;&gt;&gt; cfg = lambda t: CIConfig({"tool": {"wads": {"ci": {"testing": t}}}})</span>
+<span class="sd">        &gt;&gt;&gt; cfg({"system_dependencies": ["ffmpeg"]}).ignored_system_dependencies</span>
+<span class="sd">        ['ffmpeg']</span>
+<span class="sd">        &gt;&gt;&gt; cfg({"system_dependencies": {"ubuntu": ["ffmpeg"], "macos": "sox"}}).ignored_system_dependencies</span>
+<span class="sd">        ['ubuntu: ffmpeg', 'macos: sox']</span>
+<span class="sd">        &gt;&gt;&gt; cfg({"system_dependencies": {"ubuntu": 3}}).ignored_system_dependencies</span>
+<span class="sd">        ['ubuntu: 3']</span>
+<span class="sd">        &gt;&gt;&gt; cfg({"system_dependencies": "ffmpeg libsndfile1"}).ignored_system_dependencies</span>
+<span class="sd">        ['ffmpeg libsndfile1']</span>
+<span class="sd">        &gt;&gt;&gt; cfg({}).ignored_system_dependencies</span>
+<span class="sd">        []</span>
+<span class="sd">        """</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">as_list</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">value</span><span class="p">:</span>
+                <span class="k">return</span> <span class="p">[]</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+                <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">value</span><span class="p">]</span>
+            <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)]</span>
+
+        <span class="n">deps</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">testing_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"system_dependencies"</span><span class="p">,</span> <span class="p">[])</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">deps</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">return</span> <span class="p">[</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">platform</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">pkg</span><span class="si">}</span><span class="s2">"</span>
+                <span class="k">for</span> <span class="n">platform</span><span class="p">,</span> <span class="n">pkgs</span> <span class="ow">in</span> <span class="n">deps</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="k">for</span> <span class="n">pkg</span> <span class="ow">in</span> <span class="n">as_list</span><span class="p">(</span><span class="n">pkgs</span><span class="p">)</span>
+            <span class="p">]</span>
+        <span class="k">return</span> <span class="n">as_list</span><span class="p">(</span><span class="n">deps</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">commands_format</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
@@ -1954,7 +2009,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e00484a3"></script>
+</div><script src="../../_static/documentation_options.js?v=c0b51e48"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

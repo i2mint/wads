@@ -42,7 +42,7 @@ Files under `docs/` that are ignored now and would not stay ignored by `docs/_bu
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### wads.docs_ignore.fix_docs_ignore(repo='.', , apply=False, force=False)
+### wads.docs_ignore.fix_docs_ignore(repo='.', `*`, apply=False, force=False)
 
 Plan (and with `apply=True` write) the removal of the legacy `docs/*` line.
 

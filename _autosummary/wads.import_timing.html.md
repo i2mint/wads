@@ -54,7 +54,7 @@ True
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### wads.import_timing.time_imports(modules, , repeats=2, timeout=30.0, python='/opt/hostedtoolcache/Python/3.12.16/x64/bin/python', env=None, preload=())
+### wads.import_timing.time_imports(modules, `*`, repeats=2, timeout=30.0, python='/opt/hostedtoolcache/Python/3.12.16/x64/bin/python', env=None, preload=())
 
 `{module: {'seconds': s[, 'error': msg]}}`: each module’s warm import time.
 
@@ -69,7 +69,7 @@ each interpreter, so the worst case is `repeats * timeout`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### wads.import_timing.time_imports_once(modules, , timeout=30.0, python='/opt/hostedtoolcache/Python/3.12.16/x64/bin/python', env=None, preload=())
+### wads.import_timing.time_imports_once(modules, `*`, timeout=30.0, python='/opt/hostedtoolcache/Python/3.12.16/x64/bin/python', env=None, preload=())
 
 One fresh interpreter: `{module: {'seconds': s[, 'error': msg]}}`.
 

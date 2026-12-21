@@ -173,7 +173,7 @@ Every (package, workflow, environment) the repo’s workflows publish to npm.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### wads.npm_trust.glob_dirs(root, pattern, , directories=None)
+### wads.npm_trust.glob_dirs(root, pattern, `*`, directories=None)
 
 Directories under `root` matching a workspace glob, never entering `node_modules`.
 
@@ -221,7 +221,7 @@ The publish calls of a workflow job: its `run` steps, changesets, a wads caller.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`PublishCall`](#wads.npm_trust.PublishCall)]
 
-### wads.npm_trust.npm_trust(repo='.', , apply=False, dry_run=False, github_repo=None, offline=False, fmt='table')
+### wads.npm_trust.npm_trust(repo='.', `*`, apply=False, dry_run=False, github_repo=None, offline=False, fmt='table')
 
 Find the npm packages `repo` publishes and attach Trusted Publishers (dry run by default).
 
@@ -258,7 +258,7 @@ Problems that would make every attach fail: no npm, not logged in.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### wads.npm_trust.publish_calls(text, scripts=None, , directory='.', \_depth=0)
+### wads.npm_trust.publish_calls(text, scripts=None, `*`, directory='.', \_depth=0)
 
 The publish commands in a shell script text, following `cd` and package scripts.
 
@@ -287,7 +287,7 @@ Rows as an aligned `table`, `tsv` (the fleet rollout’s format) or `json`.
 
 [`npm_trust()`](#wads.npm_trust.npm_trust) with injectable `run` (npm/git) and `out` (printing).
 
-### wads.npm_trust.select(items, patterns, matches, , default_all)
+### wads.npm_trust.select(items, patterns, matches, `*`, default_all)
 
 Items picked by `patterns`, where a `!` prefix subtracts its matches.
 

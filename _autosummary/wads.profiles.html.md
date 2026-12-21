@@ -158,7 +158,7 @@ Paths are template paths (with the tokens); pyproject tables are dotted
 
 `subdir` of a component that is the repo root (a TypeScript-only package).
 
-### wads.profiles.apply_frontend(pkg_dir, , profile='js', project_name, description='', license=None, subdir=None, package_name=None, version='0.0.1', package_manager=None, workspace_glob='packages/\*', example_package_name=None, watch_paths=None, repository_url=None, overwrite=(), on_add=None, on_skip=None)
+### wads.profiles.apply_frontend(pkg_dir, `*`, profile='js', project_name, description='', license=None, subdir=None, package_name=None, version='0.0.1', package_manager=None, workspace_glob='packages/\*', example_package_name=None, watch_paths=None, repository_url=None, overwrite=(), on_add=None, on_skip=None)
 
 Apply one frontend profile component to an existing project directory.
 
@@ -205,14 +205,14 @@ one and reports [`native_pyproject_todo()`](#wads.profiles.native_pyproject_todo
 * **Return type:**
   [`GenerationResult`](wads.templating.html.md#wads.templating.GenerationResult)
 
-### wads.profiles.apply_npm_overlay(pkg_dir, , project_name, description='', license=None, npm_subdir='js', npm_package_name=None, npm_version='0.0.1', npm_package_manager='npm', overwrite=(), on_add=None, on_skip=None)
+### wads.profiles.apply_npm_overlay(pkg_dir, `*`, project_name, description='', license=None, npm_subdir='js', npm_package_name=None, npm_version='0.0.1', npm_package_manager='npm', overwrite=(), on_add=None, on_skip=None)
 
 Deprecated alias for `apply_frontend(profile="js", ...)` (issue #32 surface).
 
 Kept so existing callers and tests keep working; new code should call
 [`apply_frontend()`](#wads.profiles.apply_frontend).
 
-### wads.profiles.apply_tests_overlay(pkg_dir, , project_name, with_data_util=True, overwrite=(), on_add=None, on_skip=None)
+### wads.profiles.apply_tests_overlay(pkg_dir, `*`, project_name, with_data_util=True, overwrite=(), on_add=None, on_skip=None)
 
 Scaffold a `tests/` folder in an existing project (issue #4).
 
@@ -231,7 +231,7 @@ nothing), and the Rust core when `repo_dir` has one.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### wads.profiles.find_license_file(repo_dir, , names=('LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENCE', 'COPYING'))
+### wads.profiles.find_license_file(repo_dir, `*`, names=('LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENCE', 'COPYING'))
 
 `(file name, text)` of the repo’s root licence, or `None` if it has none.
 
@@ -248,7 +248,7 @@ True
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)]
 
-### wads.profiles.frontend_context(, profile_name, project_name, description='', license=None, subdir, package_name=None, version='0.0.1', package_manager='npm', workspace_glob='packages/\*', example_package_name=None, license_file=None, watch_paths=None, node_versions=('20', '22', '24'), engines_node=None, vitest_range='^3', repository_url=None)
+### wads.profiles.frontend_context(`*`, profile_name, project_name, description='', license=None, subdir, package_name=None, version='0.0.1', package_manager='npm', workspace_glob='packages/\*', example_package_name=None, license_file=None, watch_paths=None, node_versions=('20', '22', '24'), engines_node=None, vitest_range='^3', repository_url=None)
 
 Build the render context shared by all frontend-profile templates.
 
@@ -300,7 +300,7 @@ True
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### wads.profiles.make_tests_overlay_artifacts(project_name, , with_data_util=True)
+### wads.profiles.make_tests_overlay_artifacts(project_name, `*`, with_data_util=True)
 
 Artifacts that scaffold a `tests/` folder for a project.
 
@@ -312,7 +312,7 @@ the name is known.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### wads.profiles.merge_native_pyproject(pyproject, fragment, , backend='maturin')
+### wads.profiles.merge_native_pyproject(pyproject, fragment, `*`, backend='maturin')
 
 A copy of `pyproject` with a native `fragment` merged in (for a NEW package).
 
@@ -335,7 +335,7 @@ other tables merge, lists gaining the items they lack.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### wads.profiles.native_artifacts(backend, project_name, , license=None, skip=())
+### wads.profiles.native_artifacts(backend, project_name, `*`, license=None, skip=())
 
 The `Artifact` list a native backend writes for `project_name`.
 
@@ -349,7 +349,7 @@ The `Artifact` list a native backend writes for `project_name`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### wads.profiles.native_facade_todo(pkg_dir, project_name, , backend='maturin', license=None)
+### wads.profiles.native_facade_todo(pkg_dir, project_name, `*`, backend='maturin', license=None)
 
 The lines a kept (real) facade lacks for the template’s tests (’’ if none).
 
@@ -395,7 +395,7 @@ True
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### wads.profiles.native_names(project_name, , license=None, backend='maturin')
+### wads.profiles.native_names(project_name, `*`, license=None, backend='maturin')
 
 Map the template tokens to their values for `project_name`.
 
@@ -414,7 +414,7 @@ must be a lowercase identifier; Cargo package names are its kebab-case form.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### wads.profiles.native_pyproject_fragment(project_name, , backend='maturin')
+### wads.profiles.native_pyproject_fragment(project_name, `*`, backend='maturin')
 
 The pyproject tables `backend` needs, for `project_name`.
 
@@ -427,7 +427,7 @@ The pyproject tables `backend` needs, for `project_name`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### wads.profiles.native_pyproject_gaps(pyproject, project_name, , backend='maturin')
+### wads.profiles.native_pyproject_gaps(pyproject, project_name, `*`, backend='maturin')
 
 `(required, recommended)`: what an EXISTING pyproject lacks for `backend`.
 
@@ -448,7 +448,7 @@ values set otherwise than the template’s (a deliberate choice stays yours), an
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
 
-### wads.profiles.native_pyproject_todo(pyproject, project_name, , backend='maturin')
+### wads.profiles.native_pyproject_todo(pyproject, project_name, `*`, backend='maturin')
 
 What an EXISTING pyproject needs for `backend`, as TOML text (’’ if nothing).
 
@@ -481,7 +481,7 @@ Deprecated: the `js` overlay artifacts. Use the `js` frontend profile.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### wads.profiles.npm_overlay_context(, project_name, description='', license=None, npm_subdir='js', npm_package_name=None, npm_version='0.0.1', npm_package_manager='npm')
+### wads.profiles.npm_overlay_context(`*`, project_name, description='', license=None, npm_subdir='js', npm_package_name=None, npm_version='0.0.1', npm_package_manager='npm')
 
 Deprecated: render context for the `js` overlay. Use [`apply_frontend()`](#wads.profiles.apply_frontend).
 

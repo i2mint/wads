@@ -129,7 +129,7 @@ One wheel to build: the runner it builds on and maturin’s `--target`.
 `smoke` says whether the runner can import the wheel it built (a cross-compiled
 wheel, macOS x86_64 on an arm64 runner, cannot).
 
-### wads.native_build.cargo_test_args(metadata, , binding_manifest)
+### wads.native_build.cargo_test_args(metadata, `*`, binding_manifest)
 
 `cargo test` arguments for every workspace crate except the binding one.
 

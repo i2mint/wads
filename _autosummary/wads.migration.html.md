@@ -86,7 +86,7 @@ False
 False
 ```
 
-### wads.migration.carry_ci_env_into_pyproject(ci_text, pyproject_path, , kind='extra', report_dropped=None)
+### wads.migration.carry_ci_env_into_pyproject(ci_text, pyproject_path, `*`, kind='extra', report_dropped=None)
 
 Merge secret-backed env vars from `ci_text` into `[tool.wads.ci.env]`.
 
@@ -219,7 +219,7 @@ True
 
 CLI entry point for wads migration tools.
 
-### wads.migration.migrate_ci_to_stub(old_ci=None, , pin='@master', transport=None, trigger_mode=None, run_ci_marker=None, paths=None)
+### wads.migration.migrate_ci_to_stub(old_ci=None, `*`, pin='@master', transport=None, trigger_mode=None, run_ci_marker=None, paths=None)
 
 Return the SSOT stub CI workflow that calls i2mint/wads’s reusable uv-ci.
 
@@ -290,7 +290,7 @@ True
 True
 ```
 
-### wads.migration.migrate_ci_to_uv(old_ci, , defaults=None)
+### wads.migration.migrate_ci_to_uv(old_ci, `*`, defaults=None)
 
 Migrate a CI workflow (old or 2025 format) to the uv-based template.
 
@@ -344,7 +344,7 @@ to generate proper configuration.
 >>> pass
 ```
 
-### wads.migration.migrate_setuptools_to_hatching(setup_cfg, defaults=None, , rules=None, project_dir=None)
+### wads.migration.migrate_setuptools_to_hatching(setup_cfg, defaults=None, `*`, rules=None, project_dir=None)
 
 Migrate setup.cfg to pyproject.toml format using hatching.
 

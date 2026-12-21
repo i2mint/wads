@@ -112,14 +112,14 @@ Classify a `ci.yml`: `'missing'`, `'stub'`, `'inline-uv'` or `'other'`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.ci_trigger.commit_paths(repo, paths, , message)
+### wads.ci_trigger.commit_paths(repo, paths, `*`, message)
 
 Commit exactly `paths` and return the new commit’s short sha.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.ci_trigger.flip_to_on_demand(repo='.', , python_versions=('3.12',), test_on_windows=False, run_ci_marker=None, workflow='.github/workflows/ci.yml', dry_run=False)
+### wads.ci_trigger.flip_to_on_demand(repo='.', `*`, python_versions=('3.12',), test_on_windows=False, run_ci_marker=None, workflow='.github/workflows/ci.yml', dry_run=False)
 
 Flip a repo to on-demand CI: pyproject settings plus a re-rendered stub.
 
@@ -174,7 +174,7 @@ True
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### wads.ci_trigger.python_ci_paths(repo_root, , include=())
+### wads.ci_trigger.python_ci_paths(repo_root, `*`, include=())
 
 The `paths:` filter for the Python CI stub of `repo_root`; `[]` for none.
 
@@ -215,7 +215,7 @@ jobs:
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.ci_trigger.render_stub_trigger(stub, , mode='auto', run_ci_marker='[run ci]', deploy_marker='[run deploy]', run_ci_publishes=True)
+### wads.ci_trigger.render_stub_trigger(stub, `*`, mode='auto', run_ci_marker='[run ci]', deploy_marker='[run deploy]', run_ci_publishes=True)
 
 Render the caller stub for a trigger mode.
 
@@ -245,7 +245,7 @@ else the directory above `.github`.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### wads.ci_trigger.run_ci_on_demand(repo='.', , dry_run=False, python_versions=('3.12',), test_on_windows=False, run_ci_marker=None, workflow='.github/workflows/ci.yml', commit=False, out=None, err=None)
+### wads.ci_trigger.run_ci_on_demand(repo='.', `*`, dry_run=False, python_versions=('3.12',), test_on_windows=False, run_ci_marker=None, workflow='.github/workflows/ci.yml', commit=False, out=None, err=None)
 
 `wads-migrate ci-on-demand`: flip, report, optionally commit. Returns an exit code.
 
@@ -254,7 +254,7 @@ else the directory above `.github`.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### wads.ci_trigger.set_on_demand_in_pyproject(text, , python_versions=('3.12',), test_on_windows=False, run_ci_marker=None)
+### wads.ci_trigger.set_on_demand_in_pyproject(text, `*`, python_versions=('3.12',), test_on_windows=False, run_ci_marker=None)
 
 Return pyproject.toml `text` with the on-demand settings applied.
 
@@ -266,7 +266,7 @@ is not touched, so applying this twice returns the first result unchanged.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.ci_trigger.stub_customizations(text, , paths=())
+### wads.ci_trigger.stub_customizations(text, `*`, paths=())
 
 Split what a stub holds beyond the template into `(with_inputs, dropped)`.
 
@@ -374,7 +374,7 @@ raises: a stub must never silently render `auto` for a repo that asked for
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### wads.ci_trigger.unasked_workflows(repo, , workflow='.github/workflows/ci.yml')
+### wads.ci_trigger.unasked_workflows(repo, `*`, workflow='.github/workflows/ci.yml')
 
 Other workflow files in `repo` that run without anyone asking (push, PR, cron).
 

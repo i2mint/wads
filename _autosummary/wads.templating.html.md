@@ -86,7 +86,7 @@ Artifact that renders `source[source_key]` with Jinja2.
 
 Artifact that applies `#TOKEN#` substitution to a template.
 
-### *class* wads.templating.FilesystemTemplateSource(root, , encoding='utf-8')
+### *class* wads.templating.FilesystemTemplateSource(root, `*`, encoding='utf-8')
 
 Bases: [`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)
 
@@ -112,7 +112,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Outcome of [`generate()`](#wads.templating.generate).
 
-### *class* wads.templating.GithubTemplateSource(repo, , ref='master', subdir='')
+### *class* wads.templating.GithubTemplateSource(repo, `*`, ref='master', subdir='')
 
 Bases: [`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)
 
@@ -147,7 +147,7 @@ Legacy `#TOKEN#` substitution used by the older CI templates.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.templating.generate(target_dir, artifacts, context, , overwrite=(), on_add=None, on_skip=None, on_error=None)
+### wads.templating.generate(target_dir, artifacts, context, `*`, overwrite=(), on_add=None, on_skip=None, on_error=None)
 
 Apply a list of [`Artifact`](#wads.templating.Artifact) to `target_dir`.
 
@@ -165,7 +165,7 @@ Build a Jinja2 environment with wads’s custom delimiters.
 
 Extra keyword arguments override the defaults (e.g. `undefined`).
 
-### wads.templating.render(content, context, , env=None)
+### wads.templating.render(content, context, `*`, env=None)
 
 Render `content` as a Jinja2 template with wads delimiters.
 

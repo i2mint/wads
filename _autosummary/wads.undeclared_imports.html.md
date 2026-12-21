@@ -100,7 +100,7 @@ PEP 503 normalization: `Foo_Bar.baz` -> `foo-bar-baz`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.undeclared_imports.undeclared_imports(project_dir, , skip_dirs=frozenset({'build', 'dist', 'docs', 'docsrc', 'examples', 'misc', 'scrap', 'test', 'tests'}))
+### wads.undeclared_imports.undeclared_imports(project_dir, `*`, skip_dirs=frozenset({'build', 'dist', 'docs', 'docsrc', 'examples', 'misc', 'scrap', 'test', 'tests'}))
 
 Imported-but-undeclared distributions of the project at `project_dir`.
 

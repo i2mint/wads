@@ -75,13 +75,13 @@ Defaults for the nested `wads.ci.trigger` block. Same values as the Python
 side (`wads.ci_config.DFLT_TRIGGER_MODE` / `DFLT_RUN_CI_MARKER`) so a repo
 with both a pyproject.toml and a package.json can use one marker convention.
 
-### *class* wads.npm_config.NpmCIConfig(package_json_data, , monorepo=False)
+### *class* wads.npm_config.NpmCIConfig(package_json_data, `*`, monorepo=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Typed accessors over a `package.json` `wads.ci` configuration block.
 
-#### *classmethod* from_file(package_json_path, , monorepo=False)
+#### *classmethod* from_file(package_json_path, `*`, monorepo=False)
 
 Build from a `package.json` file path (file or its directory).
 
@@ -212,7 +212,7 @@ appears twice (with their two `workflow` names).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### wads.npm_config.npm_validate_commands(package_dir, , monorepo=False)
+### wads.npm_config.npm_validate_commands(package_dir, `*`, monorepo=False)
 
 What the npm CI validate job runs in `package_dir`, read through [`NpmCIConfig`](#wads.npm_config.NpmCIConfig).
 

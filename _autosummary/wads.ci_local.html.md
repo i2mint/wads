@@ -177,7 +177,7 @@ to ~82k on a real tmpfs that ran out of inodes, not bytes (issue #159).
 
 Prefix of the temporary work directory each run makes (and sweeps when left behind).
 
-### wads.ci_local.ci_local(repo='.', , publish=False, dry_run=False, level=None, no_npm=False)
+### wads.ci_local.ci_local(repo='.', `*`, publish=False, dry_run=False, level=None, no_npm=False)
 
 Do locally what wads CI would have done, from the repo’s [tool.wads.ci] config.
 
@@ -189,7 +189,7 @@ refusing on a dirty tree, off the default branch, or without PyPI credentials. W
 –dry-run, print the plan and run nothing. `--level validate|deploy` names the same
 choice as CI’s on-demand ladder (`deploy` is `--publish`).
 
-### wads.ci_local.plan_ci_local(repo='.', , publish=False, config=None, platform='posix', npm=True)
+### wads.ci_local.plan_ci_local(repo='.', `*`, publish=False, config=None, platform='posix', npm=True)
 
 Everything `wads ci-local` would run for `repo`, in order, without running it.
 
@@ -198,7 +198,7 @@ Everything `wads ci-local` would run for `repo`, in order, without running it.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Step`](#wads.ci_local.Step)]
 
-### wads.ci_local.pytest_argv(config, , repo=None, pytest_args=None)
+### wads.ci_local.pytest_argv(config, `*`, repo=None, pytest_args=None)
 
 The pytest arguments `actions/run-tests-uv` builds, in its order.
 
@@ -226,7 +226,7 @@ workdirs and check the temp filesystem has room.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.ci_local.resolve_pypi_token(, environ=None, pypirc=None)
+### wads.ci_local.resolve_pypi_token(`*`, environ=None, pypirc=None)
 
 Find a PyPI API token, most specific source first. Returns `(token, source)`.
 
@@ -264,7 +264,7 @@ first on `PATH`), as in CI. `npm=False` leaves out the npm components.
 * **Return type:**
   [`CILocalReport`](#wads.ci_local.CILocalReport)
 
-### wads.ci_local.steps_env(source_env, , defaults=(), withheld=('PYPI_PASSWORD', 'UV_PUBLISH_TOKEN', 'UV_PUBLISH_USERNAME', 'UV_PUBLISH_PASSWORD', 'UV_CONSTRAINT', 'UV_BUILD_CONSTRAINT', 'UV_OVERRIDE', 'PIP_CONSTRAINT', 'PYTHONSAFEPATH', 'PYTHONPATH', 'PYTHONHOME', 'PYTHONOPTIMIZE'))
+### wads.ci_local.steps_env(source_env, `*`, defaults=(), withheld=('PYPI_PASSWORD', 'UV_PUBLISH_TOKEN', 'UV_PUBLISH_USERNAME', 'UV_PUBLISH_PASSWORD', 'UV_CONSTRAINT', 'UV_BUILD_CONSTRAINT', 'UV_OVERRIDE', 'PIP_CONSTRAINT', 'PYTHONSAFEPATH', 'PYTHONPATH', 'PYTHONHOME', 'PYTHONOPTIMIZE'))
 
 The environment the steps run in, and the names of `source_env` it left out.
 
@@ -282,7 +282,7 @@ and is not reported as left out).
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### wads.ci_local.subprocess_runner(argv, , cwd, env, capture=False, side_effect='')
+### wads.ci_local.subprocess_runner(argv, `*`, cwd, env, capture=False, side_effect='')
 
 The default runner: really run `argv`, streaming its output.
 
@@ -305,7 +305,7 @@ Why `tools` cannot run with `env`’s `PATH` (the steps’ own), with hints.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### wads.ci_local.uv_build_args(, sdist=True, wheel=True)
+### wads.ci_local.uv_build_args(`*`, sdist=True, wheel=True)
 
 `uv build` selection flags for `[tool.wads.ci.build]`.
 
@@ -321,7 +321,7 @@ Why `tools` cannot run with `env`’s `PATH` (the steps’ own), with hints.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### wads.ci_local.venv_python(venv, , platform='posix')
+### wads.ci_local.venv_python(venv, `*`, platform='posix')
 
 Path of the interpreter inside a venv directory.
 

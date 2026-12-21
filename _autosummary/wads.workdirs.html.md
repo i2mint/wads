@@ -76,7 +76,7 @@ Inodes free to us on `path`’s filesystem; `None` where that is not reported.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`int`](https://docs.python.org/3/builtins/functions.html#int)]
 
-### wads.workdirs.make_workdir(prefix, , root=None)
+### wads.workdirs.make_workdir(prefix, `*`, root=None)
 
 `tempfile.mkdtemp(prefix=prefix, dir=root)`, plus an owner file with our PID.
 
@@ -90,7 +90,7 @@ Whether process `pid` exists; `None` where that cannot be checked safely.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool)]
 
-### wads.workdirs.room_shortfall(path, , min_bytes, min_inodes)
+### wads.workdirs.room_shortfall(path, `*`, min_bytes, min_inodes)
 
 What `path`’s filesystem lacks for a job needing that much room, or `None`.
 

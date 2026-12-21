@@ -78,7 +78,7 @@ Flag an inline workflow copy that predates the trigger gate while pyproject is o
 The inline workflow reads the trigger at run time, so it cannot go stale on a marker;
 but a copy without the gate ignores `mode = "on-demand"` and runs on every push.
 
-### wads.repo_audit.audit_repo(repo='.', , network=True)
+### wads.repo_audit.audit_repo(repo='.', `*`, network=True)
 
 Audit a repo and return the machine-readable report dict.
 

@@ -561,6 +561,18 @@
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ci_config_module</span><span class="o">.</span><span class="n">ignored_commands_message</span><span class="p">(</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">commands</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
             <span class="p">)</span>
 
+        <span class="c1"># Legacy [tool.wads.ci.testing].system_dependencies (i2mint/wads#298): CI never</span>
+        <span class="c1"># installs it; only [tool.wads.ops.*] is read.</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">legacy_deps</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">ignored_system_dependencies</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># a diagnostic must never fail the setup job</span>
+            <span class="n">legacy_deps</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">if</span> <span class="n">legacy_deps</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"::warning title=system_dependencies ignored::"</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ci_config_module</span><span class="o">.</span><span class="n">ignored_system_dependencies_message</span><span class="p">(</span><span class="n">legacy_deps</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+
         <span class="c1"># testpaths that leave the package's doctests uncollected (i2mint/wads#56).</span>
         <span class="c1"># A warning only: it never reddens a run that is green today.</span>
         <span class="k">try</span><span class="p">:</span>
@@ -700,7 +712,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=e00484a3"></script>
+</div><script src="../../../_static/documentation_options.js?v=c0b51e48"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

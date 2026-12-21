@@ -23,6 +23,7 @@ wads.ci\_config
       doctests_hidden_by_testpaths
       get_ci_config_or_defaults
       ignored_commands_message
+      ignored_system_dependencies_message
       overridden_testpaths
       pytest_arg_paths
       read_ci_config

@@ -19,15 +19,16 @@ settings in CI workflow files.
 
 ### Functions
 
-| [`doctests_hidden_by_testpaths`](#wads.ci_config.doctests_hidden_by_testpaths)(data[, repo_dir])   | Package dirs holding doctests that `[tool.pytest.ini_options].testpaths` leaves uncollected.                                                                                                                     |
-|---------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`get_ci_config_or_defaults`](#wads.ci_config.get_ci_config_or_defaults)(pyproject_path[, ...]) | Read CI configuration from pyproject.toml, using defaults if file doesn't exist.                                                                                                                                 |
-| [`ignored_commands_message`](#wads.ci_config.ignored_commands_message)(key, commands)          | The one sentence both `read_ci_config` and `wads ci-local` say about an ignored `[tool.wads.ci.commands]` key (single line: it goes in a workflow command).                                                      |
-| [`overridden_testpaths`](#wads.ci_config.overridden_testpaths)(data[, repo_dir])           | `testpaths` entries that a path in `[tool.wads.ci.testing].pytest_args` overrides.                                                                                                                               |
-| [`pytest_arg_paths`](#wads.ci_config.pytest_arg_paths)(data[, repo_dir])               | Normalised test paths named in `[tool.wads.ci.testing].pytest_args`.                                                                                                                                             |
-| [`read_ci_config`](#wads.ci_config.read_ci_config)(pyproject_path)                   | Read CI configuration from pyproject.toml.                                                                                                                                                                       |
-| [`render_minimal_env_placeholders`](#wads.ci_config.render_minimal_env_placeholders)(...)             | Render the inline template's env placeholders without a [tool.wads.ci] config: workflow-level env gets PROJECT_NAME only, and the test-job placeholders render empty (there are no declared secret-backed vars). |
-| [`subpackages_without_reusable_workflow`](#wads.ci_config.subpackages_without_reusable_workflow)(data)      | True when `[[tool.wads.ci.packages]]` is set but no workflow can release it.                                                                                                                                     |
+| [`doctests_hidden_by_testpaths`](#wads.ci_config.doctests_hidden_by_testpaths)(data[, repo_dir])   | Package dirs holding doctests that `[tool.pytest.ini_options].testpaths` leaves uncollected.                                                                                                                                    |
+|---------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`get_ci_config_or_defaults`](#wads.ci_config.get_ci_config_or_defaults)(pyproject_path[, ...]) | Read CI configuration from pyproject.toml, using defaults if file doesn't exist.                                                                                                                                                |
+| [`ignored_commands_message`](#wads.ci_config.ignored_commands_message)(key, commands)          | The one sentence both `read_ci_config` and `wads ci-local` say about an ignored `[tool.wads.ci.commands]` key (single line: it goes in a workflow command).                                                                     |
+| [`ignored_system_dependencies_message`](#wads.ci_config.ignored_system_dependencies_message)(deps)        | The sentence both `read_ci_config` and `wads ci-local` say about a legacy `[tool.wads.ci.testing].system_dependencies` value, as listed by `CIConfig.ignored_system_dependencies` (single line: it goes in a workflow command). |
+| [`overridden_testpaths`](#wads.ci_config.overridden_testpaths)(data[, repo_dir])           | `testpaths` entries that a path in `[tool.wads.ci.testing].pytest_args` overrides.                                                                                                                                              |
+| [`pytest_arg_paths`](#wads.ci_config.pytest_arg_paths)(data[, repo_dir])               | Normalised test paths named in `[tool.wads.ci.testing].pytest_args`.                                                                                                                                                            |
+| [`read_ci_config`](#wads.ci_config.read_ci_config)(pyproject_path)                   | Read CI configuration from pyproject.toml.                                                                                                                                                                                      |
+| [`render_minimal_env_placeholders`](#wads.ci_config.render_minimal_env_placeholders)(...)             | Render the inline template's env placeholders without a [tool.wads.ci] config: workflow-level env gets PROJECT_NAME only, and the test-job placeholders render empty (there are no declared secret-backed vars).                |
+| [`subpackages_without_reusable_workflow`](#wads.ci_config.subpackages_without_reusable_workflow)(data)      | True when `[[tool.wads.ci.packages]]` is set but no workflow can release it.                                                                                                                                                    |
 
 ### Classes
 
@@ -35,7 +36,7 @@ settings in CI workflow files.
 |---------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`PinnedTestRun`](#wads.ci_config.PinnedTestRun)(name, requirements, ...)           | One `[[tool.wads.ci.testing.pinned]]` entry: one more test leg of the validation job, with `requirements` resolved together with the project, on `python_version`. |
 
-### *class* wads.ci_config.CIConfig(pyproject_data, project_name=None, , root=None)
+### *class* wads.ci_config.CIConfig(pyproject_data, project_name=None, `*`, root=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -246,7 +247,7 @@ invalid).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### generate_test_env_vars(, indent=6, exclude=())
+#### generate_test_env_vars(`*`, indent=6, exclude=())
 
 Generate job-level env entry lines for secret-backed vars.
 
@@ -312,6 +313,28 @@ is a diagnostic, and the keys are not read by anything that would fail on it.
 {'test': ['tox'], 'lint': ['ruff check .']}
 >>> cfg({"lint": 3}).ignored_commands
 {'lint': ['3']}
+```
+
+#### *property* ignored_system_dependencies *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+The legacy `[tool.wads.ci.testing].system_dependencies` entries as a flat
+list of strings (`platform: package` for the dict form), `[]` when unset.
+
+CI never installs them (it reads `[tool.wads.ops.*]`). This is a diagnostic,
+so it never raises: a malformed value is reported as its `repr`.
+
+```pycon
+>>> cfg = lambda t: CIConfig({"tool": {"wads": {"ci": {"testing": t}}}})
+>>> cfg({"system_dependencies": ["ffmpeg"]}).ignored_system_dependencies
+['ffmpeg']
+>>> cfg({"system_dependencies": {"ubuntu": ["ffmpeg"], "macos": "sox"}}).ignored_system_dependencies
+['ubuntu: ffmpeg', 'macos: sox']
+>>> cfg({"system_dependencies": {"ubuntu": 3}}).ignored_system_dependencies
+['ubuntu: 3']
+>>> cfg({"system_dependencies": "ffmpeg libsndfile1"}).ignored_system_dependencies
+['ffmpeg libsndfile1']
+>>> cfg({}).ignored_system_dependencies
+[]
 ```
 
 #### *property* install_extras *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
@@ -543,7 +566,7 @@ True
 False
 ```
 
-#### stub_secret_names(, always=('PYPI_PASSWORD',))
+#### stub_secret_names(`*`, always=('PYPI_PASSWORD',))
 
 GitHub *secret* names the caller stub should pass to the reusable workflow.
 
@@ -721,7 +744,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 One `[[tool.wads.ci.testing.pinned]]` entry: one more test leg of the validation
 job, with `requirements` resolved together with the project, on `python_version`.
 
-#### *classmethod* from_entry(entry, , default_name, pytest_args, python_version)
+#### *classmethod* from_entry(entry, `*`, default_name, pytest_args, python_version)
 
 Validate one declared entry, filling the defaults it leaves out.
 
@@ -792,6 +815,20 @@ ignored `[tool.wads.ci.commands]` key (single line: it goes in a workflow comman
 ```pycon
 >>> ignored_commands_message("lint", ["ruff check ."])
 '[tool.wads.ci.commands].lint (ruff check .) is not run by CI: only pre_test and post_test are. CI runs pytest, ruff and the formatter from [tool.wads.ci.testing] and [tool.wads.ci.quality].'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.ci_config.ignored_system_dependencies_message(deps)
+
+The sentence both `read_ci_config` and `wads ci-local` say about a legacy
+`[tool.wads.ci.testing].system_dependencies` value, as listed by
+`CIConfig.ignored_system_dependencies` (single line: it goes in a workflow command).
+
+```pycon
+>>> ignored_system_dependencies_message(["ffmpeg", "libsndfile1"])
+'[tool.wads.ci.testing].system_dependencies (ffmpeg, libsndfile1) is not installed by CI: declare the packages under [tool.wads.ops.*] instead.'
 ```
 
 * **Return type:**

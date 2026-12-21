@@ -120,7 +120,7 @@ The release version: next patch after the last tag, unless the file is higher.
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)]
 
-### wads.subpackages.plan_release(package, , tags, committed_version, changed_since)
+### wads.subpackages.plan_release(package, `*`, tags, committed_version, changed_since)
 
 The version to release for `package` now, or `None` when it does not release.
 
@@ -155,7 +155,7 @@ The version to release for `package` now, or `None` when it does not release.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.subpackages.subpackage_configs(pyproject, , read_pyproject)
+### wads.subpackages.subpackage_configs(pyproject, `*`, read_pyproject)
 
 The repo’s [`SubPackage`](#wads.subpackages.SubPackage) list (empty when it declares none).
 

@@ -94,7 +94,7 @@ subsequent `git clone`).
 
 Entry point of the `populate` console script.
 
-### wads.populate.populate_pkg_dir(pkg_dir, version='0.0.1', description='There is a bit of an air of mystery around this project...', , root_url=None, author=None, license='mit', description_file='README.md', keywords=[], install_requires=[], long_description='file:README.md', long_description_content_type='text/markdown', include_pip_install_instruction_in_readme=True, verbose=True, overwrite=(), defaults_from=None, create_docsrc=False, skip_docsrc_gen=False, skip_ci_def_gen=False, migrate=False, create_gitattributes=True, create_setup_py=False, create_community_files=False, version_control_system=None, ci_def_path=None, ci_tpl_path=None, project_type='lib', frontend='', with_npm=False, npm_subdir='js', npm_package_name=None, npm_version=None, npm_package_manager='npm', create_tests=False, native='', \*\*configs)
+### wads.populate.populate_pkg_dir(pkg_dir, version='0.0.1', description='There is a bit of an air of mystery around this project...', `*`, root_url=None, author=None, license='mit', description_file='README.md', keywords=[], install_requires=[], long_description='file:README.md', long_description_content_type='text/markdown', include_pip_install_instruction_in_readme=True, verbose=True, overwrite=(), defaults_from=None, create_docsrc=False, skip_docsrc_gen=False, skip_ci_def_gen=False, migrate=False, create_gitattributes=True, create_setup_py=False, create_community_files=False, version_control_system=None, ci_def_path=None, ci_tpl_path=None, project_type='lib', frontend='', with_npm=False, npm_subdir='js', npm_package_name=None, npm_version=None, npm_package_manager='npm', create_tests=False, native='', \*\*configs)
 
 Populate project directory root with useful packaging files, if they’re missing.
 
@@ -188,7 +188,7 @@ git clone a repository and set the resulting folder up for packaging.
 
 Just copy over setup.py and pack.py (moving the original to be prefixed by ‘_’
 
-### wads.populate.write_pyproject_configs(pkg_dir, configs, , native='')
+### wads.populate.write_pyproject_configs(pkg_dir, configs, `*`, native='')
 
 Write pyproject.toml file from template and configs.
 

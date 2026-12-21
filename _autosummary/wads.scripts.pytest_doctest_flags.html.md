@@ -20,7 +20,7 @@ nothing; stdlib only. Used by
 | [`pytest_args_say`](#wads.scripts.pytest_doctest_flags.pytest_args_say)(pytest_args)                   | What a pytest argument string says about the flags: `-o` / `--override-ini` and `-c`. |
 | [`repo_sets_doctest_optionflags`](#wads.scripts.pytest_doctest_flags.repo_sets_doctest_optionflags)([repo, ...])     | Whether the pytest config file pytest itself would pick sets `doctest_optionflags`.   |
 
-### wads.scripts.pytest_doctest_flags.doctest_optionflags_arg(repo=None, , pytest_args='')
+### wads.scripts.pytest_doctest_flags.doctest_optionflags_arg(repo=None, `*`, pytest_args='')
 
 The `-o` value to pass, or `''` when the repo’s own pytest config wins.
 
@@ -54,7 +54,7 @@ True
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### wads.scripts.pytest_doctest_flags.repo_sets_doctest_optionflags(repo='.', , config_file=None)
+### wads.scripts.pytest_doctest_flags.repo_sets_doctest_optionflags(repo='.', `*`, config_file=None)
 
 Whether the pytest config file pytest itself would pick sets `doctest_optionflags`.
 

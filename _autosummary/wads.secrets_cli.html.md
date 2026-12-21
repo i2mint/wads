@@ -49,7 +49,7 @@ you can’t accidentally commit a secret *value* as a name.
 | [`stub_transport_mode`](#wads.secrets_cli.stub_transport_mode)(ci_file)                    | Classify the repo's `ci.yml`: `'json'`, `'named'`, `'inline'`, or `None`.     |
 | [`superset`](#wads.secrets_cli.superset)()                                      | Print the wads secret superset (names a stub may pass).                       |
 
-### wads.secrets_cli.add(var_name, secret_name=None, , repo=None, kind='extra', value=None, github=True, variable=False, pyproject='pyproject.toml', ci_file='.github/workflows/ci.yml')
+### wads.secrets_cli.add(var_name, secret_name=None, `*`, repo=None, kind='extra', value=None, github=True, variable=False, pyproject='pyproject.toml', ci_file='.github/workflows/ci.yml')
 
 Configure a CI value: declare it in pyproject, transport it, set its value.
 
@@ -66,7 +66,7 @@ Configure a CI value: declare it in pyproject, transport it, set its value.
     need no transport at all: the reusable workflow reads the caller’s
     `vars` context directly and declared env vars fall back to it.
 
-### wads.secrets_cli.add_env_var_to_pyproject(pyproject_path, var_name, secret_name, , kind='extra', variable=False)
+### wads.secrets_cli.add_env_var_to_pyproject(pyproject_path, var_name, secret_name, `*`, kind='extra', variable=False)
 
 Add `var_name` to `[tool.wads.ci.env]`; record alias if names differ.
 
@@ -92,7 +92,7 @@ List the env vars configured in `[tool.wads.ci.env]`.
 
 `wads-secrets` CLI entry point (argparse-based).
 
-### wads.secrets_cli.set_github_secret(repo, secret_name, value, , variable=False)
+### wads.secrets_cli.set_github_secret(repo, secret_name, value, `*`, variable=False)
 
 Set a secret (or, with `variable=True`, a repo variable) via `gh`.
 

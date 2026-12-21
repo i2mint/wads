@@ -75,7 +75,7 @@ python pack.py go
 
 The commands `pack` exposes, in the order they appear in `pack --help`.
 
-### wads.pack.check_in(commit_message, , work_tree='.', git_dir=None, auto_choose_default_action=False, bypass_docstring_validation=False, bypass_tests=False, bypass_code_formatting=False, verbose=False, pre_git_hooks=())
+### wads.pack.check_in(commit_message, `*`, work_tree='.', git_dir=None, auto_choose_default_action=False, bypass_docstring_validation=False, bypass_tests=False, bypass_code_formatting=False, verbose=False, pre_git_hooks=())
 
 Validate, normalize, stage, commit and push your local changes to a remote repository.
 
@@ -90,7 +90,7 @@ Validate, normalize, stage, commit and push your local changes to a remote repos
   * **verbose** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Set to True if you want to log extra information during the process. Defaults to False.
   * **pre_git_hooks** ([`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – A sequence of git commands to run before the git commit. Defaults to ().
 
-### wads.pack.current_pypi_version(pkg_dir, , name=None, use_requests=True)
+### wads.pack.current_pypi_version(pkg_dir, `*`, name=None, use_requests=True)
 
 Return version of package on pypi.python.org using json.
 
@@ -106,7 +106,7 @@ when the package isn’t on PyPI instead of raising.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### wads.pack.extract_pkg_dir_and_name(pkg_spec, , validate=True)
+### wads.pack.extract_pkg_dir_and_name(pkg_spec, `*`, validate=True)
 
 Extracts the pkg_dir and pkg_dirname from the input `pkg_spec`.
 Optionally validates the pkg_dir is actually one (has a pkg_name/_\_init_\_.py file)
@@ -176,7 +176,7 @@ Read more: [https://github.com/i2mint/wads/discussions/7#discussioncomment-97616
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.pack.get_name_from_configs(pkg_dir, , assert_exists=True, validate_name=True)
+### wads.pack.get_name_from_configs(pkg_dir, `*`, assert_exists=True, validate_name=True)
 
 Get name from local config file (pyproject.toml or setup.cfg)
 
@@ -188,7 +188,7 @@ Optionally validates some naming rules.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.pack.go(pkg_dir, , version=None, publish_docs_to=None, verbose=True, skip_git_commit=False, answer_yes_to_all_prompts=False, twine_upload_options_str='', keep_dist_pkgs=False, commit_message='')
+### wads.pack.go(pkg_dir, `*`, version=None, publish_docs_to=None, verbose=True, skip_git_commit=False, answer_yes_to_all_prompts=False, twine_upload_options_str='', keep_dist_pkgs=False, commit_message='')
 
 Update version, package and deploy:
 Runs in a sequence: increment_configs_version, update_setup_cfg, run_setup, twine_upload_dist
@@ -199,7 +199,7 @@ Runs in a sequence: increment_configs_version, update_setup_cfg, run_setup, twin
   * **skip_git_commit** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to skip the git commit and push step
   * **answer_yes_to_all_prompts** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If you do git commit and push, whether to ask confirmation after showing status
 
-### wads.pack.goo(pkg_dir, commit_message, , git_dir=None, auto_choose_default_action=False, bypass_docstring_validation=False, bypass_tests=False, bypass_code_formatting=False, verbose=False)
+### wads.pack.goo(pkg_dir, commit_message, `*`, git_dir=None, auto_choose_default_action=False, bypass_docstring_validation=False, bypass_tests=False, bypass_code_formatting=False, verbose=False)
 
 Validate, normalize, stage, commit and push your local changes to a remote repository.
 
@@ -213,7 +213,7 @@ Validate, normalize, stage, commit and push your local changes to a remote repos
   * **bypass_code_formatting** ([*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional*) – Set to True if you don’t want the code to be automatically formatted using axblack. Defaults to False.
   * **verbose** ([*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional*) – Set to True if you want to log extra information during the process. Defaults to False.
 
-### wads.pack.highest_pypi_version(pkg_dir, , name=None, use_requests=True)
+### wads.pack.highest_pypi_version(pkg_dir, `*`, name=None, use_requests=True)
 
 Return version of package on pypi.python.org using json.
 
@@ -236,7 +236,7 @@ Make ah http request to url and get json, and return as python dict
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### wads.pack.increment_configs_version(pkg_dir, , version=None)
+### wads.pack.increment_configs_version(pkg_dir, `*`, version=None)
 
 Increment version in config file (pyproject.toml and/or setup.cfg).
 
@@ -281,7 +281,7 @@ keywords =
 * **Return type:**
   [`Generator`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Generator)
 
-### wads.pack.process_missing_module_docstrings(, pkg_dir, action='input', exceptions=(), docstr_template='"""\\n{user_input}\\n"""\\n')
+### wads.pack.process_missing_module_docstrings(`*`, pkg_dir, action='input', exceptions=(), docstr_template='"""\\n{user_input}\\n"""\\n')
 
 Goes through modules of package, sees which ones don’t have docstrings,
 and gives you the option to write one.
@@ -314,7 +314,7 @@ Printing lines helps you write an informed module docstring
 
 Get version from pyproject.toml file.
 
-### wads.pack.read_and_resolve_setup_configs(pkg_dir, , new_deploy=False, version=None, assert_names=True)
+### wads.pack.read_and_resolve_setup_configs(pkg_dir, `*`, new_deploy=False, version=None, assert_names=True)
 
 make setup params and call setup
 
@@ -342,11 +342,11 @@ Get version from setup.cfg file.
 
 Filter out and return version strings in (versioning) descending order.
 
-### wads.pack.twine_upload_dist(pkg_dir, , options_str=None)
+### wads.pack.twine_upload_dist(pkg_dir, `*`, options_str=None)
 
 Publish to pypi. Runs `python -m twine upload dist/*`
 
-### wads.pack.update_setup_cfg(pkg_dir, , new_deploy=False, version=None, verbose=True)
+### wads.pack.update_setup_cfg(pkg_dir, `*`, new_deploy=False, version=None, verbose=True)
 
 Update setup.cfg or pyproject.toml.
 If version is not given, will ask pypi (via http request) what the current version
@@ -402,7 +402,7 @@ You get the versions input from the `versions_from_different_sources` function.
 * **Returns:**
   The versions if they are valid
 
-### wads.pack.versions_from_pypi(pkg_dir, , name=None, use_requests=True)
+### wads.pack.versions_from_pypi(pkg_dir, `*`, name=None, use_requests=True)
 
 Return version of package on pypi.python.org using json.
 

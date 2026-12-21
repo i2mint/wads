@@ -34,7 +34,7 @@ Key capabilities:
 | [`setup_opsward_for_project`](#wads.project_setup.setup_opsward_for_project)(pkg_dir)                   | Set up AI agent configuration using opsward, if available.                                      |
 | [`setup_project`](#wads.project_setup.setup_project)(name, \*[, description, org, ...])     | Orchestrate full project creation.                                                              |
 
-### wads.project_setup.check_name_availability(name, , org=None, npm=False, github=False)
+### wads.project_setup.check_name_availability(name, `*`, org=None, npm=False, github=False)
 
 Check a package name’s validity and availability on PyPI (and optionally npm, GitHub).
 
@@ -57,7 +57,7 @@ True
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### wads.project_setup.check_names(names, , org=None, \*\*kwargs)
+### wads.project_setup.check_names(names, `*`, org=None, \*\*kwargs)
 
 Check multiple names for availability (kwargs: `npm`, `github`, see
 `check_name_availability`). Returns a list of result dicts.
@@ -65,7 +65,7 @@ Check multiple names for availability (kwargs: `npm`, `github`, see
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### wads.project_setup.create_github_repo(name, , org=None, description='', public=False, clone=True, clone_dir=None)
+### wads.project_setup.create_github_repo(name, `*`, org=None, description='', public=False, clone=True, clone_dir=None)
 
 Create a GitHub repository via the `gh` CLI.
 
@@ -86,7 +86,7 @@ Create a GitHub repository via the `gh` CLI.
   * [**EnvironmentError**](https://docs.python.org/3/builtins/exceptions.html#EnvironmentError) – If `gh` CLI is not available.
   * [**CalledProcessError**](https://docs.python.org/3/library/subprocess.html#subprocess.CalledProcessError) – If repo creation fails.
 
-### wads.project_setup.create_misc_docs(pkg_dir, , sections=None)
+### wads.project_setup.create_misc_docs(pkg_dir, `*`, sections=None)
 
 Create misc/docs/ directory with template markdown files.
 
@@ -129,7 +129,7 @@ to a new repo, so not setting the secret alone does not stop the first push publ
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### wads.project_setup.ensure_pypi_secret(repo, , pyproject, environ=None, pypirc=None, secret_name='PYPI_PASSWORD')
+### wads.project_setup.ensure_pypi_secret(repo, `*`, pyproject, environ=None, pypirc=None, secret_name='PYPI_PASSWORD')
 
 Give `repo` a `PYPI_PASSWORD` Actions secret when its CI will need one.
 
@@ -152,14 +152,14 @@ not `set`).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### wads.project_setup.github_repo_url(name, , org=None)
+### wads.project_setup.github_repo_url(name, `*`, org=None)
 
 Return the GitHub repository URL for org/name.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.project_setup.is_available_on_github(name, , org=None)
+### wads.project_setup.is_available_on_github(name, `*`, org=None)
 
 Check if a repository name is available on GitHub.
 
@@ -169,7 +169,7 @@ Returns True if no repo exists at org/name.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### wads.project_setup.is_available_on_npm(name, , timeout=10)
+### wads.project_setup.is_available_on_npm(name, `*`, timeout=10)
 
 Check if a package name is unclaimed on the npm registry (HTTP 404 = free).
 
@@ -228,7 +228,7 @@ Return the PyPI project page URL for a package name.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.project_setup.repo_exists(name, , org=None)
+### wads.project_setup.repo_exists(name, `*`, org=None)
 
 Check if a GitHub repository exists at org/name.
 
@@ -244,7 +244,7 @@ Returns True if opsward ran successfully, False if not available.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### wads.project_setup.setup_project(name, , description='', org=None, author=None, license='mit', root_url=None, proj_rootdir=None, create_repo=True, populate=True, create_devdocs=False, setup_opsward=False, set_pypi_secret=True, public=False, verbose=True)
+### wads.project_setup.setup_project(name, `*`, description='', org=None, author=None, license='mit', root_url=None, proj_rootdir=None, create_repo=True, populate=True, create_devdocs=False, setup_opsward=False, set_pypi_secret=True, public=False, verbose=True)
 
 Orchestrate full project creation.
 

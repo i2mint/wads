@@ -194,7 +194,7 @@ Returns `(success, error_message)` like [`install_dependency()`](#wads.install_s
 * **Return type:**
   [`Tuple`](https://docs.python.org/3/library/typing.html#typing.Tuple)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool), [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### wads.install_system_deps.install_dependency(dep_name, install_cmds, timeout=300, , retries=2, backoff=5, sleep=None, apt_lock_timeout=120)
+### wads.install_system_deps.install_dependency(dep_name, install_cmds, timeout=300, `*`, retries=2, backoff=5, sleep=None, apt_lock_timeout=120)
 
 Install a dependency using install commands.
 
@@ -211,7 +211,7 @@ Install a dependency using install commands.
 * **Return type:**
   [`Tuple`](https://docs.python.org/3/library/typing.html#typing.Tuple)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool), [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### wads.install_system_deps.install_system_dependencies(pyproject_path='.', platform=None, skip_check=False, verbose=True, , default_install_timeout=None, default_install_retries=2, apt_lock_timeout=120, install=None, is_installed=None)
+### wads.install_system_deps.install_system_dependencies(pyproject_path='.', platform=None, skip_check=False, verbose=True, `*`, default_install_timeout=None, default_install_retries=2, apt_lock_timeout=120, install=None, is_installed=None)
 
 Install system dependencies from pyproject.toml.
 

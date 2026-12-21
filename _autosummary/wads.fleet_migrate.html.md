@@ -41,7 +41,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Outcome of attempting to stub-migrate one repo.
 
-### wads.fleet_migrate.fleet_stub(, limit=20, select_category='uv_current', state_file=PosixPath('/home/runner/Downloads/wads_ci_diagnosis.json'), dry_run=False, pin='@master', commit_message='ci: switch to wads reusable workflow stub', order_by='git_recency')
+### wads.fleet_migrate.fleet_stub(`*`, limit=20, select_category='uv_current', state_file=PosixPath('/home/runner/Downloads/wads_ci_diagnosis.json'), dry_run=False, pin='@master', commit_message='ci: switch to wads reusable workflow stub', order_by='git_recency')
 
 Stub-migrate up to `limit` repos, picked from the sweep state file.
 
@@ -60,7 +60,7 @@ Stub-migrate up to `limit` repos, picked from the sweep state file.
 * **Returns:**
   List of [`RepoResult`](#wads.fleet_migrate.RepoResult), one per attempted repo (empty for dry-run).
 
-### wads.fleet_migrate.migrate_one_to_stub(repo_path, , pin='@master', commit_message='ci: switch to wads reusable workflow stub', workflow_path='.github/workflows/ci.yml')
+### wads.fleet_migrate.migrate_one_to_stub(repo_path, `*`, pin='@master', commit_message='ci: switch to wads reusable workflow stub', workflow_path='.github/workflows/ci.yml')
 
 Stub-migrate one repo end-to-end: sync, rewrite, commit, push.
 
@@ -81,7 +81,7 @@ Load the wads-ci-sweep state file.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### wads.fleet_migrate.select_candidates(state, , category='uv_current', limit=20, order_by='git_recency')
+### wads.fleet_migrate.select_candidates(state, `*`, category='uv_current', limit=20, order_by='git_recency')
 
 Pick which packages to migrate, in priority order.
 

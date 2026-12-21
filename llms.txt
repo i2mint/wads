@@ -2,36 +2,35 @@
 
 > Tools for packaging and publishing to pypi for those who just do not want to deal with it
 
-
 ## Pages
 
-- [wads](index.html.md): wads creates, configures and publishes Python packages: a new project gets a Hatchling &#96;pyproject.to...
-- [API reference](api.html.md): | &#96;wads&#96;   | Console Scripts   |
+- [wads](index.html.md): wads creates, configures and publishes Python packages: a new project gets a Hatchling pyproject.tom...
+- [API reference](api.html.md): | wads | Console Scripts |
 - [wads](_autosummary/wads.html.md): To see available commands
 - [wads.agents](_autosummary/wads.agents.html.md): Wads AI Agents
 - [wads.agents.ci_debug_agent](_autosummary/wads.agents.ci_debug_agent.html.md): CI Debugging Agent for Wads
 - [wads.agents.dependency_resolver](_autosummary/wads.agents.dependency_resolver.html.md): Dependency Resolver Agent
 - [wads.agents.test_analyzer](_autosummary/wads.agents.test_analyzer.html.md): Test Failure Analyzer Agent
 - [wads.ci_config](_autosummary/wads.ci_config.html.md): Utilities for reading and applying CI configuration from pyproject.toml.
-- [wads.ci_local](_autosummary/wads.ci_local.html.md): Do locally what the wads CI would have done: the same &#96;&#91;tool.wads.ci&#93;&#96;, no Actions minutes.
+- [wads.ci_local](_autosummary/wads.ci_local.html.md): Do locally what the wads CI would have done: the same &#91;tool.wads.ci&#93;, no Actions minutes.
 - [wads.ci_secrets](_autosummary/wads.ci_secrets.html.md): Canonical registry of CI secret names for wads-managed projects.
-- [wads.ci_trigger](_autosummary/wads.ci_trigger.html.md): On-demand CI: render a repo’s caller stub from &#96;&#91;tool.wads.ci.trigger&#93;&#96;, and flip
+- [wads.ci_trigger](_autosummary/wads.ci_trigger.html.md): On-demand CI: render a repo’s caller stub from &#91;tool.wads.ci.trigger&#93;, and flip
 - [wads.config_comparison](_autosummary/wads.config_comparison.html.md): Compare project configuration files (pyproject.toml, setup.cfg, MANIFEST.in) against templates.
-- [wads.docs_ignore](_autosummary/wads.docs_ignore.html.md): Remove the legacy &#96;docs/&#42;&#96; line from a repo’s &#96;.gitignore&#96; (i2mint/wads#249).
+- [wads.docs_ignore](_autosummary/wads.docs_ignore.html.md): Remove the legacy docs/&#42; line from a repo’s .gitignore (i2mint/wads#249).
 - [wads.docs_redirects](_autosummary/wads.docs_redirects.html.md): Redirect stubs for GitHub Pages sites whose project moved to another owner (i2mint/wads#248).
 - [wads.fleet_migrate](_autosummary/wads.fleet_migrate.html.md): Batch migration helpers across the user’s local Python ecosystem.
 - [wads.import_timing](_autosummary/wads.import_timing.html.md): Time module imports warm, in a fresh interpreter (issue #207).
 - [wads.install_skills](_autosummary/wads.install_skills.html.md): Install wads Claude Code skills to ~/.claude/skills/ for global availability.
-- [wads.install_system_deps](_autosummary/wads.install_system_deps.html.md): Install system dependencies from &#91;tool.wads.ops.&#92;&#42;&#93; sections in pyproject.toml.
+- [wads.install_system_deps](_autosummary/wads.install_system_deps.html.md): Install system dependencies from &#91;tool.wads.ops.&#42;&#93; sections in pyproject.toml.
 - [wads.licence_check](_autosummary/wads.licence_check.html.md): Audit the licence perimeter of a package’s installed dependency closure.
-- [wads.licensing](_autosummary/wads.licensing.html.md): | &#96;get_licenses&#96;(&#91;refresh&#93;)                                                                         ...
+- [wads.licensing](_autosummary/wads.licensing.html.md): | get_licenses(&#91;refresh&#93;) | |
 - [wads.migration](_autosummary/wads.migration.html.md): Migration tools for converting old setuptools/CI configurations to modern formats.
 - [wads.native_build](_autosummary/wads.native_build.html.md): Native (compiled-extension) builds: which repos get one, for which targets.
-- [wads.npm_config](_autosummary/wads.npm_config.html.md): Read NPM CI configuration from a &#96;package.json&#96; &#96;wads.ci&#96; block.
-- [wads.npm_trust](_autosummary/wads.npm_trust.html.md): &#96;wads npm-trust&#96;: find a repo’s npm publishers and attach Trusted Publishers.
+- [wads.npm_config](_autosummary/wads.npm_config.html.md): Read NPM CI configuration from a package.json wads.ci block.
+- [wads.npm_trust](_autosummary/wads.npm_trust.html.md): wads npm-trust: find a repo’s npm publishers and attach Trusted Publishers.
 - [wads.pack](_autosummary/wads.pack.html.md): Utils to package and publish.
 - [wads.populate](_autosummary/wads.populate.html.md): Populate a package directory with useful packaging files.
-- [wads.profiles](_autosummary/wads.profiles.html.md): Declarative generation &#42;profiles&#42; and &#42;overlays&#42; built on the engine.
+- [wads.profiles](_autosummary/wads.profiles.html.md): Declarative generation profiles and overlays built on the engine.
 - [wads.project_setup](_autosummary/wads.project_setup.html.md): Project setup utilities: name checking, GitHub operations, and orchestration.
 - [wads.repo_audit](_autosummary/wads.repo_audit.html.md): Read-only health audit of a (wads-managed) Python repo.
 - [wads.scripts](_autosummary/wads.scripts.html.md): CI and automation scripts for wads.
@@ -40,26 +39,26 @@
 - [wads.scripts.read_ci_config](_autosummary/wads.scripts.read_ci_config.html.md): Read CI Configuration and Export to GitHub Actions
 - [wads.scripts.set_env_vars](_autosummary/wads.scripts.set_env_vars.html.md): Set Environment Variables from GitHub Secrets
 - [wads.scripts.validate_ci_env](_autosummary/wads.scripts.validate_ci_env.html.md): CI Environment Validation Script
-- [wads.scripts.cargo_test_args](_autosummary/wads.scripts.cargo_test_args.html.md): Print the &#96;cargo test&#96; arguments for a maturin package (issue #166).
-- [wads.scripts.export_ci_env](_autosummary/wads.scripts.export_ci_env.html.md): Export the pyproject-declared CI environment to &#96;$GITHUB_ENV&#96;.
+- [wads.scripts.cargo_test_args](_autosummary/wads.scripts.cargo_test_args.html.md): Print the cargo test arguments for a maturin package (issue #166).
+- [wads.scripts.export_ci_env](_autosummary/wads.scripts.export_ci_env.html.md): Export the pyproject-declared CI environment to $GITHUB_ENV.
 - [wads.scripts.npm_publish_guard](_autosummary/wads.scripts.npm_publish_guard.html.md): Refuse an npm publish that would reuse the previous PyPI release’s number (i2mint/wads#210).
-- [wads.scripts.plan_subpackages](_autosummary/wads.scripts.plan_subpackages.html.md): Decide which subpackages release now (&#96;&#91;&#91;tool.wads.ci.packages&#93;&#93;&#96;, i2mint/wads#220).
-- [wads.scripts.pytest_doctest_flags](_autosummary/wads.scripts.pytest_doctest_flags.html.md): Print the &#96;-o doctest_optionflags=...&#96; pytest argument CI should add, if any.
-- [wads.scripts.run_ci_commands](_autosummary/wads.scripts.run_ci_commands.html.md): Run the &#96;&#91;tool.wads.ci.commands&#93;&#96; &#96;pre_test&#96; / &#96;post_test&#96; lists in CI.
-- [wads.scripts.stamp_subpackage_version](_autosummary/wads.scripts.stamp_subpackage_version.html.md): Write a release version into a subpackage’s &#96;pyproject.toml&#96; (i2mint/wads#220).
-- [wads.scripts.sync_version](_autosummary/wads.scripts.sync_version.html.md): Write the release version into the manifests &#96;&#91;tool.wads.ci.version&#93;.sync&#96; lists.
-- [wads.secrets_cli](_autosummary/wads.secrets_cli.html.md): &#96;wads-secrets&#96; — manage the CI secrets/env vars of a wads-managed repo.
+- [wads.scripts.plan_subpackages](_autosummary/wads.scripts.plan_subpackages.html.md): Decide which subpackages release now (&#91;&#91;tool.wads.ci.packages&#93;&#93;, i2mint/wads#220).
+- [wads.scripts.pytest_doctest_flags](_autosummary/wads.scripts.pytest_doctest_flags.html.md): Print the -o doctest_optionflags=... pytest argument CI should add, if any.
+- [wads.scripts.run_ci_commands](_autosummary/wads.scripts.run_ci_commands.html.md): Run the &#91;tool.wads.ci.commands&#93; pre_test / post_test lists in CI.
+- [wads.scripts.stamp_subpackage_version](_autosummary/wads.scripts.stamp_subpackage_version.html.md): Write a release version into a subpackage’s pyproject.toml (i2mint/wads#220).
+- [wads.scripts.sync_version](_autosummary/wads.scripts.sync_version.html.md): Write the release version into the manifests &#91;tool.wads.ci.version&#93;.sync lists.
+- [wads.secrets_cli](_autosummary/wads.secrets_cli.html.md): wads-secrets — manage the CI secrets/env vars of a wads-managed repo.
 - [wads.setup_utils](_autosummary/wads.setup_utils.html.md): Utilities for setting up packages based on pyproject.toml configuration.
 - [wads.subpackages](_autosummary/wads.subpackages.html.md): Release a second package that lives in a subdirectory of the repo (i2mint/wads#220).
 - [wads.templating](_autosummary/wads.templating.html.md): Declarative, template-source-driven generation engine.
 - [wads.toml_util](_autosummary/wads.toml_util.html.md): Utilities for reading and writing pyproject.toml files.
-- [wads.undeclared_imports](_autosummary/wads.undeclared_imports.html.md): Find imports a project does not declare as dependencies, and prepare its &#96;&#91;tool.wads.ci&#93;&#96;.
+- [wads.undeclared_imports](_autosummary/wads.undeclared_imports.html.md): Find imports a project does not declare as dependencies, and prepare its &#91;tool.wads.ci&#93;.
 - [wads.user_dirs](_autosummary/wads.user_dirs.html.md): Platform-appropriate user directories for wads configuration and data.
-- [wads.util](_autosummary/wads.util.html.md): | &#96;clog&#96;(condition&#91;, func&#93;)                                                                         ...
+- [wads.util](_autosummary/wads.util.html.md): | clog(condition&#91;, func&#93;) | |
 - [wads.version_sync](_autosummary/wads.version_sync.html.md): One version number for a Python package and its npm twin (i2mint/wads#210).
 - [wads.workdirs](_autosummary/wads.workdirs.html.md): Temporary work directories that record their owner, and a sweep for the ones left behind.
-- [For AI agents](ai-agents.html.md): &#96;wads&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-14 02:48 UTC&#42;&#42; from commit &lt;a href="https://github.com/i2m...
+- [For AI agents](ai-agents.html.md): wads ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-21 17:21 UTC from commit f8de555 on branch master, for wads ...
 
 ## Optional
 

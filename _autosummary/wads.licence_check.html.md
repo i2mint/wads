@@ -339,7 +339,7 @@ tolerated. Listing beats silence: a name here is a decision somebody made
 and can be asked about, where a name quietly missing from `forbidden` is
 not.
 
-#### exception_for(name,)
+#### exception_for(name, `/`)
 
 The recorded reason `name` is tolerated, or `''`.
 
@@ -358,7 +358,7 @@ somebody believes they already adjudicated.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### *classmethod* from_mapping(config,)
+#### *classmethod* from_mapping(config, `/`)
 
 Build a policy from a `[tool.wads.licence]` table.
 
@@ -416,28 +416,28 @@ migration rather than with a bare “unknown key”:
 * **Return type:**
   [`LicencePolicy`](#wads.licence_check.LicencePolicy)
 
-#### *classmethod* from_pyproject(pkg_dir='.', , , pyproject=None)
+#### *classmethod* from_pyproject(pkg_dir='.', `/`, `*`, pyproject=None)
 
 The policy declared in `[tool.wads.licence]`, or the defaults.
 
 * **Return type:**
   [`LicencePolicy`](#wads.licence_check.LicencePolicy)
 
-#### matched_allowed(declaration,)
+#### matched_allowed(declaration, `/`)
 
 The first permissive pattern `declaration` matches, or `''`.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### matched_forbidden(declaration,)
+#### matched_forbidden(declaration, `/`)
 
 The first forbidden pattern `declaration` matches, or `''`.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### permissive_option(declaration,)
+#### permissive_option(declaration, `/`)
 
 A disjunct of `declaration` that is permissive and not forbidden.
 
@@ -693,7 +693,7 @@ copyleft:
 * **Return type:**
   [`Declaration`](#wads.licence_check.Declaration)
 
-### wads.licence_check.declared_dependencies(pkg_dir='.', , , include_extras=(), pyproject=None)
+### wads.licence_check.declared_dependencies(pkg_dir='.', `/`, `*`, include_extras=(), pyproject=None)
 
 Every distribution the project DECLARES, read from `pyproject.toml`.
 
@@ -726,7 +726,7 @@ The declared licence text alone – [`declare()`](#wads.licence_check.declare) w
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.licence_check.declared_requirements(pkg_dir='.', , , include_extras=(), pyproject=None)
+### wads.licence_check.declared_requirements(pkg_dir='.', `/`, `*`, include_extras=(), pyproject=None)
 
 Every REQUIREMENT STRING the project declares, markers and all.
 
@@ -765,7 +765,7 @@ this project lists `dependencies` in [project].dynamic, so
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### wads.licence_check.has_environment_marker(requirement,)
+### wads.licence_check.has_environment_marker(requirement, `/`)
 
 Whether a requirement is gated on an ENVIRONMENT marker, not just an extra.
 
@@ -815,7 +815,7 @@ Parse `pyproject.toml` from a directory (or a direct path to the file).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### wads.licence_check.readers_for(search_path,)
+### wads.licence_check.readers_for(search_path, `/`)
 
 Metadata readers that see the distributions installed on `search_path`.
 
@@ -855,7 +855,7 @@ The distribution name out of a `Requires-Dist` / requirement string.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### wads.licence_check.search_path_of(python_executable,)
+### wads.licence_check.search_path_of(python_executable, `/`)
 
 The `sys.path` of ANOTHER interpreter, so its packages can be read.
 
@@ -866,7 +866,7 @@ would read *its own* dependencies and report a confident, wrong green.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
-### wads.licence_check.self_check(policy,)
+### wads.licence_check.self_check(policy, `/`)
 
 Prove the policy still detects, and still discriminates. Or refuse to run.
 

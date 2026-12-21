@@ -98,7 +98,7 @@ Raise `ValueError` naming every listed manifest whose version differs.
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### wads.version_sync.npm_publish_refusal(pyproject_data, package_dir, changed_files, subject, , also_inside=())
+### wads.version_sync.npm_publish_refusal(pyproject_data, package_dir, changed_files, subject, `*`, also_inside=())
 
 Why npm-ci must not publish `package_dir` from this push, or `None` when it may.
 

@@ -31,7 +31,7 @@ Key Functions:
 | [`compare_setup_cfg`](#wads.config_comparison.compare_setup_cfg)(actual_path, \*[, ...])   | Analyze setup.cfg and recommend migration to pyproject.toml.            |
 | [`summarize_config_status`](#wads.config_comparison.summarize_config_status)(pkg_dir, \*[, ...]) | Check overall config status of a project.                               |
 
-### wads.config_comparison.compare_ci_workflow(actual_path, template_path='/home/runner/work/wads/wads/wads/data/github_ci_publish_2025.yml', , project_name=None)
+### wads.config_comparison.compare_ci_workflow(actual_path, template_path='/home/runner/work/wads/wads/wads/data/github_ci_publish_2025.yml', `*`, project_name=None)
 
 Compare CI workflow against modern template.
 
@@ -71,7 +71,7 @@ Analyze MANIFEST.in and recommend migration to Hatchling configuration.
 ...     print(analysis['hatchling_config'])
 ```
 
-### wads.config_comparison.compare_pyproject_toml(actual_path, template_path='/home/runner/work/wads/wads/wads/data/pyproject_toml_tpl.toml', , ignore_keys=None, project_name=None)
+### wads.config_comparison.compare_pyproject_toml(actual_path, template_path='/home/runner/work/wads/wads/wads/data/pyproject_toml_tpl.toml', `*`, ignore_keys=None, project_name=None)
 
 Compare actual pyproject.toml against template.
 
@@ -97,7 +97,7 @@ Compare actual pyproject.toml against template.
 ...         print(f"  - {rec}")
 ```
 
-### wads.config_comparison.compare_setup_cfg(actual_path, , warn_about_deprecation=True)
+### wads.config_comparison.compare_setup_cfg(actual_path, `*`, warn_about_deprecation=True)
 
 Analyze setup.cfg and recommend migration to pyproject.toml.
 
@@ -117,7 +117,7 @@ Analyze setup.cfg and recommend migration to pyproject.toml.
 ...     print(analysis['recommendations'])
 ```
 
-### wads.config_comparison.summarize_config_status(pkg_dir, , check_ci=True, project_name=None)
+### wads.config_comparison.summarize_config_status(pkg_dir, `*`, check_ci=True, project_name=None)
 
 Check overall config status of a project.
 

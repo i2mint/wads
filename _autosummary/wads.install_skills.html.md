@@ -23,7 +23,7 @@ wads-install-skills --copy   # Copy files instead of symlinking
 | [`list_available_skills`](#wads.install_skills.list_available_skills)()                      | List skill names bundled with wads.                     |
 | [`main`](#wads.install_skills.main)()                                       | CLI entry point for wads-install-skills.                |
 
-### wads.install_skills.install_skills(, force=False, copy=False, verbose=True)
+### wads.install_skills.install_skills(`*`, force=False, copy=False, verbose=True)
 
 Install wads Claude Code skills to ~/.claude/skills/.
 
