@@ -63,6 +63,14 @@ inputs:
     required: false
     default: ""
 
+  version-sync:
+    description: >-
+      JSON list of the manifests that carry the release version too
+      ([tool.wads.ci.version].sync), e.g. the binding crate's Cargo.toml: ``version`` is
+      written into each before building, not committed. Empty or []: none.
+    required: false
+    default: ""
+
 runs:
   using: "composite"
   steps:
@@ -95,6 +103,16 @@ runs:
         PYPROJECT: ${{ inputs.project-dir }}/pyproject.toml
         STAMP: ${{ inputs.stamp-version }}
       run: python3 -I "$GITHUB_ACTION_PATH/../../wads/scripts/stamp_subpackage_version.py" "$PYPROJECT" "$STAMP"
+
+    # As the publish job does before it builds the sdist: without it the extension is
+    # compiled with the previous release's CARGO_PKG_VERSION.
+    - name: Sync the version into other manifests (not committed)
+      if: inputs.version != '' && inputs.version-sync != '' && inputs.version-sync != '[]'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        FILES: ${{ inputs.version-sync }}
+      run: python3 -I "$GITHUB_ACTION_PATH/../../wads/scripts/sync_version.py" "$VERSION" "$FILES"
 
     - name: Build the wheel
       uses: PyO3/maturin-action@v1

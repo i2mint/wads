@@ -257,7 +257,7 @@ def audit_pyproject(repo, rep):
     # Windows job runs them, LOW when Windows testing is off.
     wads_tool = data.get("tool", {}).get("wads", {})
     on_windows = wads_tool.get("ci", {}).get("testing", {}).get("test_on_windows", True)
-    for warning in unix_only_check_warnings(wads_tool.get("ops", {})):
+    for warning in unix_only_check_warnings(wads_tool.get("ops") or {}):
         rep.add("MEDIUM" if on_windows else "LOW", "ci", warning, "wads-ci-fix")
 
     # testpaths: declared but nonexistent paths are a real ecosystem bug

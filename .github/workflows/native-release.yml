@@ -132,6 +132,7 @@ jobs:
           maturin-args: ${{ fromJson(fromJson(inputs.config).native-options).maturin_args }}
           version: ${{ needs.native-version.outputs.version }}
           pyproject-artifact: wads-release-pyproject
+          version-sync: ${{ fromJson(inputs.config).version-sync }}
           python-version: ${{ fromJson(fromJson(inputs.config).python-versions)[0] }}
 
   publish-native:

@@ -189,7 +189,7 @@ def test_the_commit_action_exposes_its_commit_step_output():
     assert 'echo "commit-sha=' in step["run"]
 
 
-def test_a_failed_tag_push_after_a_replay_names_the_bump_that_landed(
+def test_a_failed_tag_push_after_a_replay_names_the_commit_it_was_built_from(
     remote_and_clone, tmp_path
 ):
     """The built commit is only on the runner, so the clone-restore hint must say so."""
@@ -217,4 +217,6 @@ def test_a_failed_tag_push_after_a_replay_names_the_bump_that_landed(
     )
     assert res.returncode == 1
     assert f"Commit {built} (what was built) exists only on this runner" in res.stdout
-    assert f"Tag the replayed bump commit {_head(clone)}" in res.stdout
+    built_from = _git("rev-parse", f"{built}^", cwd=clone).stdout.strip()
+    assert f"Tag the commit it was built from instead, {built_from}." in res.stdout
+    assert _head(clone) not in res.stdout  # it holds the concurrent merge, unreleased

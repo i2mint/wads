@@ -908,6 +908,39 @@ def test_plan_subpackages_against_a_real_git_repo(tmp_path):
     assert [r["version"] for r in releases] == ["0.1.1"]
 
 
+@pytest.mark.parametrize(
+    "broken, named",
+    [
+        ({"tool": {"wads": {"ci": {"build": {"native": "nope"}}}}}, "nope"),
+        ({"tool": {"wads": "x"}}, "[tool.wads] must be a table"),
+        ({"tool": {"wads": {"ci": {"build": "x"}}}}, "[tool.wads.ci.build] must be"),
+        ({"tool": {"maturin": "x"}}, "[tool.maturin] must be a table"),
+        ({"tool": {"maturin": {"manifest-path": 3}}}, "[tool.maturin].manifest-path"),
+        ({"project": "x"}, "[project] must be a table"),
+        ({"project": {"name": 3}}, "[project].name must be a string"),
+    ],
+)
+def test_a_fault_in_a_subpackage_names_its_file(broken, named):
+    from wads.subpackages import subpackage_configs
+
+    good = {"project": {"name": "a", "version": "0.1.0"}, **MATURIN}
+    root = {"tool": {"wads": {"ci": {"packages": [{"dir": "a"}, {"dir": "b"}]}}}}
+    with pytest.raises(ValueError) as error:
+        subpackage_configs(
+            root, read_pyproject=lambda d: good if d == "a" else {**good, **broken}
+        )
+    assert "in b/pyproject.toml: " in str(error.value) and named in str(error.value)
+
+
+def test_a_syntax_error_in_a_subpackage_names_its_file(tmp_path):
+    from wads.scripts.plan_subpackages import plan
+
+    _subpackages_repo(tmp_path, rust="0.1.0")
+    (tmp_path / "rust" / "pyproject.toml").write_text("x = = 1")
+    with pytest.raises(ValueError, match="in rust/pyproject.toml: "):
+        plan(tmp_path)
+
+
 def _subpackages_repo(path, **versions):
     """A repo with one subpackage ``pkg-<dir>`` per ``dir=version``, and no tag."""
     root = '[project]\nname = "pkg"\nversion = "1.0.0"\n'
@@ -923,6 +956,178 @@ def _subpackages_repo(path, **versions):
     for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "one"]):
         subprocess.run([*git, *args], check=True)
     return git
+
+
+def test_only_a_change_a_person_made_since_the_tag_releases(tmp_path):
+    """The tag is on the bump commit, so the files alone differ in each of these."""
+    from wads.scripts.plan_subpackages import plan
+
+    git = _subpackages_repo(tmp_path, rust="0.1.0")
+
+    def run(*args):
+        subprocess.run([*git, *args], check=True)
+
+    def commit(subject, **files):
+        for name, text in files.items():
+            (tmp_path / name.replace("__", "/")).write_text(text)
+        run("add", ".")
+        run("commit", "-qm", subject)
+
+    def versions():
+        return [r["version"] for r in plan(tmp_path)[0]]
+
+    # The root's release formatted a file of the subpackage, after its tag.
+    run("tag", "pkg-rust-v0.1.0")
+    commit(
+        "**CI** Formatted code + Updated version to 1.0.1 [skip ci]", rust__a="x = 1"
+    )
+    commit("Say more", README="more")
+    assert versions() == []
+    # A person changed it: older than the tag of the next release, it is in that one.
+    commit("Change it (#7)", rust__a="x = 2")
+    assert versions() == ["0.1.1"]
+    run("branch", "older")
+    commit("Change it again", rust__a="x = 3")
+    commit("**CI** pkg-rust version 0.1.1 [skip ci]", rust__bumped="0.1.1")
+    run("tag", "pkg-rust-v0.1.1")
+    run("checkout", "-q", "older")
+    assert versions() == []
+    # Merged before that bump was pushed, it has its files and none of its own.
+    run("checkout", "-q", "-b", "before-the-bump", "pkg-rust-v0.1.1~1")
+    commit("Say even more", README="even more")
+    assert versions() == []
+    # The same as a merge commit, of a branch cut before the change that was released.
+    run("checkout", "-q", "-b", "docs", "pkg-rust-v0.1.0")
+    commit("Say it elsewhere", DOCS="docs")
+    run("checkout", "-q", "before-the-bump")
+    run("merge", "-q", "--no-ff", "-m", "Merge pull request #9", "docs")
+    assert versions() == []
+    run("checkout", "-q", "-b", "pulled", "docs")
+    run("merge", "-q", "--no-ff", "-m", "Merge branch 'main'", "pkg-rust-v0.1.1~1")
+    assert versions() == []
+    run("checkout", "-q", "before-the-bump")
+    commit("**CI** Python version 3.13 [skip ci]", rust__a="x = 4")
+    assert versions() == ["0.1.2"]
+    # Changed, then changed back before any release: there is nothing to ship.
+    run("tag", "pkg-rust-v0.1.2")
+    commit("Change it", rust__a="x = 5")
+    commit("Change it back", rust__a="x = 4")
+    assert versions() == []
+
+
+def test_a_merge_that_brings_old_files_back_releases_them(tmp_path):
+    """Every commit it brings is older than the tag; only the merge is new."""
+    from wads.scripts.plan_subpackages import plan
+
+    git = _subpackages_repo(tmp_path, rust="0.1.0")
+
+    def run(*args):
+        subprocess.run([*git, *args], check=True, capture_output=True)
+
+    run("branch", "undo")
+    bad = tmp_path / "rust" / "a"
+    bad.write_text("x = 1")
+    run("add", ".")
+    run("commit", "-qm", "A change that turns out bad")
+    run("tag", "pkg-rust-v0.1.0")
+    run("checkout", "-q", "-b", "main-again")
+    run("checkout", "-q", "undo")
+    run("commit", "-q", "--allow-empty", "-m", "Start again from here")
+    run("checkout", "-q", "main-again")
+    run("merge", "-q", "--no-commit", "-s", "ours", "undo")
+    bad.unlink()
+    run("add", ".")
+    run("commit", "-qm", "Take the files of the other branch")
+    assert [r["version"] for r in plan(tmp_path)[0]] == ["0.1.1"]
+
+
+def test_when_git_cannot_say_a_subpackage_releases(tmp_path):
+    from wads.scripts.plan_subpackages import changed_since
+
+    _subpackages_repo(tmp_path, rust="0.1.0")
+    assert changed_since(tmp_path, "no-such-tag", "rust")
+
+
+def _refuse_a_stale_plan(tmp_path, *, releases):
+    """What the step of ``sub-publish`` answers for ``pkg`` planned as 0.1.1."""
+    job = yaml.safe_load(UV_CI.read_text())["jobs"]["sub-publish"]
+    step = next(s for s in job["steps"] if s.get("name") == "Refuse a stale plan")
+    output = tmp_path / "output"
+    output.write_text("")
+    env = dict(os.environ, PLANNED="0.1.1", PACKAGE="pkg", GITHUB_OUTPUT=str(output))
+    env["RELEASES"] = json.dumps(releases)
+    ran = subprocess.run(
+        ["bash", "-e", "-c", step["run"]], env=env, capture_output=True, text=True
+    )
+    return ran.returncode, ran.stdout, output.read_text()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the job runs on Linux")
+def test_a_stale_plan_is_refused_and_one_already_released_is_not(tmp_path):
+    this = {"package": "pkg", "version": "0.1.1"}
+    assert _refuse_a_stale_plan(tmp_path, releases=[this]) == (0, "", "publish=true\n")
+    code, said, output = _refuse_a_stale_plan(
+        tmp_path, releases=[{**this, "version": "0.1.2"}]
+    )
+    assert code == 1 and output == ""
+    # "Re-run all jobs" would release the root package a second time.
+    assert "Re-run the job 'Plan subpackage releases'" in said
+    code, said, output = _refuse_a_stale_plan(tmp_path, releases=[])
+    assert (code, output) == (0, "") and "Nothing to publish" in said
+
+
+def test_nothing_is_published_unless_the_plan_still_holds():
+    jobs = yaml.safe_load(UV_CI.read_text())["jobs"]
+    assert jobs["sub-plan"]["name"] == "Plan subpackage releases"
+    steps = jobs["sub-publish"]["steps"]
+    names = [s.get("name") for s in steps]
+    after = steps[names.index("Refuse a stale plan") + 1 :]
+    condition = "steps.fresh.outputs.publish == 'true'"
+    ungated = [s["name"] for s in after if s.get("if") != condition]
+    assert ungated == ["Resolve PyPI token"]  # shared with the root's publish job
+
+
+@bash_required
+def test_a_wheel_is_built_with_the_version_of_the_other_manifests_too(tmp_path):
+    """The binding crate's Cargo.toml: the sdist has it, so must the wheels."""
+    build = yaml.safe_load(
+        (ROOT / "actions" / "build-native-wheel" / "action.yml").read_text()
+    )
+    names = [s["name"] for s in build["runs"]["steps"]]
+    sync = names.index("Sync the version into other manifests (not committed)")
+    assert sync < names.index("Build the wheel")
+    step = build["runs"]["steps"][sync]
+    assert "version-sync != '[]'" in step["if"]
+    # A member of a workspace, whose lockfile is at the workspace's root: `--locked`
+    # refuses to build when the lockfile did not follow.
+    (tmp_path / ".git").mkdir()
+    member = tmp_path / "rust" / "py" / "Cargo.toml"
+    member.parent.mkdir(parents=True)
+    member.write_text('[package]\nname = "py-x"\nversion = "0.1.0"\n')
+    lock = tmp_path / "rust" / "Cargo.lock"
+    lock.write_text('[[package]]\nname = "py-x"\nversion = "0.1.0"\n')
+    given = {"version": "0.2.0", "version-sync": '["rust/py/Cargo.toml"]'}
+    env = {
+        k: given[v.removeprefix("${{ inputs.").removesuffix(" }}")]
+        for k, v in step["env"].items()
+    }
+    action = ROOT / "actions" / "build-native-wheel"
+    subprocess.run(
+        ["bash", "-e", "-c", step["run"]],
+        cwd=tmp_path,
+        env={**os.environ, **env, "GITHUB_ACTION_PATH": str(action)},
+        check=True,
+    )
+    assert '"0.2.0"' in member.read_text() and '"0.2.0"' in lock.read_text()
+    jobs = yaml.safe_load(
+        (ROOT / ".github" / "workflows" / "native-release.yml").read_text()
+    )["jobs"]
+    given = next(
+        s["with"]
+        for s in jobs["native-wheels"]["steps"]
+        if s.get("name") == "Build the wheel"
+    )
+    assert given["version-sync"] == "${{ fromJson(inputs.config).version-sync }}"
 
 
 def test_the_first_plan_asks_for_the_tag_of_a_package_already_on_pypi(tmp_path):

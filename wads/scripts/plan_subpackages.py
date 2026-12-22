@@ -22,6 +22,7 @@ import http.client
 import json
 import os
 import posixpath
+import re
 import subprocess
 import sys
 import urllib.error
@@ -45,6 +46,42 @@ def _git(repo: Path, *args: str, check=True) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["git", "-C", str(repo), *args], capture_output=True, text=True, check=check
     )
+
+
+#: The subject of a commit the release jobs made: the root's, or a subpackage's.
+_CI_COMMIT_RE = re.compile(
+    r"\*\*CI\*\* (Formatted code \+ Updated version .*|\S+ version \d+\.\d+\.\d+( \(built from \w+\))?)"
+    r" \[skip ci\]"
+)
+
+
+def changed_since(repo: Path, tag: str, dir_: str) -> bool:
+    """Whether ``HEAD`` has a change under ``dir_``, made by a person, that ``tag`` has not.
+
+    The files alone do not say it. The tag is on the subpackage's own bump commit, so they
+    also differ when the root's release formatted them, when ``HEAD`` was merged before that
+    bump was pushed, or when ``HEAD`` is *older* than the tag; a release would then ship the
+    same code, or older code, as the newest version. When git cannot say, it is a change:
+    better a release too many than one missed. Two ways to undo a release have nothing new
+    either: a branch pushed back by force to before the tag, and one that merged the tag with
+    ``-s ours``. Raise the version by hand to release those.
+    """
+    # From the tag, then from where HEAD left it (`...`): a merge commit of a branch cut
+    # before the tag is listed below, though it brings nothing of its own.
+    for since in ([tag, "HEAD"], [f"{tag}...HEAD"]):
+        diff = _git(repo, "diff", "--quiet", *since, "--", dir_, check=False)
+        if diff.returncode == 0:
+            return False
+    # Along the first parents too: a merge that takes a side whole is in no other list.
+    for along in ([], ["--first-parent"]):
+        log = _git(
+            repo, "log", *along, "--format=%s", f"{tag}..HEAD", "--", dir_, check=False
+        )
+        if log.returncode != 0:
+            return True
+        if any(not _CI_COMMIT_RE.fullmatch(s) for s in log.stdout.splitlines()):
+            return True
+    return False
 
 
 def pypi_versions(name: str, *, timeout: float = 20) -> list:
@@ -86,21 +123,16 @@ def plan(repo: Path, *, released_versions=lambda name: []) -> tuple[list, list]:
             "version", ""
         )
 
-        def changed_since(tag: str, *, _dir=package.dir) -> bool:
-            # exit 1 = differences; any other failure: assume changed (release > skip)
-            return (
-                _git(
-                    repo, "diff", "--quiet", tag, "HEAD", "--", _dir, check=False
-                ).returncode
-                != 0
-            )
-
         version = sub.plan_release(
-            package, tags=tags, committed_version=committed, changed_since=changed_since
+            package,
+            tags=tags,
+            committed_version=committed,
+            changed_since=lambda tag, dir_=package.dir: changed_since(repo, tag, dir_),
         )
         if version is None:
             print(
-                f"{package.name}: no change under {package.dir}/, not released",
+                f"{package.name}: no change under {package.dir}/ since its last tag, but "
+                "for the release jobs' own commits: not released",
                 file=sys.stderr,
             )
             continue

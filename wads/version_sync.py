@@ -21,8 +21,8 @@ that publish (see its docstring).
 
 ``package.json`` (npm) and ``Cargo.toml`` (a crate that ships with the Python package, as a
 maturin binding crate does) are supported. A Cargo manifest's version is ``[package].version``,
-or ``[workspace.package].version`` when the crate inherits it; the ``Cargo.lock`` beside it
-follows (the crates that take the version: the manifest's own, and the workspace members that inherit it), so
+or ``[workspace.package].version`` when the crate inherits it; the ``Cargo.lock`` beside it,
+or at the root of its workspace, follows (the crates that take the version: the manifest's own, and the workspace members that inherit it), so
 ``cargo build --locked`` still passes. A crate that has its own release line on crates.io
 should not be listed. This module imports only the standard library (and ``wads.ci_config``, which
 does too), because the CI scripts load it by path from the wads checkout
@@ -188,8 +188,25 @@ def _set_cargo_lock_version(lock: Path, names: set, new: str) -> bool:
     return changed
 
 
+def _cargo_locks_of(manifest: Path) -> "list[Path]":
+    """Every ``Cargo.lock`` from beside ``manifest`` up to the repository's root (``.git``).
+
+    A member's version is in the one at its workspace's root. Which directory that is does
+    not matter here: only the blocks of the crates that take the version are rewritten.
+    Outside a repository, only the one beside it.
+    """
+    found = []
+    for directory in Path(manifest).resolve().parents:
+        if (directory / "Cargo.lock").is_file():
+            found.append(directory / "Cargo.lock")
+        if (directory / ".git").exists():
+            return found
+    beside = Path(manifest).with_name("Cargo.lock")
+    return [beside] if beside.is_file() else []
+
+
 def set_cargo_version(path: Path, version: str) -> list[Path]:
-    """Write ``version`` into a ``Cargo.toml`` (and the ``Cargo.lock`` beside it).
+    """Write ``version`` into a ``Cargo.toml`` (and into its ``Cargo.lock``).
 
     Returns the files written. Only the version line changes, in the file's own layout.
 
@@ -224,12 +241,12 @@ def set_cargo_version(path: Path, version: str) -> list[Path]:
     )
     path.write_bytes("".join(lines).encode("utf-8"))
     written = [path]
-    lock = path.with_name("Cargo.lock")
-    # Even when the manifest is already at ``version``: a replayed bump can leave the lock behind.
-    if lock.is_file() and _set_cargo_lock_version(
-        lock, _synced_crate_names(path, text), version
-    ):
-        written.append(lock)
+    names = _synced_crate_names(path, text)
+    written += [
+        lock
+        for lock in _cargo_locks_of(path)
+        if _set_cargo_lock_version(lock, names, version)
+    ]
     return written
 
 
@@ -294,7 +311,7 @@ def set_json_version(path: Path, version: str) -> None:
 
 
 def set_manifest_version(manifest: Path, version: str) -> list[Path]:
-    """Write ``version`` into ``manifest`` and the lockfile beside it (npm or Cargo).
+    """Write ``version`` into ``manifest`` and its lockfile (npm or Cargo).
 
     Returns the files written. Refuses a version npm would reject, before writing.
 

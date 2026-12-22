@@ -164,6 +164,23 @@ def _declared_backend(declared, build_backend: str) -> Optional[str]:
     )
 
 
+def _table(data: dict, *keys: str) -> dict:
+    """The table at ``keys``, ``{}`` when absent; a ``ValueError`` names one that is not a table.
+
+    >>> _table({"tool": {"maturin": "x"}}, "tool", "maturin")
+    Traceback (most recent call last):
+      ...
+    ValueError: [tool.maturin] must be a table, got 'x'
+    """
+    for depth, key in enumerate(keys, 1):
+        data = data.get(key, {})
+        if not isinstance(data, dict):
+            raise ValueError(
+                f"[{'.'.join(keys[:depth])}] must be a table, got {data!r}"
+            )
+    return data
+
+
 def native_build_config(pyproject: dict) -> Optional[NativeBuild]:
     """The repo's :class:`NativeBuild`, or ``None`` when it has no native path.
 
@@ -180,10 +197,9 @@ def native_build_config(pyproject: dict) -> Optional[NativeBuild]:
     >>> nb.backend, [t["name"] for t in nb.matrix()][:2], nb.smoke_import
     ('maturin', ['linux-x86_64', 'linux-aarch64'], 'pkg._core')
     """
-    tool = pyproject.get("tool", {})
-    declared = tool.get("wads", {}).get("ci", {}).get("build", {}).get("native")
+    declared = _table(pyproject, "tool", "wads", "ci", "build").get("native")
     table = declared if isinstance(declared, dict) else {}
-    build_backend = pyproject.get("build-system", {}).get("build-backend", "")
+    build_backend = _table(pyproject, "build-system").get("build-backend", "")
     try:
         backend = _declared_backend(
             table.get("backend") if isinstance(declared, dict) else declared,
@@ -196,9 +212,12 @@ def native_build_config(pyproject: dict) -> Optional[NativeBuild]:
             raise ValueError(
                 f"unknown key(s) {sorted(unknown)}; known: {sorted(_TABLE_KEYS)}"
             )
-        maturin = tool.get("maturin", {})
+        maturin = _table(pyproject, "tool", "maturin")
         module_name = maturin.get("module-name", "")
-        import_name = pyproject.get("project", {}).get("name", "").replace("-", "_")
+        name = _table(pyproject, "project").get("name", "")
+        if not isinstance(name, str):
+            raise ValueError(f"[project].name must be a string, got {name!r}")
+        import_name = name.replace("-", "_")
         cargo_test = table.get("cargo_test_args")
         return NativeBuild(
             backend=backend,
@@ -210,7 +229,10 @@ def native_build_config(pyproject: dict) -> Optional[NativeBuild]:
                 table.get("smoke_import", module_name or import_name),
                 key="smoke_import",
             ),
-            manifest_path=maturin.get("manifest-path", "Cargo.toml"),
+            manifest_path=_non_blank_str(
+                maturin.get("manifest-path", "Cargo.toml"),
+                key="[tool.maturin].manifest-path",
+            ),
             cargo_test_args=(
                 None
                 if cargo_test is None
