@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "wads" / "scripts"
 WORKFLOWS = ROOT / ".github" / "workflows"
 UV_WORKFLOWS = [WORKFLOWS / "uv-ci.yml", ROOT / "wads" / "data" / "github_ci_uv.yml"]
+NATIVE_RELEASE = WORKFLOWS / "native-release.yml"
 NPM_WORKFLOWS = ["npm-ci.yml", "npm-ci-monorepo.yml"]
 _NO_SITE = ["-S"] if sys.version_info >= (3, 11) else []
 _NEEDS_TOMLLIB = pytest.mark.skipif(
@@ -890,10 +891,10 @@ def test_guard_action_is_a_no_op_without_pyproject(guarded_repo):
     "workflow, job",
     [
         (UV_WORKFLOWS[0], "publish"),
-        (UV_WORKFLOWS[0], "publish-native"),
+        (NATIVE_RELEASE, "publish-native"),
         (UV_WORKFLOWS[1], "publish"),
     ],
-    ids=["uv-ci:publish", "uv-ci:publish-native", "inline-template:publish"],
+    ids=["uv-ci:publish", "native-release:publish-native", "inline-template:publish"],
 )
 def test_publish_jobs_sync_between_the_bump_and_the_bump_commit(workflow, job):
     steps = yaml.safe_load(workflow.read_text())["jobs"][job]["steps"]
@@ -906,7 +907,11 @@ def test_publish_jobs_sync_between_the_bump_and_the_bump_commit(workflow, job):
     assert step["uses"] == "i2mint/wads/actions/sync-version@master"
     assert step["with"] == {
         "version": "${{ env.VERSION }}",
-        "files": "${{ needs.setup.outputs.version-sync }}",
+        "files": (
+            "${{ fromJson(inputs.config).version-sync }}"
+            if workflow == NATIVE_RELEASE
+            else "${{ needs.setup.outputs.version-sync }}"
+        ),
     }
     # nothing to do (and no action to resolve) for a repo that lists nothing
     assert "version-sync != '[]'" in step["if"]

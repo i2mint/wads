@@ -499,7 +499,7 @@ def test_stub_level_input_defaults_to_config_so_pyproject_stays_the_source():
     assert on(texts[True]) == on(texts[False])
 
 
-#: The reusable workflow's publish gate hands native (maturin) repos to publish-native
+#: The reusable workflow's publish gate hands native (maturin) repos to native-release
 #: (#166); the inline template has no native path, so it is the only allowed difference.
 NATIVE_PUBLISH_CLAUSE = " && needs.setup.outputs.native != 'true'"
 
@@ -927,7 +927,7 @@ def test_the_on_demand_header_explains_the_ladder():
     assert "validates only" in only
 
 
-NATIVE_JOBS = ("native-version", "publish-native")
+NATIVE_JOBS = ("native-release",)
 
 
 @bash_required
@@ -941,7 +941,7 @@ def test_a_pure_python_repo_publishes_through_publish_only(native):
 
 
 @bash_required
-def test_a_native_repo_publishes_through_publish_native_only():
+def test_a_native_repo_publishes_through_native_release_only():
     jobs = yaml.safe_load(UV_CI.read_text())["jobs"]
     context = _context("fix: x", mode="auto", native="true")
     assert not evaluate(jobs["publish"]["if"], context)

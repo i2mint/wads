@@ -10,6 +10,7 @@ evaluations live in ``test_ci_trigger.py``, the permission rules in
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -24,10 +25,12 @@ from wads.native_build import (
     cargo_test_args,
     native_build_config,
 )
+from wads.scripts.export_ci_env import export_ci_env
 from wads.scripts.read_ci_config import read_and_export_ci_config
 
 ROOT = Path(__file__).resolve().parents[2]
 UV_CI = ROOT / ".github" / "workflows" / "uv-ci.yml"
+NATIVE_RELEASE = ROOT / ".github" / "workflows" / "native-release.yml"
 SELFTEST = ROOT / ".github" / "workflows" / "native-selftest.yml"
 SCAFFOLD_NAME = "wads_native_scaffold"  # as in native-selftest.yml
 MATURIN = {"build-system": {"build-backend": "maturin"}}
@@ -242,9 +245,12 @@ def test_the_validation_rust_steps_are_gated_on_native():
 
 
 def test_publish_native_reuses_the_publish_steps_and_swaps_only_the_build():
-    jobs = _jobs()
-    publish = jobs["publish"]["steps"]
-    native = jobs["publish-native"]["steps"]
+    # The called workflow gets the setup job's outputs as one input, `config`.
+    as_called = json.dumps(_jobs()["publish"]["steps"]).replace(
+        "needs.setup.outputs.", "fromJson(inputs.config)."
+    )
+    publish = json.loads(as_called)
+    native = _jobs(NATIVE_RELEASE)["publish-native"]["steps"]
     built = [s for s in publish if s.get("name") == "Build Distribution"]
     assert len(built) == 1
     shared = [s for s in publish if s not in built]
@@ -259,16 +265,56 @@ def test_publish_native_reuses_the_publish_steps_and_swaps_only_the_build():
 
 
 def test_the_wheels_gate_the_native_release():
-    jobs = _jobs()
-    assert jobs["publish-native"]["needs"] == [
+    jobs = _jobs(NATIVE_RELEASE)
+    assert jobs["publish-native"]["needs"] == ["native-version", "native-wheels"]
+    assert jobs["native-wheels"]["needs"] == ["native-version"]
+    assert _jobs()["native-release"]["needs"] == [
         "setup",
         "validation",
-        "native-version",
-        "native-wheels",
         "publish-crates",
     ]
-    assert jobs["native-wheels"]["needs"] == ["setup", "native-version"]
-    assert "native-wheels" not in jobs["publish"]["needs"]
+
+
+def test_the_native_release_is_called_at_this_commit_with_setups_outputs():
+    release = _jobs()["native-release"]
+    # Not @master: a repo that pins wads, and wads' own PRs, get the file of that commit.
+    assert release["uses"] == "./.github/workflows/native-release.yml"
+    assert release["with"] == {"config": "${{ toJSON(needs.setup.outputs) }}"}
+    text = NATIVE_RELEASE.read_text(encoding="utf-8")
+    read = set(re.findall(r"fromJson\(inputs\.config\)\.([\w-]+)", text))
+    assert read and read <= set(_jobs()["setup"]["outputs"])
+    assert "needs.setup" not in text
+
+
+@pytest.mark.parametrize("transport", ["named", "json"])
+@pytest.mark.parametrize("token_name", ["PYPI_PASSWORD", "HF_TOKEN"])
+def test_the_native_release_gets_the_pypi_token(transport, token_name):
+    """Whichever transport the stub uses, and under an alias too."""
+    release = _jobs()["native-release"]
+    declared = yaml.safe_load(NATIVE_RELEASE.read_text(encoding="utf-8"))[True]
+    assert set(release["secrets"]) == set(declared["workflow_call"]["secrets"])
+    assert release["secrets"] == {
+        "PYPI_PASSWORD": "${{ secrets.PYPI_PASSWORD }}",
+        "WADS_CI_SECRETS_JSON": (
+            "${{ secrets.WADS_CI_SECRETS_JSON || toJSON(toJSON(secrets)) }}"
+        ),
+    }
+    # What those two expressions give, then what the publish job's export step makes of it.
+    everything = {token_name: "pypi-xxx", "github_token": "ghs"}
+    blob = json.dumps(json.dumps(everything))
+    given = {"WADS_CI_SECRETS_JSON": blob} if transport == "json" else everything
+    passed = {
+        "PYPI_PASSWORD": given.get("PYPI_PASSWORD", ""),
+        "WADS_CI_SECRETS_JSON": given.get("WADS_CI_SECRETS_JSON")
+        or json.dumps(json.dumps(given)),
+    }
+    plan = export_ci_env(
+        required=["PYPI_PASSWORD"],
+        aliases={"PYPI_PASSWORD": token_name},
+        secrets=passed,
+        withhold_publish=False,
+    )
+    assert plan.assignments == ["PYPI_PASSWORD=pypi-xxx"]
 
 
 def test_the_selftest_builds_the_scaffold_with_this_commit_s_actions():
@@ -281,8 +327,8 @@ def test_the_selftest_builds_the_scaffold_with_this_commit_s_actions():
     }
     called = {
         s["uses"].split("@")[0].replace("i2mint/wads/", "./")
-        for job in ("validation", "native-wheels")
-        for s in _jobs()[job]["steps"]
+        for job in (_jobs()["validation"], _jobs(NATIVE_RELEASE)["native-wheels"])
+        for s in job["steps"]
         if "rust" in str(s.get("uses", "")) or "native" in str(s.get("uses", ""))
     }
     assert called == used, "the self-test covers every native action uv-ci.yml calls"
@@ -423,7 +469,7 @@ def test_the_release_artifacts_overwrite_on_a_full_rerun():
         s for s in action["runs"]["steps"] if "upload-artifact" in str(s.get("uses"))
     ]
     assert upload["with"]["overwrite"] is True
-    steps = _jobs()["native-version"]["steps"]
+    steps = _jobs(NATIVE_RELEASE)["native-version"]["steps"]
     (upload,) = [s for s in steps if "upload-artifact" in str(s.get("uses"))]
     assert upload["with"]["overwrite"] is True
 
@@ -653,7 +699,7 @@ def test_uv_ci_subpackage_jobs_are_gated_on_the_setup_output():
     # the chain: plan -> wheels -> publish; the root jobs do not wait on any of it
     assert "sub-plan" in jobs["sub-wheels"]["needs"]
     assert {"sub-plan", "sub-wheels"} <= set(jobs["sub-publish"]["needs"])
-    for root in ("publish", "publish-native", "native-wheels"):
+    for root in ("publish", "native-release"):
         assert not {"sub-plan", "sub-wheels", "sub-publish"} & set(jobs[root]["needs"])
     # the root's wheel collector (wheels-*) never picks up a subpackage's wheels
     assert "artifact-prefix: subwheels-" in UV_CI.read_text()
@@ -697,7 +743,7 @@ def test_subpackage_crates_jobs_run_before_its_pypi_publish():
         )
     # the root path's crates jobs stay out of the subpackage chain
     assert not {"sub-crates", "sub-crates-dry-run"} & set(
-        jobs["publish-native"]["needs"]
+        jobs["native-release"]["needs"]
     )
 
 

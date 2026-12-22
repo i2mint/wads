@@ -697,84 +697,17 @@ jobs:
   # before; `publish` above carries `native != 'true'` (fail-closed: an older
   # read-ci-config that emits no `native` output publishes as before).
   #
+  # The release is the `native-release` job below, which calls native-release.yml:
+  #
   #   native-version  computes the release version ONCE (isee, as publish does)
   #                   and hands the bumped pyproject.toml to every wheel leg;
   #   native-wheels   one abi3 wheel per [tool.wads.ci.build.native] target;
-  #   publish-native  the publish job's own steps (YAML anchors), with
-  #                   `uv build --sdist` plus the downloaded wheels in place of
-  #                   `uv build`, and a check that the version it bumps to is
-  #                   the one the wheels carry.
+  #   publish-native  the publish job's own steps (written out there; a test
+  #                   pins them equal), with `uv build --sdist` plus the
+  #                   downloaded wheels in place of `uv build`, and a check
+  #                   that the version it bumps to is the one the wheels carry.
   # The macOS and Windows legs (about 10x and 2x Linux minutes) run only on
   # this release path, never on a PR.
-  native-version:
-    name: Native Version
-    permissions:
-      contents: read
-    if: "needs.setup.outputs.native == 'true' && needs.setup.outputs.skip-publish == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (needs.setup.outputs.publish-enabled == 'true' || contains(needs.setup.outputs.commit-subject, needs.setup.outputs.publish-marker)) && needs.setup.outputs.deploy == 'true'"
-    needs: [setup, validation]
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: false
-
-      - name: Set up Python
-        uses: i2mint/wads/actions/setup-python-uv@master
-        with:
-          python-version: ${{ fromJson(needs.setup.outputs.python-versions)[0] }}
-          create-venv: "false"
-
-      - name: Update Version Number
-        id: version
-        uses: i2mint/isee/actions/bump-version-number@master
-
-      - name: Hand the release pyproject.toml to the wheel builds
-        uses: actions/upload-artifact@v6
-        with:
-          name: wads-release-pyproject
-          path: pyproject.toml
-          if-no-files-found: error
-          overwrite: true
-
-  native-wheels:
-    name: Native Wheel
-    permissions:
-      contents: read
-    needs: [setup, native-version]
-    strategy:
-      fail-fast: true
-      matrix:
-        include: ${{ fromJson(needs.setup.outputs.native-targets || '[]') }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ fromJSON(needs.setup.outputs.job-timeout-minutes || '60') }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      # No cargo cache: these are the release artifacts (#113's reasoning for
-      # the publish job applies).
-      - name: Build the wheel
-        uses: i2mint/wads/actions/build-native-wheel@master
-        with:
-          name: ${{ matrix.name }}
-          target: ${{ matrix.target }}
-          manylinux: ${{ matrix.manylinux }}
-          python-arch: ${{ matrix.python_arch }}
-          smoke: ${{ matrix.smoke }}
-          smoke-import: ${{ fromJson(needs.setup.outputs.native-options).smoke_import }}
-          maturin-args: ${{ fromJson(needs.setup.outputs.native-options).maturin_args }}
-          version: ${{ needs.native-version.outputs.version }}
-          pyproject-artifact: wads-release-pyproject
-          python-version: ${{ fromJson(needs.setup.outputs.python-versions)[0] }}
 
   # Publishing job
   #
@@ -976,9 +909,9 @@ jobs:
           push: true
 
   # crates.io (wads#211): [tool.wads.ci.build.native] publish_crates lists the crates, in
-  # publish order. The dry run is the gate: publish-crates waits for it, and publish-native
+  # publish order. The dry run is the gate: publish-crates waits for it, and native-release
   # waits for publish-crates (crates.io, then PyPI). Both jobs run on every native path, so
-  # publish-native never waits on a skipped job; with an empty list their steps are skipped.
+  # native-release never waits on a skipped job; with an empty list their steps are skipped.
   crates-dry-run:
     name: Crates dry run
     permissions:
@@ -1032,64 +965,28 @@ jobs:
           crates-dir: ${{ fromJson(needs.setup.outputs.native-options).crates_dir }}
           registry-token: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
-  publish-native:
-    name: Publish (native)
+  # A native (maturin) package's version, wheels and publication (native-release.yml), as ONE
+  # queued job: the version is computed once the previous release is out (i2mint/wads#200).
+  native-release:
+    name: Native release
+    # The most that native-release.yml's jobs ask for; only its publish job writes.
     permissions:
       contents: write
-    # crates.io first (publish-crates succeeds, doing nothing, with no publish_crates).
     if: "needs.setup.outputs.native == 'true' && needs.setup.outputs.skip-publish == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (needs.setup.outputs.publish-enabled == 'true' || contains(needs.setup.outputs.commit-subject, needs.setup.outputs.publish-marker)) && needs.setup.outputs.deploy == 'true'"
-    needs: [setup, validation, native-version, native-wheels, publish-crates]
-    runs-on: ubuntu-latest
-    # Same queue as `publish` (a repo is one or the other).
+    # crates.io first (publish-crates succeeds, doing nothing, with no publish_crates).
+    needs: [setup, validation, publish-crates]
+    # Same queue as `publish` (a repo is one or the other). Not repeated inside the called
+    # workflow: a job there would wait for the queue its own caller holds.
     concurrency:
       group: wads-publish-${{ github.repository }}-${{ github.ref }}
       queue: max
-
-    steps:
-      - *publish-checkout
-      - *publish-rerun-guard
-      - *publish-setup-uv
-      - *publish-setup-python
-      - *publish-format
-      - *publish-format-black
-      - *publish-bump
-      - *publish-version-sync
-      - *publish-changelog
-
-      # The wheels were built for native-version's number. A release that landed
-      # while they were building (this job waited in the publish queue) moves the
-      # number this bump computes, and those wheels would ship under a version
-      # they do not carry: refuse instead.
-      - name: Check the wheels carry this release's version
-        env:
-          WHEELS_VERSION: ${{ needs.native-version.outputs.version }}
-        run: |
-          if [ "$VERSION" != "$WHEELS_VERSION" ]; then
-            echo "::error::The wheels were built as $WHEELS_VERSION but this release bumps to $VERSION (another release landed while they were building). Re-run ALL jobs of this workflow (not just the failed one) to rebuild them for the new version."
-            exit 1
-          fi
-
-      - name: Build the sdist
-        if: needs.setup.outputs.build-sdist != 'false'
-        uses: i2mint/wads/actions/build-dist-uv@master
-        with:
-          sdist: "true"
-          wheel: "false"
-
-      - name: Collect the wheels
-        uses: actions/download-artifact@v7
-        with:
-          pattern: wheels-*
-          path: dist
-          merge-multiple: true
-
-      - name: List the distributions
-        run: ls -la dist/
-
-      - *publish-resolve-token
-      - *publish-upload
-      - *publish-commit
-      - *publish-tag
+    uses: ./.github/workflows/native-release.yml
+    with:
+      config: ${{ toJSON(needs.setup.outputs) }}
+    # Not `inherit`, which is unreliable across owners.
+    secrets:
+      PYPI_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
+      WADS_CI_SECRETS_JSON: ${{ secrets.WADS_CI_SECRETS_JSON || toJSON(toJSON(secrets)) }}
 
   # ------------------------------------------------------------------
   # SUBPACKAGES (issue #220): [[tool.wads.ci.packages]] lists native (maturin) packages that
