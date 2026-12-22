@@ -214,7 +214,10 @@ def native_build_config(pyproject: dict) -> Optional[NativeBuild]:
             )
         maturin = _table(pyproject, "tool", "maturin")
         module_name = maturin.get("module-name", "")
-        import_name = pyproject.get("project", {}).get("name", "").replace("-", "_")
+        name = _table(pyproject, "project").get("name", "")
+        if not isinstance(name, str):
+            raise ValueError(f"[project].name must be a string, got {name!r}")
+        import_name = name.replace("-", "_")
         cargo_test = table.get("cargo_test_args")
         return NativeBuild(
             backend=backend,
@@ -226,7 +229,10 @@ def native_build_config(pyproject: dict) -> Optional[NativeBuild]:
                 table.get("smoke_import", module_name or import_name),
                 key="smoke_import",
             ),
-            manifest_path=maturin.get("manifest-path", "Cargo.toml"),
+            manifest_path=_non_blank_str(
+                maturin.get("manifest-path", "Cargo.toml"),
+                key="[tool.maturin].manifest-path",
+            ),
             cargo_test_args=(
                 None
                 if cargo_test is None

@@ -15,8 +15,9 @@ configured (``[tool.wads.ci.build.native]``, ``[tool.maturin]``): :func:`subpack
 resolves it with :func:`wads.native_build.native_build_config`. With no
 ``[[tool.wads.ci.packages]]`` nothing changes.
 
-Release rule (:func:`plan_release`): ``on-change`` releases a package only when files under
-its ``dir`` changed since its last tag (never tagged: it releases). The version is the next
+Release rule (:func:`plan_release`): ``on-change`` releases a package only when a commit
+since its last tag, other than the release jobs' own, changed files under its ``dir`` (never
+tagged: it releases). The version is the next
 patch after the last tag, or the version in the subpackage's ``pyproject.toml`` when that is
 higher, so a hand-raised minor or major is honoured and a stale one never goes backwards.
 Tags are ``<tag_prefix><version>``, so they do not collide with the root's bare ``X.Y.Z``.
@@ -154,8 +155,8 @@ def subpackage_configs(
                 raise ValueError(
                     f"release must be one of {RELEASE_MODES}, got {release!r}"
                 )
-            sub = read_pyproject(dir_)
             try:
+                sub = read_pyproject(dir_)
                 native = native_build.native_build_config(sub)
             except ValueError as e:
                 raise ValueError(f"in {dir_}/pyproject.toml: {e}") from None
@@ -170,7 +171,7 @@ def subpackage_configs(
                     f"{dir_}/pyproject.toml needs a literal [project].version (not "
                     'dynamic = ["version"]): the release stamps it'
                 )
-            name = sub.get("project", {}).get("name", "")
+            name = sub["project"].get("name", "")
             if not name:
                 raise ValueError(f"{dir_}/pyproject.toml has no [project].name")
             tag_prefix = entry.get("tag_prefix", f"{name}-v")
@@ -242,7 +243,7 @@ def plan_release(
 ) -> Optional[str]:
     """The version to release for ``package`` now, or ``None`` when it does not release.
 
-    ``changed_since(tag)`` says whether files under the package's dir changed since ``tag``
+    ``changed_since(tag)`` says whether a person changed files under the package's dir since ``tag``
     (called only for ``on-change`` packages that have a tag).
 
     >>> from types import SimpleNamespace as NS

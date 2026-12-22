@@ -359,9 +359,13 @@ runs:
                     Cargo.toml|*/Cargo.toml)
                       sync_script="$GITHUB_ACTION_PATH/../../wads/scripts/sync_version.py"
                       python3 -I "$sync_script" --file "$path" "$new_version" || true
-                      # The lockfile beside it was rewritten too: stage it with the manifest.
-                      lock="$(dirname "$path")/Cargo.lock"
-                      [ -f "$lock" ] && git add -- "$lock"
+                      # Its lockfile, beside it or at the workspace's root, was
+                      # rewritten too: stage it with the manifest.
+                      dir="$(dirname "$path")"
+                      while [ ! -f "$dir/Cargo.lock" ] && [ "$dir" != "." ]; do
+                        dir="$(dirname "$dir")"
+                      done
+                      [ -f "$dir/Cargo.lock" ] && git add -- "$dir/Cargo.lock"
                       landed=$(python3 -I "$sync_script" --read-version Cargo.toml < "$path")
                       if [ "$landed" != "$new_version" ]; then
                         git rebase --abort || true

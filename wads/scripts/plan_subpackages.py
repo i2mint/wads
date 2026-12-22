@@ -48,8 +48,11 @@ def _git(repo: Path, *args: str, check=True) -> subprocess.CompletedProcess:
     )
 
 
-#: A commit the release jobs made, as uv-ci's "Refuse a re-run of an old commit" reads it.
-_CI_COMMIT_RE = re.compile(r"\*\*CI\*\* .*\[skip ci\]")
+#: The subject of a commit the release jobs made: the root's, or a subpackage's.
+_CI_COMMIT_RE = re.compile(
+    r"\*\*CI\*\* (Formatted code \+ Updated version .*|\S+ version \d\S*( \(built from \w+\))?)"
+    r" \[skip ci\]"
+)
 
 
 def changed_since(repo: Path, tag: str, dir_: str) -> bool:
@@ -59,15 +62,22 @@ def changed_since(repo: Path, tag: str, dir_: str) -> bool:
     also differ when the root's release formatted them, when ``HEAD`` was merged before that
     bump was pushed, or when ``HEAD`` is *older* than the tag; a release would then ship the
     same code, or older code, as the newest version. When git cannot say, it is a change:
-    better a release too many than one missed.
+    better a release too many than one missed. A branch pushed back by force to before the
+    tag has nothing new either: raise the version by hand to release it.
     """
     diff = _git(repo, "diff", "--quiet", tag, "HEAD", "--", dir_, check=False)
     if diff.returncode == 0:
         return False
-    log = _git(repo, "log", "--format=%s", f"{tag}..HEAD", "--", dir_, check=False)
-    if log.returncode != 0:
-        return True
-    return any(not _CI_COMMIT_RE.fullmatch(s) for s in log.stdout.splitlines())
+    # Along the first parents too: a merge that takes a side whole is in no other list.
+    for along in ([], ["--first-parent"]):
+        log = _git(
+            repo, "log", *along, "--format=%s", f"{tag}..HEAD", "--", dir_, check=False
+        )
+        if log.returncode != 0:
+            return True
+        if any(not _CI_COMMIT_RE.fullmatch(s) for s in log.stdout.splitlines()):
+            return True
+    return False
 
 
 def pypi_versions(name: str, *, timeout: float = 20) -> list:
@@ -117,7 +127,8 @@ def plan(repo: Path, *, released_versions=lambda name: []) -> tuple[list, list]:
         )
         if version is None:
             print(
-                f"{package.name}: no change under {package.dir}/, not released",
+                f"{package.name}: no change under {package.dir}/ since its last tag, but "
+                "for the release jobs' own commits: not released",
                 file=sys.stderr,
             )
             continue

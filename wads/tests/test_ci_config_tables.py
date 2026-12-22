@@ -4,6 +4,7 @@ import pytest
 
 from wads.ci_config import CIConfig
 from wads.ci_local import ci_local
+from wads.install_system_deps import read_system_deps
 from wads.scripts.read_ci_config import read_and_export_ci_config
 
 HEAD = '[project]\nname = "demo"\nversion = "0.1.0"\n\n'
@@ -59,6 +60,7 @@ def test_an_empty_list_that_says_none_is_no_error(tmp_path, monkeypatch, toml):
     monkeypatch.setenv("GITHUB_ENV", str(tmp_path / "env"))
     config = CIConfig.from_file(repo)
     assert config.env_vars_defaults == config.env_secret_aliases == {}
+    assert config.ops == read_system_deps(repo / "pyproject.toml") == {}
     assert read_and_export_ci_config(str(repo)) == 0
 
 

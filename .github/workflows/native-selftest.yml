@@ -17,6 +17,8 @@ on:
       - "wads/subpackages.py"
       - "wads/scripts/plan_subpackages.py"
       - "wads/scripts/stamp_subpackage_version.py"
+      - "wads/scripts/sync_version.py"
+      - "wads/version_sync.py"
       - "actions/plan-subpackages/**"
       - "actions/stamp-subpackage-version/**"
       - "wads/scripts/cargo_test_args.py"
@@ -197,6 +199,9 @@ jobs:
           maturin-args: ${{ fromJson(needs.setup.outputs.native-options).maturin_args }}
           version: ${{ env.RELEASE_VERSION }}
           pyproject-artifact: wads-release-pyproject
+          # as a repo whose [tool.wads.ci.version].sync lists its Cargo.toml: --locked
+          # then builds only if the lockfile followed
+          version-sync: ${{ format('["{0}/Cargo.toml"]', env.SCAFFOLD) }}
           project-dir: ${{ env.SCAFFOLD }}
 
   # The README's example of a target given as a table. Its own artifact prefix keeps it out
@@ -224,6 +229,9 @@ jobs:
           maturin-args: ${{ fromJson(needs.setup.outputs.native-options).maturin_args }}
           version: ${{ env.RELEASE_VERSION }}
           pyproject-artifact: wads-release-pyproject
+          # as a repo whose [tool.wads.ci.version].sync lists its Cargo.toml: --locked
+          # then builds only if the lockfile followed
+          version-sync: ${{ format('["{0}/Cargo.toml"]', env.SCAFFOLD) }}
           project-dir: ${{ env.SCAFFOLD }}
       # The build runner cannot import a musl wheel; an Alpine container can.
       - name: Import the wheel on Alpine
