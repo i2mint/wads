@@ -561,6 +561,19 @@
 <span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_empty_list</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">,</span> <span class="o">*</span><span class="n">keys</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether ``keys`` ends at ``[]``, which says "none" where a table was meant.</span>
+
+<span class="sd">    &gt;&gt;&gt; _is_empty_list({"env": {"defaults": []}}, "env", "defaults")</span>
+<span class="sd">    True</span>
+<span class="sd">    &gt;&gt;&gt; _is_empty_list({"env": {}}, "env", "defaults")</span>
+<span class="sd">    False</span>
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">{})</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">return</span> <span class="n">data</span> <span class="o">==</span> <span class="p">[]</span>
+
+
 <div class="viewcode-block" id="CIConfigError">
 <a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfigError">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CIConfigError</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">):</span>
@@ -681,14 +694,17 @@
         <span class="k">for</span> <span class="n">section</span> <span class="ow">in</span> <span class="n">CI_TABLE_SECTIONS</span><span class="p">:</span>
             <span class="n">_table_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">"tool.wads.ci"</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">nested</span> <span class="ow">in</span> <span class="n">CI_NESTED_TABLES</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">nested</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"env"</span> <span class="ow">and</span> <span class="n">_is_empty_list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span><span class="p">,</span> <span class="o">*</span><span class="n">nested</span><span class="p">):</span>
+                <span class="k">continue</span>  <span class="c1"># read as "none" until #303, and it does no harm</span>
             <span class="n">_table_at</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span><span class="p">,</span> <span class="o">*</span><span class="n">nested</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">"tool.wads.ci"</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">keys</span> <span class="ow">in</span> <span class="p">(</span>
             <span class="p">(</span><span class="s2">"project"</span><span class="p">,),</span>
             <span class="p">(</span><span class="s2">"build-system"</span><span class="p">,),</span>
             <span class="p">(</span><span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"wads"</span><span class="p">,</span> <span class="s2">"licence"</span><span class="p">),</span>
-            <span class="p">(</span><span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"wads"</span><span class="p">,</span> <span class="s2">"ops"</span><span class="p">),</span>
         <span class="p">):</span>
             <span class="n">_table_at</span><span class="p">(</span><span class="n">pyproject_data</span><span class="p">,</span> <span class="o">*</span><span class="n">keys</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_empty_list</span><span class="p">(</span><span class="n">pyproject_data</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"wads"</span><span class="p">,</span> <span class="s2">"ops"</span><span class="p">):</span>
+            <span class="n">_table_at</span><span class="p">(</span><span class="n">pyproject_data</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"wads"</span><span class="p">,</span> <span class="s2">"ops"</span><span class="p">)</span>
         <span class="n">dist_name</span> <span class="o">=</span> <span class="n">pyproject_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"project"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_project_name</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">project_name</span>
@@ -935,7 +951,7 @@
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">env_vars_defaults</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Get default environment variables."""</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"env"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"defaults"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"env"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"defaults"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">env_vars_variables</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
@@ -997,7 +1013,7 @@
 
 <span class="sd">        Env-var names not listed here are backed by an identically-named secret.</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"env"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"secret_aliases"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">ci_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"env"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"secret_aliases"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
 
     <span class="c1"># ✅ CODE QUALITY AND FORMATTING</span>
     <span class="nd">@property</span>
@@ -1482,7 +1498,7 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Dictionary mapping dependency names to their configuration</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tool"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wads"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ops"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tool"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wads"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ops"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
 
 <div class="viewcode-block" id="CIConfig.to_ci_env_block">
 <a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.to_ci_env_block">[docs]</a>
@@ -2085,7 +2101,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=25aeaf87"></script>
+</div><script src="../../_static/documentation_options.js?v=8ceedbe1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -318,6 +318,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">urllib.error</span>
@@ -341,6 +342,45 @@
     <span class="k">return</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
         <span class="p">[</span><span class="s2">"git"</span><span class="p">,</span> <span class="s2">"-C"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">repo</span><span class="p">),</span> <span class="o">*</span><span class="n">args</span><span class="p">],</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="n">check</span>
     <span class="p">)</span>
+
+
+<span class="c1">#: The subject of a commit the release jobs made: the root's, or a subpackage's.</span>
+<span class="n">_CI_COMMIT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s2">"\*\*CI\*\* (Formatted code \+ Updated version .*|\S+ version \d+\.\d+\.\d+( \(built from \w+\))?)"</span>
+    <span class="sa">r</span><span class="s2">" \[skip ci\]"</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="changed_since">
+<a class="viewcode-back" href="../../../_autosummary/wads.scripts.plan_subpackages.html#wads.scripts.plan_subpackages.changed_since">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">changed_since</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">dir_</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether ``HEAD`` has a change under ``dir_``, made by a person, that ``tag`` has not.</span>
+
+<span class="sd">    The files alone do not say it. The tag is on the subpackage's own bump commit, so they</span>
+<span class="sd">    also differ when the root's release formatted them, when ``HEAD`` was merged before that</span>
+<span class="sd">    bump was pushed, or when ``HEAD`` is *older* than the tag; a release would then ship the</span>
+<span class="sd">    same code, or older code, as the newest version. When git cannot say, it is a change:</span>
+<span class="sd">    better a release too many than one missed. Two ways to undo a release have nothing new</span>
+<span class="sd">    either: a branch pushed back by force to before the tag, and one that merged the tag with</span>
+<span class="sd">    ``-s ours``. Raise the version by hand to release those.</span>
+<span class="sd">    """</span>
+    <span class="c1"># From the tag, then from where HEAD left it (`...`): a merge commit of a branch cut</span>
+    <span class="c1"># before the tag is listed below, though it brings nothing of its own.</span>
+    <span class="k">for</span> <span class="n">since</span> <span class="ow">in</span> <span class="p">([</span><span class="n">tag</span><span class="p">,</span> <span class="s2">"HEAD"</span><span class="p">],</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">...HEAD"</span><span class="p">]):</span>
+        <span class="n">diff</span> <span class="o">=</span> <span class="n">_git</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="s2">"diff"</span><span class="p">,</span> <span class="s2">"--quiet"</span><span class="p">,</span> <span class="o">*</span><span class="n">since</span><span class="p">,</span> <span class="s2">"--"</span><span class="p">,</span> <span class="n">dir_</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">diff</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+    <span class="c1"># Along the first parents too: a merge that takes a side whole is in no other list.</span>
+    <span class="k">for</span> <span class="n">along</span> <span class="ow">in</span> <span class="p">([],</span> <span class="p">[</span><span class="s2">"--first-parent"</span><span class="p">]):</span>
+        <span class="n">log</span> <span class="o">=</span> <span class="n">_git</span><span class="p">(</span>
+            <span class="n">repo</span><span class="p">,</span> <span class="s2">"log"</span><span class="p">,</span> <span class="o">*</span><span class="n">along</span><span class="p">,</span> <span class="s2">"--format=</span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">..HEAD"</span><span class="p">,</span> <span class="s2">"--"</span><span class="p">,</span> <span class="n">dir_</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">log</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="ow">not</span> <span class="n">_CI_COMMIT_RE</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">log</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()):</span>
+            <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="kc">False</span></div>
+
 
 
 <div class="viewcode-block" id="pypi_versions">
@@ -387,21 +427,16 @@
             <span class="s2">"version"</span><span class="p">,</span> <span class="s2">""</span>
         <span class="p">)</span>
 
-        <span class="k">def</span><span class="w"> </span><span class="nf">changed_since</span><span class="p">(</span><span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">_dir</span><span class="o">=</span><span class="n">package</span><span class="o">.</span><span class="n">dir</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-            <span class="c1"># exit 1 = differences; any other failure: assume changed (release &gt; skip)</span>
-            <span class="k">return</span> <span class="p">(</span>
-                <span class="n">_git</span><span class="p">(</span>
-                    <span class="n">repo</span><span class="p">,</span> <span class="s2">"diff"</span><span class="p">,</span> <span class="s2">"--quiet"</span><span class="p">,</span> <span class="n">tag</span><span class="p">,</span> <span class="s2">"HEAD"</span><span class="p">,</span> <span class="s2">"--"</span><span class="p">,</span> <span class="n">_dir</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">False</span>
-                <span class="p">)</span><span class="o">.</span><span class="n">returncode</span>
-                <span class="o">!=</span> <span class="mi">0</span>
-            <span class="p">)</span>
-
         <span class="n">version</span> <span class="o">=</span> <span class="n">sub</span><span class="o">.</span><span class="n">plan_release</span><span class="p">(</span>
-            <span class="n">package</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="n">tags</span><span class="p">,</span> <span class="n">committed_version</span><span class="o">=</span><span class="n">committed</span><span class="p">,</span> <span class="n">changed_since</span><span class="o">=</span><span class="n">changed_since</span>
+            <span class="n">package</span><span class="p">,</span>
+            <span class="n">tags</span><span class="o">=</span><span class="n">tags</span><span class="p">,</span>
+            <span class="n">committed_version</span><span class="o">=</span><span class="n">committed</span><span class="p">,</span>
+            <span class="n">changed_since</span><span class="o">=</span><span class="k">lambda</span> <span class="n">tag</span><span class="p">,</span> <span class="n">dir_</span><span class="o">=</span><span class="n">package</span><span class="o">.</span><span class="n">dir</span><span class="p">:</span> <span class="n">changed_since</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">tag</span><span class="p">,</span> <span class="n">dir_</span><span class="p">),</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">version</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">package</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: no change under </span><span class="si">{</span><span class="n">package</span><span class="o">.</span><span class="n">dir</span><span class="si">}</span><span class="s2">/, not released"</span><span class="p">,</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">package</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: no change under </span><span class="si">{</span><span class="n">package</span><span class="o">.</span><span class="n">dir</span><span class="si">}</span><span class="s2">/ since its last tag, but "</span>
+                <span class="s2">"for the release jobs' own commits: not released"</span><span class="p">,</span>
                 <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="k">continue</span>
@@ -492,7 +527,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=25aeaf87"></script>
+</div><script src="../../../_static/documentation_options.js?v=8ceedbe1"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

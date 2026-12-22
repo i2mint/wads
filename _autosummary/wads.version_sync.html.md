@@ -25,8 +25,8 @@ that publish (see its docstring).
 
 `package.json` (npm) and `Cargo.toml` (a crate that ships with the Python package, as a
 maturin binding crate does) are supported. A Cargo manifest’s version is `[package].version`,
-or `[workspace.package].version` when the crate inherits it; the `Cargo.lock` beside it
-follows (the crates that take the version: the manifest’s own, and the workspace members that inherit it), so
+or `[workspace.package].version` when the crate inherits it; the `Cargo.lock` beside it,
+or at the root of its workspace, follows (the crates that take the version: the manifest’s own, and the workspace members that inherit it), so
 `cargo build --locked` still passes. A crate that has its own release line on crates.io
 should not be listed. This module imports only the standard library (and `wads.ci_config`, which
 does too), because the CI scripts load it by path from the wads checkout
@@ -47,9 +47,9 @@ does too), because the CI scripts load it by path from the wads checkout
 | [`check_versions_agree`](#wads.version_sync.check_versions_agree)(repo_dir, pyproject_data)  | Raise `ValueError` naming every listed manifest whose version differs.               |
 | [`npm_publish_refusal`](#wads.version_sync.npm_publish_refusal)(pyproject_data, ...[, ...]) | Why npm-ci must not publish `package_dir` from this push, or `None` when it may.     |
 | [`pypi_release_expected`](#wads.version_sync.pypi_release_expected)(pyproject_data, subject)  | Whether uv-ci's publish job releases to PyPI for a push with this commit `subject`.  |
-| [`set_cargo_version`](#wads.version_sync.set_cargo_version)(path, version)                | Write `version` into a `Cargo.toml` (and the `Cargo.lock` beside it).                |
+| [`set_cargo_version`](#wads.version_sync.set_cargo_version)(path, version)                | Write `version` into a `Cargo.toml` (and into its `Cargo.lock`).                     |
 | [`set_json_version`](#wads.version_sync.set_json_version)(path, version)                 | Write `version` into one `package.json` or `package-lock.json`, as npm would.        |
-| [`set_manifest_version`](#wads.version_sync.set_manifest_version)(manifest, version)         | Write `version` into `manifest` and the lockfile beside it (npm or Cargo).           |
+| [`set_manifest_version`](#wads.version_sync.set_manifest_version)(manifest, version)         | Write `version` into `manifest` and its lockfile (npm or Cargo).                     |
 | [`static_project_version`](#wads.version_sync.static_project_version)(pyproject_data)          | `[project].version`, which `sync` needs: CI bumps and copies that line.              |
 | [`sync_files`](#wads.version_sync.sync_files)(pyproject_data)                      | The manifests `[tool.wads.ci.version].sync` lists, validated.                        |
 | [`sync_version`](#wads.version_sync.sync_version)(repo_dir, files, version)          | Write `version` into every listed manifest under `repo_dir`.                         |
@@ -156,7 +156,7 @@ False
 
 ### wads.version_sync.set_cargo_version(path, version)
 
-Write `version` into a `Cargo.toml` (and the `Cargo.lock` beside it).
+Write `version` into a `Cargo.toml` (and into its `Cargo.lock`).
 
 Returns the files written. Only the version line changes, in the file’s own layout.
 
@@ -190,7 +190,7 @@ and by the git-commit action’s push-back conflict resolver.
 
 ### wads.version_sync.set_manifest_version(manifest, version)
 
-Write `version` into `manifest` and the lockfile beside it (npm or Cargo).
+Write `version` into `manifest` and its lockfile (npm or Cargo).
 
 Returns the files written. Refuses a version npm would reject, before writing.
 

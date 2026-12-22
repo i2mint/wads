@@ -319,8 +319,9 @@ subpackage listed here gets its own native release path:</p>
 configured (<code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.build.native]</span></code>, <code class="docutils literal notranslate"><span class="pre">[tool.maturin]</span></code>): <a class="reference internal" href="#wads.subpackages.subpackage_configs" title="wads.subpackages.subpackage_configs"><code class="xref py py-func docutils literal notranslate"><span class="pre">subpackage_configs()</span></code></a>
 resolves it with <a class="reference internal" href="wads.native_build.html#wads.native_build.native_build_config" title="wads.native_build.native_build_config"><code class="xref py py-func docutils literal notranslate"><span class="pre">wads.native_build.native_build_config()</span></code></a>. With no
 <code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.packages]]</span></code> nothing changes.</p>
-<p>Release rule (<a class="reference internal" href="#wads.subpackages.plan_release" title="wads.subpackages.plan_release"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan_release()</span></code></a>): <code class="docutils literal notranslate"><span class="pre">on-change</span></code> releases a package only when files under
-its <code class="docutils literal notranslate"><span class="pre">dir</span></code> changed since its last tag (never tagged: it releases). The version is the next
+<p>Release rule (<a class="reference internal" href="#wads.subpackages.plan_release" title="wads.subpackages.plan_release"><code class="xref py py-func docutils literal notranslate"><span class="pre">plan_release()</span></code></a>): <code class="docutils literal notranslate"><span class="pre">on-change</span></code> releases a package only when a commit
+since its last tag, other than the release jobs’ own, changed files under its <code class="docutils literal notranslate"><span class="pre">dir</span></code> (never
+tagged: it releases). The version is the next
 patch after the last tag, or the version in the subpackage’s <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> when that is
 higher, so a hand-raised minor or major is honoured and a stale one never goes backwards.
 Tags are <code class="docutils literal notranslate"><span class="pre">&lt;tag_prefix&gt;&lt;version&gt;</span></code>, so they do not collide with the root’s bare <code class="docutils literal notranslate"><span class="pre">X.Y.Z</span></code>.</p>
@@ -496,7 +497,7 @@ versions are compared.</p>
 <dt class="sig sig-object py" id="wads.subpackages.plan_release">
 <span class="sig-prename descclassname"><span class="pre">wads.subpackages.</span></span><span class="sig-name descname"><span class="pre">plan_release</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">package</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">tags</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">committed_version</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">changed_since</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/subpackages.html#plan_release"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.subpackages.plan_release" title="Link to this definition">¶</a></dt>
 <dd><p>The version to release for <code class="docutils literal notranslate"><span class="pre">package</span></code> now, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when it does not release.</p>
-<p><code class="docutils literal notranslate"><span class="pre">changed_since(tag)</span></code> says whether files under the package’s dir changed since <code class="docutils literal notranslate"><span class="pre">tag</span></code>
+<p><code class="docutils literal notranslate"><span class="pre">changed_since(tag)</span></code> says whether a person changed files under the package’s dir since <code class="docutils literal notranslate"><span class="pre">tag</span></code>
 (called only for <code class="docutils literal notranslate"><span class="pre">on-change</span></code> packages that have a tag).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span> <span class="k">as</span> <span class="n">NS</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">p</span> <span class="o">=</span> <span class="n">NS</span><span class="p">(</span><span class="nb">dir</span><span class="o">=</span><span class="s2">"rust"</span><span class="p">,</span> <span class="n">release</span><span class="o">=</span><span class="s2">"on-change"</span><span class="p">,</span> <span class="n">tag_prefix</span><span class="o">=</span><span class="s2">"p-v"</span><span class="p">)</span>
@@ -631,7 +632,7 @@ versions are compared.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=25aeaf87"></script>
+</div><script src="../_static/documentation_options.js?v=8ceedbe1"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

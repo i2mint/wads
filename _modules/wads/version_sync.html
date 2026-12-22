@@ -317,8 +317,8 @@
 
 <span class="sd">``package.json`` (npm) and ``Cargo.toml`` (a crate that ships with the Python package, as a</span>
 <span class="sd">maturin binding crate does) are supported. A Cargo manifest's version is ``[package].version``,</span>
-<span class="sd">or ``[workspace.package].version`` when the crate inherits it; the ``Cargo.lock`` beside it</span>
-<span class="sd">follows (the crates that take the version: the manifest's own, and the workspace members that inherit it), so</span>
+<span class="sd">or ``[workspace.package].version`` when the crate inherits it; the ``Cargo.lock`` beside it,</span>
+<span class="sd">or at the root of its workspace, follows (the crates that take the version: the manifest's own, and the workspace members that inherit it), so</span>
 <span class="sd">``cargo build --locked`` still passes. A crate that has its own release line on crates.io</span>
 <span class="sd">should not be listed. This module imports only the standard library (and ``wads.ci_config``, which</span>
 <span class="sd">does too), because the CI scripts load it by path from the wads checkout</span>
@@ -490,10 +490,27 @@
     <span class="k">return</span> <span class="n">changed</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_cargo_locks_of</span><span class="p">(</span><span class="n">manifest</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"list[Path]"</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Every ``Cargo.lock`` from beside ``manifest`` up to the repository's root (``.git``).</span>
+
+<span class="sd">    A member's version is in the one at its workspace's root. Which directory that is does</span>
+<span class="sd">    not matter here: only the blocks of the crates that take the version are rewritten.</span>
+<span class="sd">    Outside a repository, only the one beside it.</span>
+<span class="sd">    """</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">directory</span> <span class="ow">in</span> <span class="n">Path</span><span class="p">(</span><span class="n">manifest</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">:</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">directory</span> <span class="o">/</span> <span class="s2">"Cargo.lock"</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">directory</span> <span class="o">/</span> <span class="s2">"Cargo.lock"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">directory</span> <span class="o">/</span> <span class="s2">".git"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">found</span>
+    <span class="n">beside</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">manifest</span><span class="p">)</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="s2">"Cargo.lock"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">beside</span><span class="p">]</span> <span class="k">if</span> <span class="n">beside</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="k">else</span> <span class="p">[]</span>
+
+
 <div class="viewcode-block" id="set_cargo_version">
 <a class="viewcode-back" href="../../_autosummary/wads.version_sync.html#wads.version_sync.set_cargo_version">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">set_cargo_version</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Write ``version`` into a ``Cargo.toml`` (and the ``Cargo.lock`` beside it).</span>
+<span class="w">    </span><span class="sd">"""Write ``version`` into a ``Cargo.toml`` (and into its ``Cargo.lock``).</span>
 
 <span class="sd">    Returns the files written. Only the version line changes, in the file's own layout.</span>
 
@@ -528,12 +545,12 @@
     <span class="p">)</span>
     <span class="n">path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span>
     <span class="n">written</span> <span class="o">=</span> <span class="p">[</span><span class="n">path</span><span class="p">]</span>
-    <span class="n">lock</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="s2">"Cargo.lock"</span><span class="p">)</span>
-    <span class="c1"># Even when the manifest is already at ``version``: a replayed bump can leave the lock behind.</span>
-    <span class="k">if</span> <span class="n">lock</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="ow">and</span> <span class="n">_set_cargo_lock_version</span><span class="p">(</span>
-        <span class="n">lock</span><span class="p">,</span> <span class="n">_synced_crate_names</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">text</span><span class="p">),</span> <span class="n">version</span>
-    <span class="p">):</span>
-        <span class="n">written</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">lock</span><span class="p">)</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="n">_synced_crate_names</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+    <span class="n">written</span> <span class="o">+=</span> <span class="p">[</span>
+        <span class="n">lock</span>
+        <span class="k">for</span> <span class="n">lock</span> <span class="ow">in</span> <span class="n">_cargo_locks_of</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">_set_cargo_lock_version</span><span class="p">(</span><span class="n">lock</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="n">version</span><span class="p">)</span>
+    <span class="p">]</span>
     <span class="k">return</span> <span class="n">written</span></div>
 
 
@@ -604,7 +621,7 @@
 <div class="viewcode-block" id="set_manifest_version">
 <a class="viewcode-back" href="../../_autosummary/wads.version_sync.html#wads.version_sync.set_manifest_version">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">set_manifest_version</span><span class="p">(</span><span class="n">manifest</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Write ``version`` into ``manifest`` and the lockfile beside it (npm or Cargo).</span>
+<span class="w">    </span><span class="sd">"""Write ``version`` into ``manifest`` and its lockfile (npm or Cargo).</span>
 
 <span class="sd">    Returns the files written. Refuses a version npm would reject, before writing.</span>
 
@@ -953,7 +970,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=25aeaf87"></script>
+</div><script src="../../_static/documentation_options.js?v=8ceedbe1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

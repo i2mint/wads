@@ -325,8 +325,8 @@ previous release’s number with newer code. <a class="reference internal" href=
 that publish (see its docstring).</p>
 <p><code class="docutils literal notranslate"><span class="pre">package.json</span></code> (npm) and <code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code> (a crate that ships with the Python package, as a
 maturin binding crate does) are supported. A Cargo manifest’s version is <code class="docutils literal notranslate"><span class="pre">[package].version</span></code>,
-or <code class="docutils literal notranslate"><span class="pre">[workspace.package].version</span></code> when the crate inherits it; the <code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code> beside it
-follows (the crates that take the version: the manifest’s own, and the workspace members that inherit it), so
+or <code class="docutils literal notranslate"><span class="pre">[workspace.package].version</span></code> when the crate inherits it; the <code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code> beside it,
+or at the root of its workspace, follows (the crates that take the version: the manifest’s own, and the workspace members that inherit it), so
 <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">build</span> <span class="pre">--locked</span></code> still passes. A crate that has its own release line on crates.io
 should not be listed. This module imports only the standard library (and <code class="docutils literal notranslate"><span class="pre">wads.ci_config</span></code>, which
 does too), because the CI scripts load it by path from the wads checkout
@@ -367,13 +367,13 @@ does too), because the CI scripts load it by path from the wads checkout
 <td><p>Whether uv-ci's publish job releases to PyPI for a push with this commit <code class="docutils literal notranslate"><span class="pre">subject</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.version_sync.set_cargo_version" title="wads.version_sync.set_cargo_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_cargo_version</span></code></a>(path, version)</p></td>
-<td><p>Write <code class="docutils literal notranslate"><span class="pre">version</span></code> into a <code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code> (and the <code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code> beside it).</p></td>
+<td><p>Write <code class="docutils literal notranslate"><span class="pre">version</span></code> into a <code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code> (and into its <code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#wads.version_sync.set_json_version" title="wads.version_sync.set_json_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_json_version</span></code></a>(path, version)</p></td>
 <td><p>Write <code class="docutils literal notranslate"><span class="pre">version</span></code> into one <code class="docutils literal notranslate"><span class="pre">package.json</span></code> or <code class="docutils literal notranslate"><span class="pre">package-lock.json</span></code>, as npm would.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.version_sync.set_manifest_version" title="wads.version_sync.set_manifest_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">set_manifest_version</span></code></a>(manifest, version)</p></td>
-<td><p>Write <code class="docutils literal notranslate"><span class="pre">version</span></code> into <code class="docutils literal notranslate"><span class="pre">manifest</span></code> and the lockfile beside it (npm or Cargo).</p></td>
+<td><p>Write <code class="docutils literal notranslate"><span class="pre">version</span></code> into <code class="docutils literal notranslate"><span class="pre">manifest</span></code> and its lockfile (npm or Cargo).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#wads.version_sync.static_project_version" title="wads.version_sync.static_project_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">static_project_version</span></code></a>(pyproject_data)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">[project].version</span></code>, which <code class="docutils literal notranslate"><span class="pre">sync</span></code> needs: CI bumps and copies that line.</p></td>
@@ -513,7 +513,7 @@ the run-ci marker when <code class="docutils literal notranslate"><span class="p
 <dl class="py function">
 <dt class="sig sig-object py" id="wads.version_sync.set_cargo_version">
 <span class="sig-prename descclassname"><span class="pre">wads.version_sync.</span></span><span class="sig-name descname"><span class="pre">set_cargo_version</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/version_sync.html#set_cargo_version"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.version_sync.set_cargo_version" title="Link to this definition">¶</a></dt>
-<dd><p>Write <code class="docutils literal notranslate"><span class="pre">version</span></code> into a <code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code> (and the <code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code> beside it).</p>
+<dd><p>Write <code class="docutils literal notranslate"><span class="pre">version</span></code> into a <code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code> (and into its <code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code>).</p>
 <p>Returns the files written. Only the version line changes, in the file’s own layout.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">())</span>
@@ -552,7 +552,7 @@ and by the git-commit action’s push-back conflict resolver.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="wads.version_sync.set_manifest_version">
 <span class="sig-prename descclassname"><span class="pre">wads.version_sync.</span></span><span class="sig-name descname"><span class="pre">set_manifest_version</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/version_sync.html#set_manifest_version"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.version_sync.set_manifest_version" title="Link to this definition">¶</a></dt>
-<dd><p>Write <code class="docutils literal notranslate"><span class="pre">version</span></code> into <code class="docutils literal notranslate"><span class="pre">manifest</span></code> and the lockfile beside it (npm or Cargo).</p>
+<dd><p>Write <code class="docutils literal notranslate"><span class="pre">version</span></code> into <code class="docutils literal notranslate"><span class="pre">manifest</span></code> and its lockfile (npm or Cargo).</p>
 <p>Returns the files written. Refuses a version npm would reject, before writing.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">d</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">())</span>
@@ -716,7 +716,7 @@ and by the git-commit action’s push-back conflict resolver.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=25aeaf87"></script>
+</div><script src="../_static/documentation_options.js?v=8ceedbe1"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -325,18 +325,39 @@ PyPI with no tag, and must still go through.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code>([argv])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.scripts.plan_subpackages.changed_since" title="wads.scripts.plan_subpackages.changed_since"><code class="xref py py-obj docutils literal notranslate"><span class="pre">changed_since</span></code></a>(repo, tag, dir_)</p></td>
+<td><p>Whether <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> has a change under <code class="docutils literal notranslate"><span class="pre">dir_</span></code>, made by a person, that <code class="docutils literal notranslate"><span class="pre">tag</span></code> has not.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code>([argv])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.scripts.plan_subpackages.plan" title="wads.scripts.plan_subpackages.plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan</span></code></a>(repo, *[, released_versions])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.scripts.plan_subpackages.plan" title="wads.scripts.plan_subpackages.plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan</span></code></a>(repo, *[, released_versions])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(releases,</span> <span class="pre">wheel_matrix)</span></code> for the repo at <code class="docutils literal notranslate"><span class="pre">repo</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.scripts.plan_subpackages.pypi_versions" title="wads.scripts.plan_subpackages.pypi_versions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pypi_versions</span></code></a>(name, *[, timeout])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.scripts.plan_subpackages.pypi_versions" title="wads.scripts.plan_subpackages.pypi_versions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pypi_versions</span></code></a>(name, *[, timeout])</p></td>
 <td><p>The versions of <code class="docutils literal notranslate"><span class="pre">name</span></code> on PyPI; none for a new package, or when PyPI cannot be asked.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.scripts.plan_subpackages.changed_since">
+<span class="sig-prename descclassname"><span class="pre">wads.scripts.plan_subpackages.</span></span><span class="sig-name descname"><span class="pre">changed_since</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tag</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dir_</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/scripts/plan_subpackages.html#changed_since"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.scripts.plan_subpackages.changed_since" title="Link to this definition">¶</a></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> has a change under <code class="docutils literal notranslate"><span class="pre">dir_</span></code>, made by a person, that <code class="docutils literal notranslate"><span class="pre">tag</span></code> has not.</p>
+<p>The files alone do not say it. The tag is on the subpackage’s own bump commit, so they
+also differ when the root’s release formatted them, when <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> was merged before that
+bump was pushed, or when <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> is <em>older</em> than the tag; a release would then ship the
+same code, or older code, as the newest version. When git cannot say, it is a change:
+better a release too many than one missed. Two ways to undo a release have nothing new
+either: a branch pushed back by force to before the tag, and one that merged the tag with
+<code class="docutils literal notranslate"><span class="pre">-s</span> <span class="pre">ours</span></code>. Raise the version by hand to release those.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="wads.scripts.plan_subpackages.plan">
 <span class="sig-prename descclassname"><span class="pre">wads.scripts.plan_subpackages.</span></span><span class="sig-name descname"><span class="pre">plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">released_versions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">&lt;lambda&gt;&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/scripts/plan_subpackages.html#plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.scripts.plan_subpackages.plan" title="Link to this definition">¶</a></dt>
@@ -416,6 +437,7 @@ tag. Every package that must be tagged first is named in one error, and nothing 
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">wads.scripts.plan_subpackages</a><ul>
+<li><a class="reference internal" href="#wads.scripts.plan_subpackages.changed_since"><code class="docutils literal notranslate"><span class="pre">changed_since()</span></code></a></li>
 <li><a class="reference internal" href="#wads.scripts.plan_subpackages.plan"><code class="docutils literal notranslate"><span class="pre">plan()</span></code></a></li>
 <li><a class="reference internal" href="#wads.scripts.plan_subpackages.pypi_versions"><code class="docutils literal notranslate"><span class="pre">pypi_versions()</span></code></a></li>
 </ul>
@@ -429,7 +451,7 @@ tag. Every package that must be tagged first is named in one error, and nothing 
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=25aeaf87"></script>
+</div><script src="../_static/documentation_options.js?v=8ceedbe1"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

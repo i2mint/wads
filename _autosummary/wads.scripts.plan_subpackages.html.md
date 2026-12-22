@@ -23,10 +23,26 @@ python3 -I plan_subpackages.py [REPO_DIR] [--check-first-release]
 
 ### Functions
 
-| `main`([argv])                                                                       |                                                                                       |
+| [`changed_since`](#wads.scripts.plan_subpackages.changed_since)(repo, tag, dir_)      | Whether `HEAD` has a change under `dir_`, made by a person, that `tag` has not.       |
 |--------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| `main`([argv])                                                                       |                                                                                       |
 | [`plan`](#wads.scripts.plan_subpackages.plan)(repo, \*[, released_versions]) | `(releases, wheel_matrix)` for the repo at `repo`.                                    |
 | [`pypi_versions`](#wads.scripts.plan_subpackages.pypi_versions)(name, \*[, timeout])  | The versions of `name` on PyPI; none for a new package, or when PyPI cannot be asked. |
+
+### wads.scripts.plan_subpackages.changed_since(repo, tag, dir_)
+
+Whether `HEAD` has a change under `dir_`, made by a person, that `tag` has not.
+
+The files alone do not say it. The tag is on the subpackage’s own bump commit, so they
+also differ when the root’s release formatted them, when `HEAD` was merged before that
+bump was pushed, or when `HEAD` is *older* than the tag; a release would then ship the
+same code, or older code, as the newest version. When git cannot say, it is a change:
+better a release too many than one missed. Two ways to undo a release have nothing new
+either: a branch pushed back by force to before the tag, and one that merged the tag with
+`-s ours`. Raise the version by hand to release those.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### wads.scripts.plan_subpackages.plan(repo, \*, released_versions=<function <lambda>>)
 

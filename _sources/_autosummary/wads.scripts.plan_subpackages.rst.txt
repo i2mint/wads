@@ -8,6 +8,7 @@ wads.scripts.plan\_subpackages
 
    .. autosummary::
    
+      changed_since
       main
       plan
       pypi_versions

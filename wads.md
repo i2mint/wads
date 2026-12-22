@@ -1,4 +1,4 @@
-> built 2026-12-22 16:27 UTC from 2408ae6 (master) · wads 0.2.130. Details: build_info.json
+> built 2026-12-22 18:17 UTC from a2854f9 (master) · wads 0.2.131. Details: build_info.json
 
 # index.html.md
 
@@ -526,7 +526,7 @@ A repo that also publishes an npm twin (`populate --frontend ts`) can keep one v
 sync = ["ts/package.json"]   # manifests that carry [project].version too
 ```
 
-The publish job writes each release’s bumped version into the listed `package.json` files (and the `package-lock.json` beside each, keeping their layout as `npm version` does), so the `**CI** ... Updated version` commit carries them all. The setup job fails when a listed file’s version differs from `[project].version`: set them equal by hand once when you turn this on. The version then moves only with a PyPI release, so a PR that bumps only the TS version turns setup red; leave the TS version alone and let the release write it. It needs a static `[project].version` (not `dynamic`, `setup.cfg` or a maturin-derived one); otherwise remove the `sync` key. Only `package.json` is accepted (npm requires semver, and a PEP 440 version such as `1.0rc1` fails the publish before anything is uploaded); a Rust crate keeps its own version line.
+The publish job writes each release’s bumped version into the listed `package.json` files (and the `package-lock.json` beside each, keeping their layout as `npm version` does), so the `**CI** ... Updated version` commit carries them all. The setup job fails when a listed file’s version differs from `[project].version`: set them equal by hand once when you turn this on. The version then moves only with a PyPI release, so a PR that bumps only the TS version turns setup red; leave the TS version alone and let the release write it. It needs a static `[project].version` (not `dynamic`, `setup.cfg` or a maturin-derived one); otherwise remove the `sync` key. A `package.json` or a `Cargo.toml` is accepted, and both need semver: a PEP 440 version such as `1.0rc1` fails the publish before anything is uploaded. List a `Cargo.toml` only for a crate that ships inside the Python package (a maturin binding crate): its `Cargo.lock` follows, and the wheels are built with the same version. A crate with its own releases on crates.io keeps its own version line.
 
 On the npm side, npm-ci packs the commit that was pushed, which comes before the bump commit of a PyPI release cut by the same push. So when `sync` lists the npm package’s `package.json`, npm-ci refuses (before anything is installed or uploaded) a publish from a push that also releases the Python package and changes files outside the npm package directory: npm would get the previous release’s number with newer code. Publish npm from a commit that changes only that directory, or one whose subject carries the skip-publish marker. A release that orders npm after PyPI in one run is still open ([#210](https://github.com/i2mint/wads/issues/210)). A push carrying the npm publish marker that publishes nothing because every version is already on npm fails instead of staying green; a re-run passes only when npm already holds this run’s exact tarballs.
 
@@ -8682,10 +8682,26 @@ python3 -I plan_subpackages.py [REPO_DIR] [--check-first-release]
 
 ### Functions
 
-| `main`([argv])                                                                       |                                                                                       |
+| [`changed_since`](_autosummary/wads.scripts.plan_subpackages.html.md#wads.scripts.plan_subpackages.changed_since)(repo, tag, dir_)      | Whether `HEAD` has a change under `dir_`, made by a person, that `tag` has not.       |
 |--------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| `main`([argv])                                                                       |                                                                                       |
 | [`plan`](_autosummary/wads.scripts.plan_subpackages.html.md#wads.scripts.plan_subpackages.plan)(repo, \*[, released_versions]) | `(releases, wheel_matrix)` for the repo at `repo`.                                    |
 | [`pypi_versions`](_autosummary/wads.scripts.plan_subpackages.html.md#wads.scripts.plan_subpackages.pypi_versions)(name, \*[, timeout])  | The versions of `name` on PyPI; none for a new package, or when PyPI cannot be asked. |
+
+### wads.scripts.plan_subpackages.changed_since(repo, tag, dir_)
+
+Whether `HEAD` has a change under `dir_`, made by a person, that `tag` has not.
+
+The files alone do not say it. The tag is on the subpackage’s own bump commit, so they
+also differ when the root’s release formatted them, when `HEAD` was merged before that
+bump was pushed, or when `HEAD` is *older* than the tag; a release would then ship the
+same code, or older code, as the newest version. When git cannot say, it is a change:
+better a release too many than one missed. Two ways to undo a release have nothing new
+either: a branch pushed back by force to before the tag, and one that merged the tag with
+`-s ours`. Raise the version by hand to release those.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### wads.scripts.plan_subpackages.plan(repo, \*, released_versions=<function <lambda>>)
 
@@ -9202,8 +9218,9 @@ configured (`[tool.wads.ci.build.native]`, `[tool.maturin]`): [`subpackage_confi
 resolves it with [`wads.native_build.native_build_config()`](_autosummary/wads.native_build.html.md#wads.native_build.native_build_config). With no
 `[[tool.wads.ci.packages]]` nothing changes.
 
-Release rule ([`plan_release()`](_autosummary/wads.subpackages.html.md#wads.subpackages.plan_release)): `on-change` releases a package only when files under
-its `dir` changed since its last tag (never tagged: it releases). The version is the next
+Release rule ([`plan_release()`](_autosummary/wads.subpackages.html.md#wads.subpackages.plan_release)): `on-change` releases a package only when a commit
+since its last tag, other than the release jobs’ own, changed files under its `dir` (never
+tagged: it releases). The version is the next
 patch after the last tag, or the version in the subpackage’s `pyproject.toml` when that is
 higher, so a hand-raised minor or major is honoured and a stale one never goes backwards.
 Tags are `<tag_prefix><version>`, so they do not collide with the root’s bare `X.Y.Z`.
@@ -9334,7 +9351,7 @@ The release version: next patch after the last tag, unless the file is higher.
 
 The version to release for `package` now, or `None` when it does not release.
 
-`changed_since(tag)` says whether files under the package’s dir changed since `tag`
+`changed_since(tag)` says whether a person changed files under the package’s dir since `tag`
 (called only for `on-change` packages that have a tag).
 
 ```pycon
@@ -10159,8 +10176,8 @@ that publish (see its docstring).
 
 `package.json` (npm) and `Cargo.toml` (a crate that ships with the Python package, as a
 maturin binding crate does) are supported. A Cargo manifest’s version is `[package].version`,
-or `[workspace.package].version` when the crate inherits it; the `Cargo.lock` beside it
-follows (the crates that take the version: the manifest’s own, and the workspace members that inherit it), so
+or `[workspace.package].version` when the crate inherits it; the `Cargo.lock` beside it,
+or at the root of its workspace, follows (the crates that take the version: the manifest’s own, and the workspace members that inherit it), so
 `cargo build --locked` still passes. A crate that has its own release line on crates.io
 should not be listed. This module imports only the standard library (and `wads.ci_config`, which
 does too), because the CI scripts load it by path from the wads checkout
@@ -10181,9 +10198,9 @@ does too), because the CI scripts load it by path from the wads checkout
 | [`check_versions_agree`](_autosummary/wads.version_sync.html.md#wads.version_sync.check_versions_agree)(repo_dir, pyproject_data)  | Raise `ValueError` naming every listed manifest whose version differs.               |
 | [`npm_publish_refusal`](_autosummary/wads.version_sync.html.md#wads.version_sync.npm_publish_refusal)(pyproject_data, ...[, ...]) | Why npm-ci must not publish `package_dir` from this push, or `None` when it may.     |
 | [`pypi_release_expected`](_autosummary/wads.version_sync.html.md#wads.version_sync.pypi_release_expected)(pyproject_data, subject)  | Whether uv-ci's publish job releases to PyPI for a push with this commit `subject`.  |
-| [`set_cargo_version`](_autosummary/wads.version_sync.html.md#wads.version_sync.set_cargo_version)(path, version)                | Write `version` into a `Cargo.toml` (and the `Cargo.lock` beside it).                |
+| [`set_cargo_version`](_autosummary/wads.version_sync.html.md#wads.version_sync.set_cargo_version)(path, version)                | Write `version` into a `Cargo.toml` (and into its `Cargo.lock`).                     |
 | [`set_json_version`](_autosummary/wads.version_sync.html.md#wads.version_sync.set_json_version)(path, version)                 | Write `version` into one `package.json` or `package-lock.json`, as npm would.        |
-| [`set_manifest_version`](_autosummary/wads.version_sync.html.md#wads.version_sync.set_manifest_version)(manifest, version)         | Write `version` into `manifest` and the lockfile beside it (npm or Cargo).           |
+| [`set_manifest_version`](_autosummary/wads.version_sync.html.md#wads.version_sync.set_manifest_version)(manifest, version)         | Write `version` into `manifest` and its lockfile (npm or Cargo).                     |
 | [`static_project_version`](_autosummary/wads.version_sync.html.md#wads.version_sync.static_project_version)(pyproject_data)          | `[project].version`, which `sync` needs: CI bumps and copies that line.              |
 | [`sync_files`](_autosummary/wads.version_sync.html.md#wads.version_sync.sync_files)(pyproject_data)                      | The manifests `[tool.wads.ci.version].sync` lists, validated.                        |
 | [`sync_version`](_autosummary/wads.version_sync.html.md#wads.version_sync.sync_version)(repo_dir, files, version)          | Write `version` into every listed manifest under `repo_dir`.                         |
@@ -10290,7 +10307,7 @@ False
 
 ### wads.version_sync.set_cargo_version(path, version)
 
-Write `version` into a `Cargo.toml` (and the `Cargo.lock` beside it).
+Write `version` into a `Cargo.toml` (and into its `Cargo.lock`).
 
 Returns the files written. Only the version line changes, in the file’s own layout.
 
@@ -10324,7 +10341,7 @@ and by the git-commit action’s push-back conflict resolver.
 
 ### wads.version_sync.set_manifest_version(manifest, version)
 
-Write `version` into `manifest` and the lockfile beside it (npm or Cargo).
+Write `version` into `manifest` and its lockfile (npm or Cargo).
 
 Returns the files written. Refuses a version npm would reject, before writing.
 
@@ -10685,7 +10702,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 16:27 UTC** from commit 2408ae6 on branch master, for **wads 0.2.130** (from pyproject.toml).
+This documentation was built on **2026-12-22 18:17 UTC** from commit a2854f9 on branch master, for **wads 0.2.131** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10694,7 +10711,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2408ae678092c8a6a10ba0f21146e8b98c09aefa |
+| Commit              | a2854f9241b12a55218022ca3e460ad54ffb8592 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10705,9 +10722,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51108057393                                                                   |
+| Run          | 51132934906                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 2408ae678092c8a6a10ba0f21146e8b98c09aefa (in the history of the built commit) |
+| Event commit | a2854f9241b12a55218022ca3e460ad54ffb8592 (in the history of the built commit) |
 
 ## Tools
 
@@ -10732,13 +10749,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.130, the same as the documented version.
+Latest release: 0.2.131, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 2408ae678092c8a6a10ba0f21146e8b98c09aefa
+git checkout a2854f9241b12a55218022ca3e460ad54ffb8592
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

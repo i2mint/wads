@@ -19,8 +19,9 @@ configured (`[tool.wads.ci.build.native]`, `[tool.maturin]`): [`subpackage_confi
 resolves it with [`wads.native_build.native_build_config()`](wads.native_build.html.md#wads.native_build.native_build_config). With no
 `[[tool.wads.ci.packages]]` nothing changes.
 
-Release rule ([`plan_release()`](#wads.subpackages.plan_release)): `on-change` releases a package only when files under
-its `dir` changed since its last tag (never tagged: it releases). The version is the next
+Release rule ([`plan_release()`](#wads.subpackages.plan_release)): `on-change` releases a package only when a commit
+since its last tag, other than the release jobs’ own, changed files under its `dir` (never
+tagged: it releases). The version is the next
 patch after the last tag, or the version in the subpackage’s `pyproject.toml` when that is
 higher, so a hand-raised minor or major is honoured and a stale one never goes backwards.
 Tags are `<tag_prefix><version>`, so they do not collide with the root’s bare `X.Y.Z`.
@@ -151,7 +152,7 @@ The release version: next patch after the last tag, unless the file is higher.
 
 The version to release for `package` now, or `None` when it does not release.
 
-`changed_since(tag)` says whether files under the package’s dir changed since `tag`
+`changed_since(tag)` says whether a person changed files under the package’s dir since `tag`
 (called only for `on-change` packages that have a tag).
 
 ```pycon

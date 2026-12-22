@@ -472,6 +472,23 @@
     <span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_table</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="n">keys</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The table at ``keys``, ``{}`` when absent; a ``ValueError`` names one that is not a table.</span>
+
+<span class="sd">    &gt;&gt;&gt; _table({"tool": {"maturin": "x"}}, "tool", "maturin")</span>
+<span class="sd">    Traceback (most recent call last):</span>
+<span class="sd">      ...</span>
+<span class="sd">    ValueError: [tool.maturin] must be a table, got 'x'</span>
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">depth</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="s1">'.'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">keys</span><span class="p">[:</span><span class="n">depth</span><span class="p">])</span><span class="si">}</span><span class="s2">] must be a table, got </span><span class="si">{</span><span class="n">data</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">data</span>
+
+
 <div class="viewcode-block" id="native_build_config">
 <a class="viewcode-back" href="../../_autosummary/wads.native_build.html#wads.native_build.native_build_config">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">native_build_config</span><span class="p">(</span><span class="n">pyproject</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">NativeBuild</span><span class="p">]:</span>
@@ -490,10 +507,9 @@
 <span class="sd">    &gt;&gt;&gt; nb.backend, [t["name"] for t in nb.matrix()][:2], nb.smoke_import</span>
 <span class="sd">    ('maturin', ['linux-x86_64', 'linux-aarch64'], 'pkg._core')</span>
 <span class="sd">    """</span>
-    <span class="n">tool</span> <span class="o">=</span> <span class="n">pyproject</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tool"</span><span class="p">,</span> <span class="p">{})</span>
-    <span class="n">declared</span> <span class="o">=</span> <span class="n">tool</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"wads"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ci"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"build"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"native"</span><span class="p">)</span>
+    <span class="n">declared</span> <span class="o">=</span> <span class="n">_table</span><span class="p">(</span><span class="n">pyproject</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"wads"</span><span class="p">,</span> <span class="s2">"ci"</span><span class="p">,</span> <span class="s2">"build"</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"native"</span><span class="p">)</span>
     <span class="n">table</span> <span class="o">=</span> <span class="n">declared</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}</span>
-    <span class="n">build_backend</span> <span class="o">=</span> <span class="n">pyproject</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"build-system"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"build-backend"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+    <span class="n">build_backend</span> <span class="o">=</span> <span class="n">_table</span><span class="p">(</span><span class="n">pyproject</span><span class="p">,</span> <span class="s2">"build-system"</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"build-backend"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">backend</span> <span class="o">=</span> <span class="n">_declared_backend</span><span class="p">(</span>
             <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"backend"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="n">declared</span><span class="p">,</span>
@@ -506,9 +522,12 @@
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"unknown key(s) </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unknown</span><span class="p">)</span><span class="si">}</span><span class="s2">; known: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">_TABLE_KEYS</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
             <span class="p">)</span>
-        <span class="n">maturin</span> <span class="o">=</span> <span class="n">tool</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"maturin"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="n">maturin</span> <span class="o">=</span> <span class="n">_table</span><span class="p">(</span><span class="n">pyproject</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"maturin"</span><span class="p">)</span>
         <span class="n">module_name</span> <span class="o">=</span> <span class="n">maturin</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"module-name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-        <span class="n">import_name</span> <span class="o">=</span> <span class="n">pyproject</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"project"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">)</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">_table</span><span class="p">(</span><span class="n">pyproject</span><span class="p">,</span> <span class="s2">"project"</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[project].name must be a string, got </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">import_name</span> <span class="o">=</span> <span class="n">name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"-"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">)</span>
         <span class="n">cargo_test</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cargo_test_args"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">NativeBuild</span><span class="p">(</span>
             <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span>
@@ -520,7 +539,10 @@
                 <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"smoke_import"</span><span class="p">,</span> <span class="n">module_name</span> <span class="ow">or</span> <span class="n">import_name</span><span class="p">),</span>
                 <span class="n">key</span><span class="o">=</span><span class="s2">"smoke_import"</span><span class="p">,</span>
             <span class="p">),</span>
-            <span class="n">manifest_path</span><span class="o">=</span><span class="n">maturin</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"manifest-path"</span><span class="p">,</span> <span class="s2">"Cargo.toml"</span><span class="p">),</span>
+            <span class="n">manifest_path</span><span class="o">=</span><span class="n">_non_blank_str</span><span class="p">(</span>
+                <span class="n">maturin</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"manifest-path"</span><span class="p">,</span> <span class="s2">"Cargo.toml"</span><span class="p">),</span>
+                <span class="n">key</span><span class="o">=</span><span class="s2">"[tool.maturin].manifest-path"</span><span class="p">,</span>
+            <span class="p">),</span>
             <span class="n">cargo_test_args</span><span class="o">=</span><span class="p">(</span>
                 <span class="kc">None</span>
                 <span class="k">if</span> <span class="n">cargo_test</span> <span class="ow">is</span> <span class="kc">None</span>
@@ -659,7 +681,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=25aeaf87"></script>
+</div><script src="../../_static/documentation_options.js?v=8ceedbe1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
