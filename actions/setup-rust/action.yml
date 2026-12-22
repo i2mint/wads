@@ -7,7 +7,7 @@ description: >-
 
 inputs:
   project-dir:
-    description: "Directory holding the Cargo workspace (the repo root by default)"
+    description: "Directory manifest-path is relative to (the repo root by default)"
     required: false
     default: "."
   manifest-path:
@@ -27,6 +27,7 @@ runs:
   using: "composite"
   steps:
     - name: Rust toolchain and components
+      id: rust
       shell: bash
       working-directory: ${{ inputs.project-dir }}
       env:
@@ -35,7 +36,9 @@ runs:
         set -e
         # rustup takes the pin from the nearest rust-toolchain(.toml) at or above the
         # directory it runs in: look for it the same way, from the manifest's directory.
-        dir="$(cd "$(dirname "$MANIFEST")" 2>/dev/null && pwd || pwd)"
+        project="$(pwd)"
+        crate="$(cd "$(dirname "$MANIFEST")" 2>/dev/null && pwd || pwd)"
+        dir="$crate"
         pin_dir=""
         while :; do
           if [ -f "$dir/rust-toolchain.toml" ] || [ -f "$dir/rust-toolchain" ]; then
@@ -54,9 +57,13 @@ runs:
         rustup show active-toolchain || rustup default stable
         rustup component add rustfmt clippy
         cargo --version
+        # target/ and the lockfile are at the root of the workspace the crate belongs to,
+        # which may be neither project-dir nor the crate's directory: cache that one.
+        workspace="$(cd "$crate" && cargo locate-project --workspace --message-format plain || true)"
+        echo "workspace=$(dirname "${workspace:-$project/Cargo.toml}")" >> "$GITHUB_OUTPUT"
 
     - name: Cargo cache
       uses: Swatinem/rust-cache@v2
       with:
-        workspaces: ${{ inputs.project-dir }}
+        workspaces: ${{ steps.rust.outputs.workspace }}
         save-if: ${{ inputs.save-cache == 'true' }}
