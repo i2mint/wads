@@ -21,9 +21,9 @@ patch after the last tag, or the version in the subpackage's ``pyproject.toml`` 
 higher, so a hand-raised minor or major is honoured and a stale one never goes backwards.
 Tags are ``<tag_prefix><version>``, so they do not collide with the root's bare ``X.Y.Z``.
 
-Migrating a package that already releases from a hand-written workflow: create its first
-tag (``<tag_prefix><current version>``) before enabling this, or the first run, finding no tag,
-releases the version in ``pyproject.toml``. The Rust checks (fmt, clippy, cargo test) run for each
+Migrating a package that already releases from a hand-written workflow: tag its last release
+``<tag_prefix><version>`` first. Until then the plan refuses, with the command to run, when PyPI
+already has the version it would release (:func:`missing_first_tag`). The Rust checks (fmt, clippy, cargo test) run for each
 releasing subpackage in the ``sub-rust-checks`` job, ahead of its wheels. A subpackage's own ``[tool.wads.ci.build.native]`` ``publish_crates`` /
 ``crates_dir`` (relative to its dir) feed the ``sub-crates-dry-run`` and ``sub-crates`` jobs, which run
 before that package's ``sub-publish`` (crates.io, then PyPI). The
@@ -258,6 +258,42 @@ def plan_release(
             return None
     version = next_version(last, parse_version(committed_version))
     return ".".join(map(str, version))
+
+
+def missing_first_tag(
+    package: SubPackage,
+    *,
+    tags: Sequence[str],
+    committed_version: str,
+    released: Sequence[str],
+) -> Optional[str]:
+    """What to do about a package released before, but never by this path, or ``None``.
+
+    With no tag of its own, the version in its ``pyproject.toml`` is what would be released.
+    When the index already has that version, or a later one (``released``), the upload would
+    be refused, after every wheel was built.
+
+    >>> from types import SimpleNamespace as NS
+    >>> p = NS(name="p", dir="rust", tag_prefix="p-v")
+    >>> check = lambda tags, released: missing_first_tag(
+    ...     p, tags=tags, committed_version="0.1.0", released=released)
+    >>> print(check([], ["0.0.9", "0.1.0"]))
+    p 0.1.0 is already on PyPI, but the repo has no p-v* tag to release from. Tag the commit it was built from, then run this again: git tag p-v0.1.0 <commit> && git push origin p-v0.1.0
+    >>> check([], []), check([], ["0.0.9"]), check(["p-v0.1.0"], ["0.1.0"])
+    (None, None, None)
+    """
+    if latest_tag_version(tags, package.tag_prefix) is not None:
+        return None
+    last = max(filter(None, map(parse_version, released)), default=None)
+    if last is None or last < next_version(None, parse_version(committed_version)):
+        return None
+    version = ".".join(map(str, last))
+    tag = f"{package.tag_prefix}{version}"
+    return (
+        f"{package.name} {version} is already on PyPI, but the repo has no "
+        f"{package.tag_prefix}* tag to release from. Tag the commit it was built from, "
+        f"then run this again: git tag {tag} <commit> && git push origin {tag}"
+    )
 
 
 _VERSION_LINE_RE = re.compile(r'^(version\s*=\s*)"[^"]*"', re.MULTILINE)

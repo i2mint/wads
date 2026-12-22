@@ -9,6 +9,12 @@ inputs:
     description: "Repo root holding the root pyproject.toml"
     required: false
     default: "."
+  check-first-release:
+    description: >-
+      "true": refuse a subpackage that is on PyPI and has no tag yet, saying which tag to
+      create (i2mint/wads#256). For the first plan of a run, not for a later check of it.
+    required: false
+    default: "false"
 
 outputs:
   releases:
@@ -26,4 +32,7 @@ runs:
       shell: bash
       env:
         PROJECT_DIR: ${{ inputs.project-dir }}
-      run: python3 -I "$GITHUB_ACTION_PATH/../../wads/scripts/plan_subpackages.py" "$PROJECT_DIR"
+        CHECK_FIRST_RELEASE: ${{ inputs.check-first-release }}
+      run: |
+        python3 -I "$GITHUB_ACTION_PATH/../../wads/scripts/plan_subpackages.py" "$PROJECT_DIR" \
+          $([ "$CHECK_FIRST_RELEASE" = "true" ] && echo --check-first-release)
