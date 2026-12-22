@@ -672,6 +672,10 @@ def test_the_first_plan_asks_for_the_tag_of_a_package_already_on_pypi(tmp_path):
 
     git = _subpackages_repo(tmp_path, rust="0.1.0", other="0.1.0", tagged="0.1.0")
     subprocess.run([*git, "tag", "pkg-tagged-v0.1.0"], check=True)
+    # `tagged` has a release to make; one refusal holds it back too
+    (tmp_path / "tagged" / "lib.rs").write_text("// changed")
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "two"], check=True)
     asked = []
 
     def released(*versions):
@@ -686,7 +690,7 @@ def test_the_first_plan_asks_for_the_tag_of_a_package_already_on_pypi(tmp_path):
     # new on PyPI, or raised by hand above what it has: released as committed
     for versions in ([], ["0.0.9"]):
         releases, _ = plan(tmp_path, released_versions=released(*versions))
-        assert [r["version"] for r in releases] == ["0.1.0", "0.1.0"]
+        assert [r["version"] for r in releases] == ["0.1.0", "0.1.0", "0.1.1"]
 
 
 def test_following_the_advice_lets_the_next_plan_through(tmp_path):
@@ -708,7 +712,7 @@ def test_only_the_first_plan_asks_pypi(tmp_path, flag, code):
     """The action's own shell line, on a package PyPI has (its answer is faked)."""
     repo = tmp_path / "with space"
     repo.mkdir()
-    _subpackages_repo(repo, rust="0.1.0")
+    _subpackages_repo(repo, rust="0.1.0", other="0.1.0")
     action = yaml.safe_load((ROOT / "actions/plan-subpackages/action.yml").read_text())
     (step,) = action["runs"]["steps"]
     assert step["env"] == {
@@ -743,9 +747,9 @@ def test_only_the_first_plan_asks_pypi(tmp_path, flag, code):
         text=True,
     )
     assert done.returncode == code, done.stderr
-    assert ("::error::Subpackage plan failed: pkg-rust 0.1.0" in done.stderr) == bool(
-        code
-    )
+    for name in ("pkg-rust", "pkg-other"):
+        error = f"::error::Subpackage plan failed: {name} 0.1.0"
+        assert (error in done.stderr) == bool(code)
     first, again = (
         [s for s in _jobs()[job]["steps"] if "plan-subpackages@" in str(s.get("uses"))]
         for job in ("sub-plan", "sub-publish")
