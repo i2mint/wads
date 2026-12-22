@@ -23,9 +23,11 @@ Tags are ``<tag_prefix><version>``, so they do not collide with the root's bare 
 
 Migrating a package that already releases from a hand-written workflow: tag its last release
 ``<tag_prefix><version>`` first. Until then the plan refuses, with the command to run, when PyPI
-already has the version it would release (:func:`missing_first_tag`). The Rust checks (fmt, clippy, cargo test) run for each
-releasing subpackage in the ``sub-rust-checks`` job, ahead of its wheels. A subpackage's own ``[tool.wads.ci.build.native]`` ``publish_crates`` /
-``crates_dir`` (relative to its dir) feed the ``sub-crates-dry-run`` and ``sub-crates`` jobs, which run
+has the version it would release or a higher one (:func:`missing_first_tag`).
+
+The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the
+``sub-rust-checks`` job, ahead of its wheels. A subpackage's own
+``[tool.wads.ci.build.native]`` ``publish_crates`` / ``crates_dir`` (relative to its dir) feed the ``sub-crates-dry-run`` and ``sub-crates`` jobs, which run
 before that package's ``sub-publish`` (crates.io, then PyPI). The
 inline ``wads/data/github_ci_uv.yml`` has no subpackage jobs (the reusable workflow only):
 ``read-ci-config`` warns when ``[[tool.wads.ci.packages]]`` is set and no workflow calls
@@ -261,38 +263,43 @@ def plan_release(
 
 
 def missing_first_tag(
-    package: SubPackage,
-    *,
-    tags: Sequence[str],
-    committed_version: str,
-    released: Sequence[str],
+    package: SubPackage, *, committed_version: str, released: Sequence[str]
 ) -> Optional[str]:
-    """What to do about a package released before, but never by this path, or ``None``.
+    """What is wrong with the first release of ``package``, which has no tag, or ``None``.
 
-    With no tag of its own, the version in its ``pyproject.toml`` is what would be released.
-    When the index already has that version, or a later one (``released``), the upload would
-    be refused, after every wheel was built.
+    With no tag, the version in its ``pyproject.toml`` is what would be released. When the
+    index already has that version or a higher one (``released``), the package was released
+    before, elsewhere, and the upload would fail after every wheel was built. Only ``X.Y.Z``
+    versions are compared.
 
     >>> from types import SimpleNamespace as NS
     >>> p = NS(name="p", dir="rust", tag_prefix="p-v")
-    >>> check = lambda tags, released: missing_first_tag(
-    ...     p, tags=tags, committed_version="0.1.0", released=released)
-    >>> print(check([], ["0.0.9", "0.1.0"]))
-    p 0.1.0 is already on PyPI, but the repo has no p-v* tag to release from. Tag the commit it was built from, then run this again: git tag p-v0.1.0 <commit> && git push origin p-v0.1.0
-    >>> check([], []), check([], ["0.0.9"]), check(["p-v0.1.0"], ["0.1.0"])
-    (None, None, None)
+    >>> print(missing_first_tag(p, committed_version="0.1.0", released=["0.0.9", "0.3.0"]))
+    ... # doctest: +ELLIPSIS
+    p 0.3.0 is already on PyPI, but the repo has no p-vX.Y.Z tag. Tag the commit ...
+    >>> missing_first_tag(p, committed_version="0.1.0", released=["0.0.9"])
+    >>> print(missing_first_tag(p, committed_version="1.2", released=["1.2"]))
+    p is already on PyPI, and version = "1.2" in rust/pyproject.toml is not X.Y.Z. Set it to an X.Y.Z version above those on PyPI.
     """
-    if latest_tag_version(tags, package.tag_prefix) is not None:
-        return None
+    file = f"{package.dir}/pyproject.toml"
+    committed = parse_version(committed_version)
+    if committed is None and released:
+        return (
+            f'{package.name} is already on PyPI, and version = "{committed_version}" in '
+            f"{file} is not X.Y.Z. Set it to an X.Y.Z version above those on PyPI."
+        )
     last = max(filter(None, map(parse_version, released)), default=None)
-    if last is None or last < next_version(None, parse_version(committed_version)):
+    if last is None or last < next_version(None, committed):
         return None
     version = ".".join(map(str, last))
     tag = f"{package.tag_prefix}{version}"
     return (
         f"{package.name} {version} is already on PyPI, but the repo has no "
-        f"{package.tag_prefix}* tag to release from. Tag the commit it was built from, "
-        f"then run this again: git tag {tag} <commit> && git push origin {tag}"
+        f"{package.tag_prefix}X.Y.Z tag. Tag the commit that version was built from, then "
+        f"choose 'Re-run failed jobs': git tag {tag} <commit> && git push origin {tag} . "
+        f"Or, if an earlier run stopped during its upload: re-run that run's failed jobs. "
+        f"If the commit is not in this repo: raise version in {file} above {version}. "
+        f"If your tags have another form: set tag_prefix in [[tool.wads.ci.packages]]."
     )
 
 
