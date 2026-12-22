@@ -25,11 +25,13 @@ patch after the last tag, or the version in the subpackage’s `pyproject.toml` 
 higher, so a hand-raised minor or major is honoured and a stale one never goes backwards.
 Tags are `<tag_prefix><version>`, so they do not collide with the root’s bare `X.Y.Z`.
 
-Migrating a package that already releases from a hand-written workflow: create its first
-tag (`<tag_prefix><current version>`) before enabling this, or the first run, finding no tag,
-releases the version in `pyproject.toml`. The Rust checks (fmt, clippy, cargo test) run for each
-releasing subpackage in the `sub-rust-checks` job, ahead of its wheels. A subpackage’s own `[tool.wads.ci.build.native]` `publish_crates` /
-`crates_dir` (relative to its dir) feed the `sub-crates-dry-run` and `sub-crates` jobs, which run
+Migrating a package that already releases from a hand-written workflow: tag its last release
+`<tag_prefix><version>` first. Until then the plan refuses, with the command to run, when PyPI
+has the version it would release or a higher one ([`missing_first_tag()`](#wads.subpackages.missing_first_tag)).
+
+The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the
+`sub-rust-checks` job, ahead of its wheels. A subpackage’s own
+`[tool.wads.ci.build.native]` `publish_crates` / `crates_dir` (relative to its dir) feed the `sub-crates-dry-run` and `sub-crates` jobs, which run
 before that package’s `sub-publish` (crates.io, then PyPI). The
 inline `wads/data/github_ci_uv.yml` has no subpackage jobs (the reusable workflow only):
 `read-ci-config` warns when `[[tool.wads.ci.packages]]` is set and no workflow calls
@@ -47,6 +49,7 @@ Everything here is standard library only: the CI jobs load this file by path
 
 | [`latest_tag_version`](#wads.subpackages.latest_tag_version)(tags, tag_prefix)              | The highest version among `<tag_prefix>X.Y.Z` tags, or `None`.                                             |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| [`missing_first_tag`](#wads.subpackages.missing_first_tag)(package, \*, ...)               | What is wrong with the first release of `package`, which has no tag, or `None`.                            |
 | [`next_version`](#wads.subpackages.next_version)(last_tag, committed)                 | The release version: next patch after the last tag, unless the file is higher.                             |
 | [`parse_version`](#wads.subpackages.parse_version)(text)                               | `(major, minor, patch)` of an `X.Y.Z` string, else `None`.                                                 |
 | [`plan_release`](#wads.subpackages.plan_release)(package, \*, tags, ...)              | The version to release for `package` now, or `None` when it does not release.                              |
@@ -89,6 +92,30 @@ The highest version among `<tag_prefix>X.Y.Z` tags, or `None`.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)]
+
+### wads.subpackages.missing_first_tag(package, `*`, committed_version, released)
+
+What is wrong with the first release of `package`, which has no tag, or `None`.
+
+With no tag, the version in its `pyproject.toml` is what would be released. When the
+index already has that version or a higher one (`released`), the package was released
+before, elsewhere, and the upload would fail after every wheel was built. Only `X.Y.Z`
+versions are compared.
+
+```pycon
+>>> from types import SimpleNamespace as NS
+>>> p = NS(name="p", dir="rust", tag_prefix="p-v")
+>>> print(missing_first_tag(p, committed_version="0.1.0", released=["0.0.9", "0.3.0"]))
+...
+p 0.3.0 is already on PyPI, but the repo has no p-vX.Y.Z tag. Tag the commit ...
+>>> missing_first_tag(p, committed_version="0.1.0", released=["0.0.9"])
+>>> missing_first_tag(p, committed_version="1.2", released=[])
+>>> print(missing_first_tag(p, committed_version="1.2", released=["1.2"]))
+p is already on PyPI, and version = "1.2" in rust/pyproject.toml is not X.Y.Z. Set it to an X.Y.Z version above those on PyPI.
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### wads.subpackages.next_version(last_tag, committed)
 

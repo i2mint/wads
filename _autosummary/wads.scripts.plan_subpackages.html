@@ -313,8 +313,12 @@ that releases (<code class="docutils literal notranslate"><span class="pre">wads
 <li><p><code class="docutils literal notranslate"><span class="pre">wheel-matrix</span></code>: the <code class="docutils literal notranslate"><span class="pre">sub-wheels</span></code> matrix rows (one per release x target, each carrying
 its <code class="docutils literal notranslate"><span class="pre">version</span></code>).</p></li>
 </ul>
+<p>With <code class="docutils literal notranslate"><span class="pre">--check-first-release</span></code> it refuses to plan when a package has no tag yet and PyPI has the
+version it would release, or a higher one (<code class="docutils literal notranslate"><span class="pre">wads.subpackages.missing_first_tag</span></code>, i2mint/wads#256). Only the first plan of a run asks
+for it: when <code class="docutils literal notranslate"><span class="pre">sub-publish</span></code> plans again, a release that was cut short after its upload is on
+PyPI with no tag, and must still go through.</p>
 <p>Usage:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python3</span> <span class="o">-</span><span class="n">I</span> <span class="n">plan_subpackages</span><span class="o">.</span><span class="n">py</span> <span class="p">[</span><span class="n">REPO_DIR</span><span class="p">]</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python3</span> <span class="o">-</span><span class="n">I</span> <span class="n">plan_subpackages</span><span class="o">.</span><span class="n">py</span> <span class="p">[</span><span class="n">REPO_DIR</span><span class="p">]</span> <span class="p">[</span><span class="o">--</span><span class="n">check</span><span class="o">-</span><span class="n">first</span><span class="o">-</span><span class="n">release</span><span class="p">]</span>
 </pre></div>
 </div>
 <p class="rubric">Functions</p>
@@ -324,19 +328,36 @@ its <code class="docutils literal notranslate"><span class="pre">version</span><
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code>([argv])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.scripts.plan_subpackages.plan" title="wads.scripts.plan_subpackages.plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan</span></code></a>(repo)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.scripts.plan_subpackages.plan" title="wads.scripts.plan_subpackages.plan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan</span></code></a>(repo, *[, released_versions])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(releases,</span> <span class="pre">wheel_matrix)</span></code> for the repo at <code class="docutils literal notranslate"><span class="pre">repo</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.scripts.plan_subpackages.pypi_versions" title="wads.scripts.plan_subpackages.pypi_versions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pypi_versions</span></code></a>(name, *[, timeout])</p></td>
+<td><p>The versions of <code class="docutils literal notranslate"><span class="pre">name</span></code> on PyPI; none for a new package, or when PyPI cannot be asked.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <dl class="py function">
 <dt class="sig sig-object py" id="wads.scripts.plan_subpackages.plan">
-<span class="sig-prename descclassname"><span class="pre">wads.scripts.plan_subpackages.</span></span><span class="sig-name descname"><span class="pre">plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/scripts/plan_subpackages.html#plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.scripts.plan_subpackages.plan" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">wads.scripts.plan_subpackages.</span></span><span class="sig-name descname"><span class="pre">plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">released_versions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">&lt;lambda&gt;&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/scripts/plan_subpackages.html#plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.scripts.plan_subpackages.plan" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">(releases,</span> <span class="pre">wheel_matrix)</span></code> for the repo at <code class="docutils literal notranslate"><span class="pre">repo</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">released_versions(name)</span></code> gives the versions the index has, asked for a package with no
+tag. Every package that must be tagged first is named in one error, and nothing is planned.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.scripts.plan_subpackages.pypi_versions">
+<span class="sig-prename descclassname"><span class="pre">wads.scripts.plan_subpackages.</span></span><span class="sig-name descname"><span class="pre">pypi_versions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/scripts/plan_subpackages.html#pypi_versions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.scripts.plan_subpackages.pypi_versions" title="Link to this definition">¶</a></dt>
+<dd><p>The versions of <code class="docutils literal notranslate"><span class="pre">name</span></code> on PyPI; none for a new package, or when PyPI cannot be asked.</p>
+<p>A PyPI that does not answer is a warning and not a refusal: the upload checks again.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -396,6 +417,7 @@ its <code class="docutils literal notranslate"><span class="pre">version</span><
             <ul>
 <li><a class="reference internal" href="#">wads.scripts.plan_subpackages</a><ul>
 <li><a class="reference internal" href="#wads.scripts.plan_subpackages.plan"><code class="docutils literal notranslate"><span class="pre">plan()</span></code></a></li>
+<li><a class="reference internal" href="#wads.scripts.plan_subpackages.pypi_versions"><code class="docutils literal notranslate"><span class="pre">pypi_versions()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -407,7 +429,7 @@ its <code class="docutils literal notranslate"><span class="pre">version</span><
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=69f56a2e"></script>
+</div><script src="../_static/documentation_options.js?v=62c2ef0f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

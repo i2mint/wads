@@ -1,4 +1,4 @@
-> built 2026-12-21 18:35 UTC from 3c15250 (master) · wads 0.2.127. Details: build_info.json
+> built 2026-12-22 08:21 UTC from 2ae82bf (master) · wads 0.2.129. Details: build_info.json
 
 # index.html.md
 
@@ -8667,24 +8667,42 @@ full history and tags. Prints nothing but GitHub Actions outputs:
 - `wheel-matrix`: the `sub-wheels` matrix rows (one per release x target, each carrying
   its `version`).
 
+With `--check-first-release` it refuses to plan when a package has no tag yet and PyPI has the
+version it would release, or a higher one (`wads.subpackages.missing_first_tag`, i2mint/wads#256). Only the first plan of a run asks
+for it: when `sub-publish` plans again, a release that was cut short after its upload is on
+PyPI with no tag, and must still go through.
+
 Usage:
 
 ```default
-python3 -I plan_subpackages.py [REPO_DIR]
+python3 -I plan_subpackages.py [REPO_DIR] [--check-first-release]
 ```
 
 ### Functions
 
-| `main`([argv])                                              |                                                    |
-|-------------------------------------------------------------|----------------------------------------------------|
-| [`plan`](_autosummary/wads.scripts.plan_subpackages.html.md#wads.scripts.plan_subpackages.plan)(repo) | `(releases, wheel_matrix)` for the repo at `repo`. |
+| `main`([argv])                                                                       |                                                                                       |
+|--------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`plan`](_autosummary/wads.scripts.plan_subpackages.html.md#wads.scripts.plan_subpackages.plan)(repo, \*[, released_versions]) | `(releases, wheel_matrix)` for the repo at `repo`.                                    |
+| [`pypi_versions`](_autosummary/wads.scripts.plan_subpackages.html.md#wads.scripts.plan_subpackages.pypi_versions)(name, \*[, timeout])  | The versions of `name` on PyPI; none for a new package, or when PyPI cannot be asked. |
 
-### wads.scripts.plan_subpackages.plan(repo)
+### wads.scripts.plan_subpackages.plan(repo, \*, released_versions=<function <lambda>>)
 
 `(releases, wheel_matrix)` for the repo at `repo`.
 
+`released_versions(name)` gives the versions the index has, asked for a package with no
+tag. Every package that must be tagged first is named in one error, and nothing is planned.
+
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]
+
+### wads.scripts.plan_subpackages.pypi_versions(name, `*`, timeout=20)
+
+The versions of `name` on PyPI; none for a new package, or when PyPI cannot be asked.
+
+A PyPI that does not answer is a warning and not a refusal: the upload checks again.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
 
 # _autosummary/wads.scripts.pytest_doctest_flags.html.md
@@ -9188,11 +9206,13 @@ patch after the last tag, or the version in the subpackage’s `pyproject.toml` 
 higher, so a hand-raised minor or major is honoured and a stale one never goes backwards.
 Tags are `<tag_prefix><version>`, so they do not collide with the root’s bare `X.Y.Z`.
 
-Migrating a package that already releases from a hand-written workflow: create its first
-tag (`<tag_prefix><current version>`) before enabling this, or the first run, finding no tag,
-releases the version in `pyproject.toml`. The Rust checks (fmt, clippy, cargo test) run for each
-releasing subpackage in the `sub-rust-checks` job, ahead of its wheels. A subpackage’s own `[tool.wads.ci.build.native]` `publish_crates` /
-`crates_dir` (relative to its dir) feed the `sub-crates-dry-run` and `sub-crates` jobs, which run
+Migrating a package that already releases from a hand-written workflow: tag its last release
+`<tag_prefix><version>` first. Until then the plan refuses, with the command to run, when PyPI
+has the version it would release or a higher one ([`missing_first_tag()`](_autosummary/wads.subpackages.html.md#wads.subpackages.missing_first_tag)).
+
+The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the
+`sub-rust-checks` job, ahead of its wheels. A subpackage’s own
+`[tool.wads.ci.build.native]` `publish_crates` / `crates_dir` (relative to its dir) feed the `sub-crates-dry-run` and `sub-crates` jobs, which run
 before that package’s `sub-publish` (crates.io, then PyPI). The
 inline `wads/data/github_ci_uv.yml` has no subpackage jobs (the reusable workflow only):
 `read-ci-config` warns when `[[tool.wads.ci.packages]]` is set and no workflow calls
@@ -9210,6 +9230,7 @@ Everything here is standard library only: the CI jobs load this file by path
 
 | [`latest_tag_version`](_autosummary/wads.subpackages.html.md#wads.subpackages.latest_tag_version)(tags, tag_prefix)              | The highest version among `<tag_prefix>X.Y.Z` tags, or `None`.                                             |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| [`missing_first_tag`](_autosummary/wads.subpackages.html.md#wads.subpackages.missing_first_tag)(package, \*, ...)               | What is wrong with the first release of `package`, which has no tag, or `None`.                            |
 | [`next_version`](_autosummary/wads.subpackages.html.md#wads.subpackages.next_version)(last_tag, committed)                 | The release version: next patch after the last tag, unless the file is higher.                             |
 | [`parse_version`](_autosummary/wads.subpackages.html.md#wads.subpackages.parse_version)(text)                               | `(major, minor, patch)` of an `X.Y.Z` string, else `None`.                                                 |
 | [`plan_release`](_autosummary/wads.subpackages.html.md#wads.subpackages.plan_release)(package, \*, tags, ...)              | The version to release for `package` now, or `None` when it does not release.                              |
@@ -9252,6 +9273,30 @@ The highest version among `<tag_prefix>X.Y.Z` tags, or `None`.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)]
+
+### wads.subpackages.missing_first_tag(package, `*`, committed_version, released)
+
+What is wrong with the first release of `package`, which has no tag, or `None`.
+
+With no tag, the version in its `pyproject.toml` is what would be released. When the
+index already has that version or a higher one (`released`), the package was released
+before, elsewhere, and the upload would fail after every wheel was built. Only `X.Y.Z`
+versions are compared.
+
+```pycon
+>>> from types import SimpleNamespace as NS
+>>> p = NS(name="p", dir="rust", tag_prefix="p-v")
+>>> print(missing_first_tag(p, committed_version="0.1.0", released=["0.0.9", "0.3.0"]))
+...
+p 0.3.0 is already on PyPI, but the repo has no p-vX.Y.Z tag. Tag the commit ...
+>>> missing_first_tag(p, committed_version="0.1.0", released=["0.0.9"])
+>>> missing_first_tag(p, committed_version="1.2", released=[])
+>>> print(missing_first_tag(p, committed_version="1.2", released=["1.2"]))
+p is already on PyPI, and version = "1.2" in rust/pyproject.toml is not X.Y.Z. Set it to an X.Y.Z version above those on PyPI.
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### wads.subpackages.next_version(last_tag, committed)
 
@@ -10638,20 +10683,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-21 18:35 UTC** from commit 3c15250 on branch master, for **wads 0.2.127** (from pyproject.toml).
+This documentation was built on **2026-12-22 08:21 UTC** from commit 2ae82bf on branch master, for **wads 0.2.129** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.2.127) is behind the latest release on PyPI (0.2.128): `pip install wads` gives newer code than these docs describe.
+- The documented version (0.2.129) is ahead of the latest release on PyPI (0.2.128): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 3c152500ac3bb18cb4d965aceb8daf61638565d2 |
+| Commit              | 2ae82bf8065a9cbc610701de8a489a32e74c8fcc |
 | Branch              | master                                   |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.2.129                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/i2mint/wads           |
 
@@ -10660,9 +10705,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 50870090301                                                                   |
+| Run          | 51008679082                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 3c152500ac3bb18cb4d965aceb8daf61638565d2 (in the history of the built commit) |
+| Event commit | 19f5e1d7d99d183d3ec735195bf35a3054f8a894 (in the history of the built commit) |
 
 ## Tools
 
@@ -10687,13 +10732,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.2.128, newer than the documented version (0.2.127).
+Latest release: 0.2.128, older than the documented version (0.2.129).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 3c152500ac3bb18cb4d965aceb8daf61638565d2
+git checkout 2ae82bf8065a9cbc610701de8a489a32e74c8fcc
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

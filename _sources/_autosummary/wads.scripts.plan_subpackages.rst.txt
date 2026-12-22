@@ -10,4 +10,5 @@ wads.scripts.plan\_subpackages
    
       main
       plan
+      pypi_versions
    

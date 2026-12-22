@@ -305,15 +305,24 @@
 <span class="sd">- ``wheel-matrix``: the ``sub-wheels`` matrix rows (one per release x target, each carrying</span>
 <span class="sd">  its ``version``).</span>
 
+<span class="sd">With ``--check-first-release`` it refuses to plan when a package has no tag yet and PyPI has the</span>
+<span class="sd">version it would release, or a higher one (``wads.subpackages.missing_first_tag``, i2mint/wads#256). Only the first plan of a run asks</span>
+<span class="sd">for it: when ``sub-publish`` plans again, a release that was cut short after its upload is on</span>
+<span class="sd">PyPI with no tag, and must still go through.</span>
+
 <span class="sd">Usage:</span>
-<span class="sd">    python3 -I plan_subpackages.py [REPO_DIR]</span>
+<span class="sd">    python3 -I plan_subpackages.py [REPO_DIR] [--check-first-release]</span>
 <span class="sd">"""</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">http.client</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">posixpath</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">urllib.error</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">urllib.parse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">urllib.request</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span><span class="p">))</span>
@@ -334,17 +343,45 @@
     <span class="p">)</span>
 
 
+<div class="viewcode-block" id="pypi_versions">
+<a class="viewcode-back" href="../../../_autosummary/wads.scripts.plan_subpackages.html#wads.scripts.plan_subpackages.pypi_versions">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pypi_versions</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The versions of ``name`` on PyPI; none for a new package, or when PyPI cannot be asked.</span>
+
+<span class="sd">    A PyPI that does not answer is a warning and not a refusal: the upload checks again.</span>
+<span class="sd">    """</span>
+    <span class="n">request</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"https://pypi.org/simple/</span><span class="si">{</span><span class="n">urllib</span><span class="o">.</span><span class="n">parse</span><span class="o">.</span><span class="n">quote</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">safe</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="s2">/"</span><span class="p">,</span>
+        <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Accept"</span><span class="p">:</span> <span class="s2">"application/vnd.pypi.simple.v1+json"</span><span class="p">},</span>
+    <span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">urlopen</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">)</span> <span class="k">as</span> <span class="n">response</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">version</span><span class="p">)</span> <span class="k">for</span> <span class="n">version</span> <span class="ow">in</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">response</span><span class="p">)[</span><span class="s2">"versions"</span><span class="p">]]</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="n">http</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">HTTPException</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">urllib</span><span class="o">.</span><span class="n">error</span><span class="o">.</span><span class="n">HTTPError</span><span class="p">)</span> <span class="ow">and</span> <span class="n">e</span><span class="o">.</span><span class="n">code</span> <span class="o">==</span> <span class="mi">404</span><span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"::warning::Could not ask PyPI which versions of </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> it has: </span><span class="si">{</span><span class="n">e</span><span class="si">!r}</span><span class="s2">"</span><span class="p">,</span>
+                <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="p">[]</span></div>
+
+
+
 <div class="viewcode-block" id="plan">
 <a class="viewcode-back" href="../../../_autosummary/wads.scripts.plan_subpackages.html#wads.scripts.plan_subpackages.plan">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="nb">list</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""``(releases, wheel_matrix)`` for the repo at ``repo``."""</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">released_versions</span><span class="o">=</span><span class="k">lambda</span> <span class="n">name</span><span class="p">:</span> <span class="p">[])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="nb">list</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``(releases, wheel_matrix)`` for the repo at ``repo``.</span>
+
+<span class="sd">    ``released_versions(name)`` gives the versions the index has, asked for a package with no</span>
+<span class="sd">    tag. Every package that must be tagged first is named in one error, and nothing is planned.</span>
+<span class="sd">    """</span>
     <span class="n">sub</span> <span class="o">=</span> <span class="n">load_wads_module</span><span class="p">(</span><span class="s2">"subpackages"</span><span class="p">)</span>
     <span class="n">packages</span> <span class="o">=</span> <span class="n">sub</span><span class="o">.</span><span class="n">subpackage_configs</span><span class="p">(</span>
         <span class="n">_toml</span><span class="p">(</span><span class="n">repo</span> <span class="o">/</span> <span class="s2">"pyproject.toml"</span><span class="p">),</span>
         <span class="n">read_pyproject</span><span class="o">=</span><span class="k">lambda</span> <span class="n">d</span><span class="p">:</span> <span class="n">_toml</span><span class="p">(</span><span class="n">repo</span> <span class="o">/</span> <span class="n">d</span> <span class="o">/</span> <span class="s2">"pyproject.toml"</span><span class="p">),</span>
     <span class="p">)</span>
     <span class="n">tags</span> <span class="o">=</span> <span class="n">_git</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="s2">"tag"</span><span class="p">,</span> <span class="s2">"--list"</span><span class="p">)</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
-    <span class="n">releases</span><span class="p">,</span> <span class="n">matrix</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="n">releases</span><span class="p">,</span> <span class="n">matrix</span><span class="p">,</span> <span class="n">problems</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">package</span> <span class="ow">in</span> <span class="n">packages</span><span class="p">:</span>
         <span class="n">committed</span> <span class="o">=</span> <span class="n">_toml</span><span class="p">(</span><span class="n">repo</span> <span class="o">/</span> <span class="n">package</span><span class="o">.</span><span class="n">dir</span> <span class="o">/</span> <span class="s2">"pyproject.toml"</span><span class="p">)[</span><span class="s2">"project"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
             <span class="s2">"version"</span><span class="p">,</span> <span class="s2">""</span>
@@ -368,6 +405,15 @@
                 <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">sub</span><span class="o">.</span><span class="n">latest_tag_version</span><span class="p">(</span><span class="n">tags</span><span class="p">,</span> <span class="n">package</span><span class="o">.</span><span class="n">tag_prefix</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">problem</span> <span class="o">=</span> <span class="n">sub</span><span class="o">.</span><span class="n">missing_first_tag</span><span class="p">(</span>
+                <span class="n">package</span><span class="p">,</span>
+                <span class="n">committed_version</span><span class="o">=</span><span class="n">committed</span><span class="p">,</span>
+                <span class="n">released</span><span class="o">=</span><span class="n">released_versions</span><span class="p">(</span><span class="n">package</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">problem</span><span class="p">:</span>
+                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
+                <span class="k">continue</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">package</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: releasing </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
         <span class="n">releases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
             <span class="p">{</span>
@@ -388,17 +434,23 @@
             <span class="p">}</span>
         <span class="p">)</span>
         <span class="n">matrix</span> <span class="o">+=</span> <span class="p">[{</span><span class="o">**</span><span class="n">row</span><span class="p">,</span> <span class="s2">"version"</span><span class="p">:</span> <span class="n">version</span><span class="p">}</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">package</span><span class="o">.</span><span class="n">wheel_matrix</span><span class="p">()]</span>
+    <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">problems</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">releases</span><span class="p">,</span> <span class="n">matrix</span></div>
 
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">argv</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
     <span class="n">argv</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="k">if</span> <span class="n">argv</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">argv</span>
-    <span class="n">repo</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">argv</span> <span class="k">else</span> <span class="s2">"."</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+    <span class="n">check</span> <span class="o">=</span> <span class="s2">"--check-first-release"</span> <span class="ow">in</span> <span class="n">argv</span>
+    <span class="n">paths</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">argv</span> <span class="k">if</span> <span class="n">a</span> <span class="o">!=</span> <span class="s2">"--check-first-release"</span><span class="p">]</span>
+    <span class="n">repo</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">paths</span> <span class="k">else</span> <span class="s2">"."</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"released_versions"</span><span class="p">:</span> <span class="n">pypi_versions</span><span class="p">}</span> <span class="k">if</span> <span class="n">check</span> <span class="k">else</span> <span class="p">{}</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">releases</span><span class="p">,</span> <span class="n">matrix</span> <span class="o">=</span> <span class="n">plan</span><span class="p">(</span><span class="n">repo</span><span class="p">)</span>
+        <span class="n">releases</span><span class="p">,</span> <span class="n">matrix</span> <span class="o">=</span> <span class="n">plan</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
     <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"::error::Subpackage plan failed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">problem</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="ow">or</span> <span class="p">[</span><span class="nb">repr</span><span class="p">(</span><span class="n">e</span><span class="p">)]:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"::error::Subpackage plan failed: </span><span class="si">{</span><span class="n">problem</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
         <span class="k">return</span> <span class="mi">1</span>
     <span class="n">out</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GITHUB_OUTPUT"</span><span class="p">)</span>
     <span class="n">lines</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"releases=</span><span class="si">{</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">releases</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">wheel-matrix=</span><span class="si">{</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">matrix</span><span class="p">)</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
@@ -440,7 +492,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=69f56a2e"></script>
+</div><script src="../../../_static/documentation_options.js?v=62c2ef0f"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
