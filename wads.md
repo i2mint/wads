@@ -1,4 +1,4 @@
-> built 2026-12-22 08:57 UTC from 0fad07b (master) · wads 0.2.129. Details: build_info.json
+> built 2026-12-22 16:27 UTC from 2408ae6 (master) · wads 0.2.130. Details: build_info.json
 
 # index.html.md
 
@@ -550,6 +550,8 @@ maturin_args = ["--release", "--locked"]
 smoke_import = "mypkg._core"        # default: [tool.maturin].module-name
 cargo_test_args = ["-p", "mypkg-core"]   # default: derived from cargo metadata; [] skips
 ```
+
+`maturin_args` reach maturin joined by spaces, so an argument that holds a space is split and one that holds a quote loses it: use the keys of [`[tool.maturin]`](https://www.maturin.rs/config) (`features`, `config`, `rustc-args`…) instead. `linux-aarch64` builds on GitHub’s arm runner, which private repositories have too, metered like any other runner; to do without it, leave it out of `targets`, or try a cross-build (not covered by the self-test): `{ name = "linux-aarch64", runner = "ubuntu-latest", target = "aarch64", manylinux = "auto", smoke = false }`.
 
 Commit `Cargo.lock` (the default `--locked` refuses a build without it) and enable pyo3’s `abi3-py3X` feature (a non-abi3 wheel is refused). The Cargo workspace is found from `[tool.maturin].manifest-path`, so it may live below the repo root. If you release by hand while the wheels are building, `publish-native` refuses (the wheels carry the old number): re-run **all** jobs, not only the failed one. A setting that does not parse fails the setup job. A pure-Python repo runs exactly the jobs it ran before. The `native-selftest` workflow scaffolds a package with `populate --native maturin` and builds it through the same actions on every target whenever the native path or its templates change.
 
@@ -10683,7 +10685,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 08:57 UTC** from commit 0fad07b on branch master, for **wads 0.2.129** (from pyproject.toml).
+This documentation was built on **2026-12-22 16:27 UTC** from commit 2408ae6 on branch master, for **wads 0.2.130** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10692,7 +10694,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 0fad07b23a9131ba754ed823e04d10a30da2cf35 |
+| Commit              | 2408ae678092c8a6a10ba0f21146e8b98c09aefa |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10703,9 +10705,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51015237767                                                                   |
+| Run          | 51108057393                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 0fad07b23a9131ba754ed823e04d10a30da2cf35 (in the history of the built commit) |
+| Event commit | 2408ae678092c8a6a10ba0f21146e8b98c09aefa (in the history of the built commit) |
 
 ## Tools
 
@@ -10730,13 +10732,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.129, the same as the documented version.
+Latest release: 0.2.130, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 0fad07b23a9131ba754ed823e04d10a30da2cf35
+git checkout 2408ae678092c8a6a10ba0f21146e8b98c09aefa
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -847,6 +847,7 @@ up (see i2mint/wads#90).</p>
 <span class="n">cargo_test_args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"-p"</span><span class="p">,</span><span class="w"> </span><span class="s2">"mypkg-core"</span><span class="p">]</span><span class="w">   </span><span class="c1"># default: derived from cargo metadata; [] skips</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">maturin_args</span></code> reach maturin joined by spaces, so an argument that holds a space is split and one that holds a quote loses it: use the keys of <a class="reference external" href="https://www.maturin.rs/config"><code class="docutils literal notranslate"><span class="pre">[tool.maturin]</span></code></a> (<code class="docutils literal notranslate"><span class="pre">features</span></code>, <code class="docutils literal notranslate"><span class="pre">config</span></code>, <code class="docutils literal notranslate"><span class="pre">rustc-args</span></code>…) instead. <code class="docutils literal notranslate"><span class="pre">linux-aarch64</span></code> builds on GitHub’s arm runner, which private repositories have too, metered like any other runner; to do without it, leave it out of <code class="docutils literal notranslate"><span class="pre">targets</span></code>, or try a cross-build (not covered by the self-test): <code class="docutils literal notranslate"><span class="pre">{</span> <span class="pre">name</span> <span class="pre">=</span> <span class="pre">&quot;linux-aarch64&quot;,</span> <span class="pre">runner</span> <span class="pre">=</span> <span class="pre">&quot;ubuntu-latest&quot;,</span> <span class="pre">target</span> <span class="pre">=</span> <span class="pre">&quot;aarch64&quot;,</span> <span class="pre">manylinux</span> <span class="pre">=</span> <span class="pre">&quot;auto&quot;,</span> <span class="pre">smoke</span> <span class="pre">=</span> <span class="pre">false</span> <span class="pre">}</span></code>.</p>
 <p>Commit <code class="docutils literal notranslate"><span class="pre">Cargo.lock</span></code> (the default <code class="docutils literal notranslate"><span class="pre">--locked</span></code> refuses a build without it) and enable pyo3’s <code class="docutils literal notranslate"><span class="pre">abi3-py3X</span></code> feature (a non-abi3 wheel is refused). The Cargo workspace is found from <code class="docutils literal notranslate"><span class="pre">[tool.maturin].manifest-path</span></code>, so it may live below the repo root. If you release by hand while the wheels are building, <code class="docutils literal notranslate"><span class="pre">publish-native</span></code> refuses (the wheels carry the old number): re-run <strong>all</strong> jobs, not only the failed one. A setting that does not parse fails the setup job. A pure-Python repo runs exactly the jobs it ran before. The <code class="docutils literal notranslate"><span class="pre">native-selftest</span></code> workflow scaffolds a package with <code class="docutils literal notranslate"><span class="pre">populate</span> <span class="pre">--native</span> <span class="pre">maturin</span></code> and builds it through the same actions on every target whenever the native path or its templates change.</p>
 </section>
 </section>
@@ -1081,7 +1082,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 08:57 UTC from <a href="https://github.com/i2mint/wads/commit/0fad07b23a9131ba754ed823e04d10a30da2cf35">0fad07b</a> (master) · wads 0.2.129 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 16:27 UTC from <a href="https://github.com/i2mint/wads/commit/2408ae678092c8a6a10ba0f21146e8b98c09aefa">2408ae6</a> (master) · wads 0.2.130 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -1186,7 +1187,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=62c2ef0f"></script>
+</div><script src="_static/documentation_options.js?v=25aeaf87"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
