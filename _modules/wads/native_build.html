@@ -320,7 +320,7 @@
 
 <span class="sd">``publish_crates`` adds a ``crates-dry-run`` job (``cargo publish --dry-run``, on every run) and</span>
 <span class="sd">a ``publish-crates`` job on release (``cargo publish --locked``, skipping a crate version that is</span>
-<span class="sd">already on crates.io, token from the ``CARGO_REGISTRY_TOKEN`` secret) that ``publish-native`` waits</span>
+<span class="sd">already on crates.io, token from the ``CARGO_REGISTRY_TOKEN`` secret) that ``native-release`` waits</span>
 <span class="sd">for: crates.io, then PyPI. A crate keeps its own ``Cargo.toml`` version; bump it by hand.</span>
 
 <span class="sd">A target is a name from :data:`NATIVE_TARGETS` or a table with the same keys (``name``,</span>

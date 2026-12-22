@@ -1,4 +1,4 @@
-> built 2026-12-22 08:21 UTC from 2ae82bf (master) · wads 0.2.129. Details: build_info.json
+> built 2026-12-22 08:57 UTC from 0fad07b (master) · wads 0.2.129. Details: build_info.json
 
 # index.html.md
 
@@ -537,7 +537,7 @@ A package built with [maturin](https://www.maturin.rs/) (`build-backend = "matur
 **Scaffold one with `populate my_pkg --native maturin`** (combinable with `--frontend`). It writes the layout this path builds: a root Cargo workspace whose members are `rust/*`, with `rust/core` (pure Rust, `my-pkg-core`) and `rust/py` (the PyO3 binding, `my-pkg-py`, built as `my_pkg._core`, abi3), crates licensed like the package (the SPDX expression of `[project].license`, else of its `License ::` classifiers; a licence file is never guessed from, so without either the crates declare none and populate says so), a pinned `rust-toolchain.toml`, clippy and rustfmt configs, the Python facade `my_pkg/__init__.py` with its `_core.pyi` stub and a pure-Python `_reference.py` oracle, `tests/` (API and Hypothesis differential tests), and `Cargo.lock` when cargo and the pinned toolchain are installed (it never downloads a toolchain: otherwise it tells you to run `rustup toolchain install`). A new `pyproject.toml` gets the maturin `[build-system]`, `[tool.maturin]`, `[tool.uv] cache-keys` and pytest `testpaths` that include the package, so the facade’s doctests run. To add a Rust core to an existing package, run it in the repo: nothing existing is rewritten. Under “Needs attention” it prints the pyproject tables to add (`# Required`, then `# Recommended` for values you set otherwise) and, when your `__init__.py` is kept, the lines the template’s tests expect. The templates live in `wads/data/native/`; `wads.profiles.register_native_profile` adds a backend.
 
 - **Validation** (every run) adds, before the install, the Rust toolchain components and a cargo cache (written only on the default branch), and after it `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` on the pure-Rust crates (every workspace crate but the binding one maturin builds, which is tested through Python), once, on the first Python version. `wads ci-local` runs the same checks.
-- **Release** (default branch, publishing on): `native-version` computes the version once; `native-wheels` builds one wheel per target with that version (`PyO3/maturin-action`, `--release --locked`), imports it from outside the repo when the runner can run it, and uploads it; `publish-native` runs the publish job’s own steps with `uv build --sdist` plus those wheels in place of `uv build`, and refuses if a release that landed meanwhile moved the version. macOS and Windows minutes (about 10x and 2x Linux) are spent only on this path, never on a PR.
+- **Release** (default branch, publishing on; one at a time, from the version to the upload, so merges close together each get their own version): `native-version` computes the version once; `native-wheels` builds one wheel per target with that version (`PyO3/maturin-action`, `--release --locked`), imports it from outside the repo when the runner can run it, and uploads it; `publish-native` runs the publish job’s own steps with `uv build --sdist` plus those wheels in place of `uv build`, and refuses if a release made by hand meanwhile moved the version. macOS and Windows minutes (about 10x and 2x Linux) are spent only on this path, never on a PR.
 - Default targets: `linux-x86_64`, `linux-aarch64` (native arm runner), `macos-arm64`, `macos-x86_64` (cross-compiled, not import-tested), `windows-x64`.
 
 ```toml
@@ -551,7 +551,7 @@ smoke_import = "mypkg._core"        # default: [tool.maturin].module-name
 cargo_test_args = ["-p", "mypkg-core"]   # default: derived from cargo metadata; [] skips
 ```
 
-Commit `Cargo.lock` (the default `--locked` refuses a build without it) and enable pyo3’s `abi3-py3X` feature (a non-abi3 wheel is refused). The Cargo workspace is found from `[tool.maturin].manifest-path`, so it may live below the repo root. If a release lands while the wheels are building, `publish-native` refuses (the wheels carry the old number): re-run **all** jobs, not only the failed one. A setting that does not parse fails the setup job. A pure-Python repo runs exactly the jobs it ran before. The `native-selftest` workflow scaffolds a package with `populate --native maturin` and builds it through the same actions on every target whenever the native path or its templates change.
+Commit `Cargo.lock` (the default `--locked` refuses a build without it) and enable pyo3’s `abi3-py3X` feature (a non-abi3 wheel is refused). The Cargo workspace is found from `[tool.maturin].manifest-path`, so it may live below the repo root. If you release by hand while the wheels are building, `publish-native` refuses (the wheels carry the old number): re-run **all** jobs, not only the failed one. A setting that does not parse fails the setup job. A pure-Python repo runs exactly the jobs it ran before. The `native-selftest` workflow scaffolds a package with `populate --native maturin` and builds it through the same actions on every target whenever the native path or its templates change.
 
 ### Licence Perimeter (`wads-licence-check`)
 
@@ -5786,7 +5786,7 @@ deny = false                                  # skip `cargo deny check`; default
 
 `publish_crates` adds a `crates-dry-run` job (`cargo publish --dry-run`, on every run) and
 a `publish-crates` job on release (`cargo publish --locked`, skipping a crate version that is
-already on crates.io, token from the `CARGO_REGISTRY_TOKEN` secret) that `publish-native` waits
+already on crates.io, token from the `CARGO_REGISTRY_TOKEN` secret) that `native-release` waits
 for: crates.io, then PyPI. A crate keeps its own `Cargo.toml` version; bump it by hand.
 
 A target is a name from [`NATIVE_TARGETS`](_autosummary/wads.native_build.html.md#wads.native_build.NATIVE_TARGETS) or a table with the same keys (`name`,
@@ -10683,20 +10683,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 08:21 UTC** from commit 2ae82bf on branch master, for **wads 0.2.129** (from pyproject.toml).
+This documentation was built on **2026-12-22 08:57 UTC** from commit 0fad07b on branch master, for **wads 0.2.129** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.129) is ahead of the latest release on PyPI (0.2.128): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2ae82bf8065a9cbc610701de8a489a32e74c8fcc |
+| Commit              | 0fad07b23a9131ba754ed823e04d10a30da2cf35 |
 | Branch              | master                                   |
-| Tags at this commit | 0.2.129                                  |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/i2mint/wads           |
 
@@ -10705,9 +10703,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51008679082                                                                   |
+| Run          | 51015237767                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 19f5e1d7d99d183d3ec735195bf35a3054f8a894 (in the history of the built commit) |
+| Event commit | 0fad07b23a9131ba754ed823e04d10a30da2cf35 (in the history of the built commit) |
 
 ## Tools
 
@@ -10732,13 +10730,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.2.128, older than the documented version (0.2.129).
+Latest release: 0.2.129, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 2ae82bf8065a9cbc610701de8a489a32e74c8fcc
+git checkout 0fad07b23a9131ba754ed823e04d10a30da2cf35
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

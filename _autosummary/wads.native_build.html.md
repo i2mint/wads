@@ -28,7 +28,7 @@ deny = false                                  # skip `cargo deny check`; default
 
 `publish_crates` adds a `crates-dry-run` job (`cargo publish --dry-run`, on every run) and
 a `publish-crates` job on release (`cargo publish --locked`, skipping a crate version that is
-already on crates.io, token from the `CARGO_REGISTRY_TOKEN` secret) that `publish-native` waits
+already on crates.io, token from the `CARGO_REGISTRY_TOKEN` secret) that `native-release` waits
 for: crates.io, then PyPI. A crate keeps its own `Cargo.toml` version; bump it by hand.
 
 A target is a name from [`NATIVE_TARGETS`](#wads.native_build.NATIVE_TARGETS) or a table with the same keys (`name`,
