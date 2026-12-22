@@ -1,0 +1,246 @@
+name: Native release (maturin)
+# The release of a native (maturin) package: its version, its wheels, its publication.
+# Called by uv-ci.yml's `native-release` job, and by nothing else.
+#
+# Why a workflow of its own: the version is computed BEFORE the wheels are built, and
+# used when they are published. `concurrency` holds one job, so with three jobs in uv-ci.yml
+# only the last was queued: of two merges close together, the second computed its version
+# before the first had published it, built every wheel, and was refused (i2mint/wads#200).
+# The job that calls this file holds the publish queue until all three jobs are done.
+#
+# The steps of `publish-native` are those of uv-ci.yml's `publish`, except for the build.
+# YAML anchors do not cross files, so they are written out here, and
+# wads/tests/test_native_build.py pins them equal: edit both.
+
+on:
+  workflow_call:
+    inputs:
+      config:
+        description: "The outputs of uv-ci.yml's setup job, as one JSON object."
+        type: string
+        required: true
+    secrets:
+      PYPI_PASSWORD:
+        required: false
+      # Only from a stub with the opt-in JSON transport (uv-ci.yml's header explains it).
+      WADS_CI_SECRETS_JSON:
+        required: false
+
+jobs:
+  native-version:
+    name: Native Version
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Here too, not only in publish-native, to refuse before the wheels are built. In a
+      # private repo the fetch has no login in this job, so there publish-native refuses.
+      - name: Refuse a re-run of an old commit
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          BUILT_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          [ "$RUN_ATTEMPT" = "1" ] && exit 0
+          # An unreachable remote must not block a legitimate re-run.
+          git fetch --quiet origin "$DEFAULT_BRANCH" || exit 0
+          newer=$(git log --format=%s "$BUILT_SHA..FETCH_HEAD" | grep -cvE '^\*\*CI\*\* .*\[skip ci\]$' || true)
+          if [ "$newer" -gt 0 ]; then
+            echo "::error::This is re-run attempt $RUN_ATTEMPT of a publish for $BUILT_SHA, but $newer newer commit(s) other than CI version bumps have landed on $DEFAULT_BRANCH since. Publishing would release this old commit under a new, higher version. Re-run the latest run on $DEFAULT_BRANCH instead."
+            exit 1
+          fi
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+
+      - name: Set up Python
+        uses: i2mint/wads/actions/setup-python-uv@master
+        with:
+          python-version: ${{ fromJson(fromJson(inputs.config).python-versions)[0] }}
+          create-venv: "false"
+
+      - name: Update Version Number
+        id: version
+        uses: i2mint/isee/actions/bump-version-number@master
+
+      # The bump action declares no outputs: it only sets $VERSION, for this job's steps.
+      - name: Give the version to the other jobs
+        id: release
+        run: echo "version=${VERSION:?the bump set no version}" >> "$GITHUB_OUTPUT"
+
+      - name: Hand the release pyproject.toml to the wheel builds
+        uses: actions/upload-artifact@v6
+        with:
+          name: wads-release-pyproject
+          path: pyproject.toml
+          if-no-files-found: error
+          overwrite: true
+
+  native-wheels:
+    name: Native Wheel
+    permissions:
+      contents: read
+    needs: [native-version]
+    strategy:
+      fail-fast: true
+      matrix:
+        include: ${{ fromJson(fromJson(inputs.config).native-targets || '[]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ fromJSON(fromJson(inputs.config).job-timeout-minutes || '60') }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # No cargo cache: these are the release artifacts (#113's reasoning for
+      # the publish job applies).
+      - name: Build the wheel
+        uses: i2mint/wads/actions/build-native-wheel@master
+        with:
+          name: ${{ matrix.name }}
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          python-arch: ${{ matrix.python_arch }}
+          smoke: ${{ matrix.smoke }}
+          smoke-import: ${{ fromJson(fromJson(inputs.config).native-options).smoke_import }}
+          maturin-args: ${{ fromJson(fromJson(inputs.config).native-options).maturin_args }}
+          version: ${{ needs.native-version.outputs.version }}
+          pyproject-artifact: wads-release-pyproject
+          python-version: ${{ fromJson(fromJson(inputs.config).python-versions)[0] }}
+
+  publish-native:
+    name: Publish (native)
+    permissions:
+      contents: write
+    needs: [native-version, native-wheels]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Refuse a re-run of an old commit
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          BUILT_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          [ "$RUN_ATTEMPT" = "1" ] && exit 0
+          # An unreachable remote must not block a legitimate re-run.
+          git fetch --quiet origin "$DEFAULT_BRANCH" || exit 0
+          newer=$(git log --format=%s "$BUILT_SHA..FETCH_HEAD" | grep -cvE '^\*\*CI\*\* .*\[skip ci\]$' || true)
+          if [ "$newer" -gt 0 ]; then
+            echo "::error::This is re-run attempt $RUN_ATTEMPT of a publish for $BUILT_SHA, but $newer newer commit(s) other than CI version bumps have landed on $DEFAULT_BRANCH since. Publishing would release this old commit under a new, higher version. Re-run the latest run on $DEFAULT_BRANCH instead."
+            exit 1
+          fi
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          # No shared cache here: test jobs on the default branch write it, so
+          # a poisoned entry would be restored into the job that holds the
+          # write token and the PyPI token (#113).
+          enable-cache: false
+
+      - name: Set up Python
+        uses: i2mint/wads/actions/setup-python-uv@master
+        with:
+          python-version: ${{ fromJson(fromJson(inputs.config).python-versions)[0] }}
+          create-venv: "false"
+
+      - name: Format Source Code
+        if: fromJson(inputs.config).ruff-enabled != 'false'
+        run: uvx ruff format .
+
+      - name: Format Source Code (black)
+        if: fromJson(inputs.config).black-enabled == 'true'
+        run: uvx black .
+
+      - name: Update Version Number
+        id: version
+        uses: i2mint/isee/actions/bump-version-number@master
+
+      - name: Sync the version into other manifests
+        if: fromJson(inputs.config).version-sync != '[]' && fromJson(inputs.config).version-sync != ''
+        uses: i2mint/wads/actions/sync-version@master
+        with:
+          version: ${{ env.VERSION }}
+          files: ${{ fromJson(inputs.config).version-sync }}
+
+      - name: Write the CHANGELOG section
+        uses: i2mint/wads/actions/sync-changelog@master
+        with:
+          version: ${{ env.VERSION }}
+
+      # The wheels were built for native-version's number. This run holds the publish
+      # queue, so another run cannot have moved it. A release made by hand can, or one
+      # that ran between this run's wheels and a re-run of its failed jobs. Those wheels
+      # would ship under a version they do not carry: refuse instead.
+      - name: Check the wheels carry this release's version
+        env:
+          WHEELS_VERSION: ${{ needs.native-version.outputs.version }}
+        run: |
+          if [ "$VERSION" != "$WHEELS_VERSION" ]; then
+            echo "::error::The wheels were built as $WHEELS_VERSION but this release bumps to $VERSION (another release landed since). Re-run ALL jobs of this workflow (not just the failed one) to rebuild them for the new version."
+            exit 1
+          fi
+
+      - name: Build the sdist
+        if: fromJson(inputs.config).build-sdist != 'false'
+        uses: i2mint/wads/actions/build-dist-uv@master
+        with:
+          sdist: "true"
+          wheel: "false"
+
+      - name: Collect the wheels
+        uses: actions/download-artifact@v7
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+
+      - name: List the distributions
+        run: ls -la dist/
+
+      - name: Resolve PyPI token
+        uses: i2mint/wads/actions/export-ci-env@master
+        with:
+          required: '[]'
+          test: '[]'
+          extra: '[]'
+          defaults: '{}'
+          # Without the JSON transport the caller has already followed the alias.
+          aliases: ${{ secrets.WADS_CI_SECRETS_JSON != '' && fromJson(inputs.config).env-aliases || '{}' }}
+          secrets-json: ${{ toJSON(secrets) }}
+          always-required: '["PYPI_PASSWORD"]'
+
+      - name: Publish to PyPI
+        uses: i2mint/wads/actions/pypi-publish-uv@master
+        with:
+          pypi-token: ${{ secrets.PYPI_PASSWORD || env.PYPI_PASSWORD }}
+
+      - name: Commit Changes
+        id: bump
+        uses: i2mint/wads/actions/git-commit@master
+        with:
+          commit-message: "**CI** Formatted code + Updated version to ${{ env.VERSION }} [skip ci]"
+          push: true
+
+      - name: Tag Repository
+        uses: i2mint/wads/actions/git-tag@master
+        with:
+          tag: ${{ env.VERSION }}
+          message: "Release version ${{ env.VERSION }}"
+          ref: ${{ steps.bump.outputs.commit-sha }}
+          push: true

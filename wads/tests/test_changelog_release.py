@@ -20,6 +20,7 @@ UV_WORKFLOWS = [
     ROOT / ".github" / "workflows" / "uv-ci.yml",
     ROOT / "wads" / "data" / "github_ci_uv.yml",
 ]
+NATIVE_RELEASE = ROOT / ".github" / "workflows" / "native-release.yml"
 GH = "https://github.com/acme/widget"
 
 
@@ -122,7 +123,7 @@ def test_the_action_is_a_noop_without_a_changelog():
 
 
 def test_publish_native_writes_the_section_too():
-    steps = yaml.safe_load(UV_WORKFLOWS[0].read_text())["jobs"]["publish-native"]["steps"]
+    steps = yaml.safe_load(NATIVE_RELEASE.read_text())["jobs"]["publish-native"]["steps"]
     assert "Write the CHANGELOG section" in [s.get("name") for s in steps]
 
 

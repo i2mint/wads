@@ -16,8 +16,16 @@ WORKFLOWS = {
     "reusable": REPO_ROOT / ".github" / "workflows" / "uv-ci.yml",
     "inline": REPO_ROOT / "wads" / "data" / "github_ci_uv.yml",
 }
+#: Called by the reusable workflow's `native-release` job.
+NATIVE_RELEASE = REPO_ROOT / ".github" / "workflows" / "native-release.yml"
 READ_ONLY_JOBS = ("setup", "validation", "windows-validation")
-WRITING_JOBS = {"publish", "publish-native", "sub-publish", "github-pages"}
+WRITING_JOBS = {
+    "publish",
+    "native-release",
+    "publish-native",
+    "sub-publish",
+    "github-pages",
+}
 #: The native (maturin) path's jobs that build, and must not push (issue #166).
 NATIVE_READ_ONLY_JOBS = ("native-version", "native-wheels", "sub-plan", "sub-wheels")
 
@@ -45,9 +53,11 @@ def test_repo_code_jobs_are_read_only(which, job_name):
         assert (step.get("with") or {}).get("persist-credentials") is False
 
 
-@pytest.mark.parametrize("which", sorted(WORKFLOWS))
-def test_only_pushing_jobs_can_write(which):
-    for name, job in _jobs(WORKFLOWS[which]).items():
+@pytest.mark.parametrize(
+    "path", [*WORKFLOWS.values(), NATIVE_RELEASE], ids=lambda path: path.name
+)
+def test_only_pushing_jobs_can_write(path):
+    for name, job in _jobs(path).items():
         perms = job.get("permissions")
         assert perms is not None, f"{name} inherits the caller's permissions"
         writes = {scope for scope, level in perms.items() if level == "write"}
@@ -66,13 +76,13 @@ def test_publish_job_does_not_restore_the_shared_uv_cache(which):
 
 @pytest.mark.parametrize("job_name", NATIVE_READ_ONLY_JOBS)
 def test_native_build_jobs_are_read_only(job_name):
-    job = _jobs(WORKFLOWS["reusable"])[job_name]
+    job = {**_jobs(WORKFLOWS["reusable"]), **_jobs(NATIVE_RELEASE)}[job_name]
     assert job.get("permissions") == {"contents": "read"}
     for step in _checkouts(job):
         assert (step.get("with") or {}).get("persist-credentials") is False
 
 
 def test_publish_native_does_not_restore_the_shared_uv_cache():
-    steps = _jobs(WORKFLOWS["reusable"])["publish-native"]["steps"]
+    steps = _jobs(NATIVE_RELEASE)["publish-native"]["steps"]
     uv_setups = [s for s in steps if str(s.get("uses", "")).startswith("astral-sh/setup-uv@")]
     assert uv_setups and all(s["with"]["enable-cache"] is False for s in uv_setups)
