@@ -27,6 +27,7 @@ from wads.native_build import (
 )
 from wads.scripts.export_ci_env import export_ci_env
 from wads.scripts.read_ci_config import read_and_export_ci_config
+from wads.tests.test_workflow_gates import bash_required
 
 ROOT = Path(__file__).resolve().parents[2]
 UV_CI = ROOT / ".github" / "workflows" / "uv-ci.yml"
@@ -246,8 +247,15 @@ def test_the_validation_rust_steps_are_gated_on_native():
 
 def test_publish_native_reuses_the_publish_steps_and_swaps_only_the_build():
     # The called workflow gets the setup job's outputs as one input, `config`.
-    as_called = json.dumps(_jobs()["publish"]["steps"]).replace(
-        "needs.setup.outputs.", "fromJson(inputs.config)."
+    as_called = (
+        json.dumps(_jobs()["publish"]["steps"])
+        # Its caller follows the token's alias, unless the secrets come as one JSON.
+        .replace(
+            "${{ needs.setup.outputs.env-aliases }}",
+            "${{ secrets.WADS_CI_SECRETS_JSON != '' && "
+            "needs.setup.outputs.env-aliases || '{}' }}",
+        )
+        .replace("needs.setup.outputs.", "fromJson(inputs.config).")
     )
     publish = json.loads(as_called)
     native = _jobs(NATIVE_RELEASE)["publish-native"]["steps"]
@@ -286,31 +294,135 @@ def test_the_native_release_is_called_at_this_commit_with_setups_outputs():
     assert "needs.setup" not in text
 
 
+def _native_release():
+    # PyYAML reads the key `on` as True
+    return yaml.safe_load(NATIVE_RELEASE.read_text(encoding="utf-8"))
+
+
+def test_the_native_release_declares_what_it_is_given():
+    call = _native_release()[True]["workflow_call"]
+    release = _jobs()["native-release"]
+    assert set(call["inputs"]) == set(release["with"])
+    assert (call["inputs"]["config"]["type"], call["inputs"]["config"]["required"]) == (
+        "string",
+        True,
+    )
+    assert set(call["secrets"]) == set(release["secrets"])
+    # More than a stub grants would stop every caller at parse time, native or not.
+    assert release["permissions"] == {"contents": "write"}
+
+
+def test_the_version_reaches_the_wheels_and_the_check():
+    """isee's bump action declares no outputs; it sets $VERSION for the job's own steps."""
+    jobs = _jobs(NATIVE_RELEASE)
+    version = jobs["native-version"]
+    steps = version["steps"]
+    names = [s.get("name") for s in steps]
+    bump, give, hand = (
+        names.index(name)
+        for name in (
+            "Update Version Number",
+            "Give the version to the other jobs",
+            "Hand the release pyproject.toml to the wheel builds",
+        )
+    )
+    assert bump < give < hand
+    assert version["outputs"] == {
+        "version": "${{ steps.%s.outputs.version }}" % steps[give]["id"]
+    }
+    assert steps[0]["with"]["fetch-depth"] == 0, "the version is read from the tags"
+
+    handed = "${{ needs.native-version.outputs.version }}"
+    (build,) = [
+        s for s in jobs["native-wheels"]["steps"] if s.get("name") == "Build the wheel"
+    ]
+    assert build["with"]["version"] == handed
+    assert build["with"]["pyproject-artifact"] == steps[hand]["with"]["name"]
+    assert "job-timeout-minutes" in jobs["native-wheels"]["timeout-minutes"]
+
+    publish = jobs["publish-native"]["steps"]
+    order = [s.get("name") for s in publish]
+    check = order.index("Check the wheels carry this release's version")
+    assert order.index("Update Version Number") < check < order.index("Publish to PyPI")
+    assert publish[check]["env"] == {"WHEELS_VERSION": handed}
+
+
+@bash_required
+@pytest.mark.parametrize(
+    "version, wheels, code",
+    [("0.1.2", "0.1.2", 0), ("0.1.3", "0.1.2", 1), ("0.1.2", "", 1)],
+)
+def test_the_version_check_and_the_hand_off_run(tmp_path, version, wheels, code):
+    jobs = _jobs(NATIVE_RELEASE)
+
+    def run(job, name, **env):
+        (step,) = [s for s in jobs[job]["steps"] if s.get("name") == name]
+        return subprocess.run(
+            ["bash", "-e", "-c", step["run"]], env={**os.environ, **env}
+        ).returncode
+
+    out = tmp_path / "out"
+    give = "Give the version to the other jobs"
+    assert run("native-version", give, VERSION=version, GITHUB_OUTPUT=str(out)) == 0
+    assert out.read_text() == f"version={version}\n"
+    assert run("native-version", give, VERSION="", GITHUB_OUTPUT=str(out)) != 0
+    check = "Check the wheels carry this release's version"
+    assert run("publish-native", check, VERSION=version, WHEELS_VERSION=wheels) == code
+
+
+def test_an_old_commit_is_refused_before_its_wheels_are_built():
+    jobs = _jobs(NATIVE_RELEASE)
+    guards = [
+        [
+            s
+            for s in jobs[job]["steps"]
+            if s.get("name", "").startswith("Refuse a re-run")
+        ]
+        for job in ("native-version", "publish-native")
+    ]
+    assert len(guards[0]) == 1 and guards[0] == guards[1]
+
+
+def test_the_native_release_is_not_given_every_secret():
+    """GitHub may hold a run that hands `toJSON(secrets)` to a called workflow (#74, #101)."""
+    secrets = _jobs()["native-release"]["secrets"]
+    assert not any("tojson" in str(value).lower() for value in secrets.values())
+
+
 @pytest.mark.parametrize("transport", ["named", "json"])
 @pytest.mark.parametrize("token_name", ["PYPI_PASSWORD", "HF_TOKEN"])
 def test_the_native_release_gets_the_pypi_token(transport, token_name):
     """Whichever transport the stub uses, and under an alias too."""
-    release = _jobs()["native-release"]
-    declared = yaml.safe_load(NATIVE_RELEASE.read_text(encoding="utf-8"))[True]
-    assert set(release["secrets"]) == set(declared["workflow_call"]["secrets"])
-    assert release["secrets"] == {
-        "PYPI_PASSWORD": "${{ secrets.PYPI_PASSWORD }}",
-        "WADS_CI_SECRETS_JSON": (
-            "${{ secrets.WADS_CI_SECRETS_JSON || toJSON(toJSON(secrets)) }}"
+    secrets = _jobs()["native-release"]["secrets"]
+    assert secrets == {
+        "PYPI_PASSWORD": (
+            "${{ secrets.PYPI_PASSWORD || secrets[fromJson("
+            "needs.setup.outputs.env-aliases || '{}').PYPI_PASSWORD || 'PYPI_PASSWORD'] }}"
         ),
+        "WADS_CI_SECRETS_JSON": "${{ secrets.WADS_CI_SECRETS_JSON }}",
     }
-    # What those two expressions give, then what the publish job's export step makes of it.
+    (resolve,) = [
+        s
+        for s in _jobs(NATIVE_RELEASE)["publish-native"]["steps"]
+        if s.get("name") == "Resolve PyPI token"
+    ]
+    assert resolve["with"]["aliases"] == (
+        "${{ secrets.WADS_CI_SECRETS_JSON != '' && "
+        "fromJson(inputs.config).env-aliases || '{}' }}"
+    )
+    # What those expressions give, then what the export step makes of it.
     everything = {token_name: "pypi-xxx", "github_token": "ghs"}
     blob = json.dumps(json.dumps(everything))
     given = {"WADS_CI_SECRETS_JSON": blob} if transport == "json" else everything
+    aliases = {"PYPI_PASSWORD": token_name}
     passed = {
-        "PYPI_PASSWORD": given.get("PYPI_PASSWORD", ""),
-        "WADS_CI_SECRETS_JSON": given.get("WADS_CI_SECRETS_JSON")
-        or json.dumps(json.dumps(given)),
+        "PYPI_PASSWORD": given.get("PYPI_PASSWORD")
+        or given.get(aliases["PYPI_PASSWORD"], ""),
+        "WADS_CI_SECRETS_JSON": given.get("WADS_CI_SECRETS_JSON", ""),
     }
     plan = export_ci_env(
         required=["PYPI_PASSWORD"],
-        aliases={"PYPI_PASSWORD": token_name},
+        aliases=aliases if passed["WADS_CI_SECRETS_JSON"] else {},
         secrets=passed,
         withhold_publish=False,
     )

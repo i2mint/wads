@@ -804,33 +804,28 @@ jobs:
           # write token and the PyPI token (#113).
           enable-cache: false
 
-      - &publish-setup-python
-        name: Set up Python
+      - name: Set up Python
         uses: i2mint/wads/actions/setup-python-uv@master
         with:
           python-version: ${{ fromJson(needs.setup.outputs.python-versions)[0] }}
           create-venv: "false"
 
-      - &publish-format
-        name: Format Source Code
+      - name: Format Source Code
         if: needs.setup.outputs.ruff-enabled != 'false'
         run: uvx ruff format .
 
-      - &publish-format-black
-        name: Format Source Code (black)
+      - name: Format Source Code (black)
         if: needs.setup.outputs.black-enabled == 'true'
         run: uvx black .
 
-      - &publish-bump
-        name: Update Version Number
+      - name: Update Version Number
         id: version
         uses: i2mint/isee/actions/bump-version-number@master
 
       # One version across PyPI and npm (#210): write the bumped version into
       # each manifest [tool.wads.ci.version].sync lists (and its lockfile), so
       # the bump commit below carries them all. Runs no repo code.
-      - &publish-version-sync
-        name: Sync the version into other manifests
+      - name: Sync the version into other manifests
         if: needs.setup.outputs.version-sync != '[]' && needs.setup.outputs.version-sync != ''
         uses: i2mint/wads/actions/sync-version@master
         with:
@@ -839,8 +834,7 @@ jobs:
 
       # The release's CHANGELOG.md section (i2mint/wads#289), written before the
       # bump commit so that commit carries it. No CHANGELOG.md: no change.
-      - &publish-changelog
-        name: Write the CHANGELOG section
+      - name: Write the CHANGELOG section
         uses: i2mint/wads/actions/sync-changelog@master
         with:
           version: ${{ env.VERSION }}
@@ -875,8 +869,7 @@ jobs:
       # env.PYPI_PASSWORD is written by the resolve step above (it resolves
       # the token from either transport); the direct secrets reference is a
       # belt-and-braces path for named-transport stubs.
-      - &publish-upload
-        name: Publish to PyPI
+      - name: Publish to PyPI
         uses: i2mint/wads/actions/pypi-publish-uv@master
         with:
           pypi-token: ${{ secrets.PYPI_PASSWORD || env.PYPI_PASSWORD }}
@@ -888,8 +881,7 @@ jobs:
       # (see its `push-rebase-retries` input). With publish runs queued (the
       # job's `concurrency` above), a queued run's commit predates the previous
       # run's bump, so this replay is now the normal path for a queued run.
-      - &publish-commit
-        name: Commit Changes
+      - name: Commit Changes
         id: bump
         uses: i2mint/wads/actions/git-commit@master
         with:
@@ -899,8 +891,7 @@ jobs:
       # Tag the commit that was built and uploaded, not the branch tip: when a
       # merge landed during the run, the push above replayed the bump onto it,
       # and that tip holds code this release does not (issue #161).
-      - &publish-tag
-        name: Tag Repository
+      - name: Tag Repository
         uses: i2mint/wads/actions/git-tag@master
         with:
           tag: ${{ env.VERSION }}
@@ -983,10 +974,12 @@ jobs:
     uses: ./.github/workflows/native-release.yml
     with:
       config: ${{ toJSON(needs.setup.outputs) }}
-    # Not `inherit`, which is unreliable across owners.
+    # By name: `inherit` is unreliable across owners, and GitHub may hold a run that hands
+    # over `toJSON(secrets)` (wads/ci_secrets.py). [tool.wads.ci.env] may name another secret
+    # as the PyPI token; it is looked up here, where all of them are.
     secrets:
-      PYPI_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
-      WADS_CI_SECRETS_JSON: ${{ secrets.WADS_CI_SECRETS_JSON || toJSON(toJSON(secrets)) }}
+      PYPI_PASSWORD: ${{ secrets.PYPI_PASSWORD || secrets[fromJson(needs.setup.outputs.env-aliases || '{}').PYPI_PASSWORD || 'PYPI_PASSWORD'] }}
+      WADS_CI_SECRETS_JSON: ${{ secrets.WADS_CI_SECRETS_JSON }}
 
   # ------------------------------------------------------------------
   # SUBPACKAGES (issue #220): [[tool.wads.ci.packages]] lists native (maturin) packages that

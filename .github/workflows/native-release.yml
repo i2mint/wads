@@ -22,8 +22,7 @@ on:
     secrets:
       PYPI_PASSWORD:
         required: false
-      # Every secret uv-ci.yml was given, as the opt-in stub sends them (its header explains):
-      # [tool.wads.ci.env] may name another one as the PyPI token.
+      # Only from a stub with the opt-in JSON transport (uv-ci.yml's header explains it).
       WADS_CI_SECRETS_JSON:
         required: false
 
@@ -34,12 +33,28 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # Here too, not only in publish-native: refused before the wheels are built.
+      - name: Refuse a re-run of an old commit
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          BUILT_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          [ "$RUN_ATTEMPT" = "1" ] && exit 0
+          # An unreachable remote must not block a legitimate re-run.
+          git fetch --quiet origin "$DEFAULT_BRANCH" || exit 0
+          newer=$(git log --format=%s "$BUILT_SHA..FETCH_HEAD" | grep -cvE '^\*\*CI\*\* .*\[skip ci\]$' || true)
+          if [ "$newer" -gt 0 ]; then
+            echo "::error::This is re-run attempt $RUN_ATTEMPT of a publish for $BUILT_SHA, but $newer newer commit(s) other than CI version bumps have landed on $DEFAULT_BRANCH since. Publishing would release this old commit under a new, higher version. Re-run the latest run on $DEFAULT_BRANCH instead."
+            exit 1
+          fi
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
@@ -55,6 +70,11 @@ jobs:
       - name: Update Version Number
         id: version
         uses: i2mint/isee/actions/bump-version-number@master
+
+      # The bump action declares no outputs: it only sets $VERSION, for this job's steps.
+      - name: Give the version to the other jobs
+        id: release
+        run: echo "version=${VERSION:?the bump set no version}" >> "$GITHUB_OUTPUT"
 
       - name: Hand the release pyproject.toml to the wheel builds
         uses: actions/upload-artifact@v6
@@ -163,15 +183,15 @@ jobs:
           version: ${{ env.VERSION }}
 
       # The wheels were built for native-version's number. This run holds the publish
-      # queue, so another run cannot have moved it; a release made by hand while the
-      # wheels were building can, and those wheels would ship under a version they do
-      # not carry: refuse instead.
+      # queue, so another run cannot have moved it. A release made by hand can, or one
+      # that ran between this run's wheels and a re-run of its failed jobs. Those wheels
+      # would ship under a version they do not carry: refuse instead.
       - name: Check the wheels carry this release's version
         env:
           WHEELS_VERSION: ${{ needs.native-version.outputs.version }}
         run: |
           if [ "$VERSION" != "$WHEELS_VERSION" ]; then
-            echo "::error::The wheels were built as $WHEELS_VERSION but this release bumps to $VERSION (a release was made outside this queue while they were building). Re-run ALL jobs of this workflow (not just the failed one) to rebuild them for the new version."
+            echo "::error::The wheels were built as $WHEELS_VERSION but this release bumps to $VERSION (another release landed since). Re-run ALL jobs of this workflow (not just the failed one) to rebuild them for the new version."
             exit 1
           fi
 
@@ -199,7 +219,8 @@ jobs:
           test: '[]'
           extra: '[]'
           defaults: '{}'
-          aliases: ${{ fromJson(inputs.config).env-aliases }}
+          # Without the JSON transport the caller has already followed the alias.
+          aliases: ${{ secrets.WADS_CI_SECRETS_JSON != '' && fromJson(inputs.config).env-aliases || '{}' }}
           secrets-json: ${{ toJSON(secrets) }}
           always-required: '["PYPI_PASSWORD"]'
 
