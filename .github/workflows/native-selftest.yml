@@ -12,6 +12,7 @@ on:
       - "actions/setup-rust/**"
       - "actions/rust-checks/**"
       - "actions/build-native-wheel/**"
+      - ".github/workflows/native-release.yml"
       - "wads/native_build.py"
       - "wads/subpackages.py"
       - "wads/scripts/plan_subpackages.py"
@@ -178,6 +179,13 @@ jobs:
         with:
           name: native-scaffold
           path: scaffold
+      # The steps native-release.yml's wheel jobs take before they build.
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+      - name: Format Source Code
+        working-directory: ${{ env.SCAFFOLD }}
+        run: uvx ruff format .
       - uses: ./actions/build-native-wheel
         with:
           name: ${{ matrix.name }}

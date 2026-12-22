@@ -452,6 +452,9 @@ def test_the_selftest_builds_the_scaffold_with_this_commit_s_actions():
 # --- the actions' own steps ----------------------------------------------------------
 
 
+LOCATE = "locate-project --workspace --message-format plain"
+
+
 @bash_required
 @pytest.mark.parametrize(
     "manifest, located, expected",
@@ -476,7 +479,7 @@ def test_the_cargo_cache_covers_the_workspace_of_the_manifest(
     answer = located.format(repo=repo)
     fake = {
         "rustup": "exit 0",
-        "cargo": f'case "$1" in locate-project) pwd >> "{tmp_path}/asked"; '
+        "cargo": f'case "$*" in "{LOCATE}") pwd >> "{tmp_path}/asked"; '
         + (f"echo '{answer}'" if answer else "exit 101")
         + ";; esac",
     }
@@ -508,6 +511,13 @@ def test_the_wheels_hold_the_formatted_sources_that_are_released():
 
     assert len(formatting("publish-native")) == 2
     assert formatting("native-wheels") == formatting("publish-native")
+    # The self-test takes the same steps on every target.
+    (tested,) = [
+        s["run"]
+        for s in _jobs(SELFTEST)["wheels"]["steps"]
+        if str(s.get("name")).startswith("Format Source Code")
+    ]
+    assert tested == formatting("native-wheels")[0][-1]
     names = [s.get("name") for s in jobs["native-wheels"]["steps"]]
     assert names.index("Set up uv") < names.index("Format Source Code")
     assert names[-1] == "Build the wheel"
@@ -516,6 +526,11 @@ def test_the_wheels_hold_the_formatted_sources_that_are_released():
 def test_the_selftest_builds_the_readme_s_table_target():
     """i2mint/wads#200, point 3: the example was never built."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    (arm,) = re.findall(r"cross-build it with `(\{.*?\})`", readme)
+    arm = tomllib.loads(f"target = {arm}")["target"]
+    assert native_build_config(
+        _with_native({"targets": [arm]}, project={"name": "p"})
+    ).matrix()
     (line,) = re.findall(r"^targets = (\[.*?\}\])", readme, re.MULTILINE)
     table = tomllib.loads(f"targets = {line}")["targets"][-1]
     assert native_build_config(

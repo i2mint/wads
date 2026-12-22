@@ -102,7 +102,8 @@ jobs:
           persist-credentials: false
 
       # As publish-native does before it commits and builds the sdist: a wheel's Python
-      # files are then the released ones.
+      # files are then the released ones (but for Windows line endings, and unless a new
+      # ruff or black comes out between the two jobs).
       - name: Set up uv
         if: fromJson(inputs.config).ruff-enabled != 'false' || fromJson(inputs.config).black-enabled == 'true'
         uses: astral-sh/setup-uv@v7
