@@ -1286,7 +1286,10 @@ def test_a_pypi_that_does_not_answer_is_a_warning(monkeypatch, capsys, answer, w
 def test_uv_ci_subpackage_jobs_are_gated_on_the_setup_output():
     uv_ci, jobs = _jobs(), _jobs(SUBPACKAGE_RELEASE)
     caller = uv_ci["subpackage-release"]
-    assert "needs.setup.outputs.subpackages != '[]'" in caller["if"]
+    listed = "needs.setup.outputs.subpackages"
+    assert caller["if"] == uv_ci["native-release"]["if"].replace(
+        "needs.setup.outputs.native == 'true'", f"{listed} != '[]' && {listed} != ''"
+    )
     assert caller["needs"] == ["setup", "validation"]
     # the chain: plan -> wheels -> publish; the root jobs do not wait on any of it
     assert "sub-plan" in jobs["sub-wheels"]["needs"]

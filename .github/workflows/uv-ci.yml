@@ -983,7 +983,7 @@ jobs:
   # root is pure Python there). Each listed package has its own pyproject.toml, wheels,
   # PyPI release and tag (<tag_prefix><version>); the root's jobs are untouched. The job
   # is gated on setup's `subpackages` output, so a repo that lists none runs exactly the
-  # jobs it ran before. It calls subpackage-release.yml, as ONE queued job, whose jobs are:
+  # jobs it ran before. It calls subpackage-release.yml, as ONE queued job; the three that matter most:
   #
   #   sub-plan     which subpackages release now ("on-change": a person changed files
   #                under dir since its last tag) and at which version;

@@ -72,9 +72,11 @@ def test_a_release_holds_the_queue_from_its_version_to_its_upload(caller, first,
     """The version is picked first, so it too must wait for the previous release (#200, #306)."""
     jobs = _jobs(".github/workflows/uv-ci.yml")
     assert "concurrency" in jobs[caller]
-    called = _jobs(jobs[caller]["uses"].removeprefix("./"))
+    called_file = jobs[caller]["uses"].removeprefix("./")
+    called = _jobs(called_file)
     assert [name for name, job in called.items() if "needs" not in job] == [first]
     assert first in called[last]["needs"]
     assert not set(called) & set(jobs)
-    # A job in the caller's own group would wait for its caller, for ever.
-    assert not any("concurrency" in job for job in called.values())
+    # In the caller's own group it, or a job of it, would wait for its caller, for ever.
+    whole = yaml.safe_load((ROOT / called_file).read_text(encoding="utf-8"))
+    assert not any("concurrency" in level for level in (whole, *called.values()))
