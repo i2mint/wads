@@ -9,9 +9,9 @@ name: Subpackage release (maturin)
 # first was out, built every wheel, and was refused (i2mint/wads#306). The job that calls this
 # file holds the queue until the last package is published.
 #
-# The steps of `sub-publish` that are not about subpackages are those of uv-ci.yml's `publish`.
-# YAML anchors do not cross files, so they are written out here, and
-# wads/tests/test_native_build.py pins them equal: edit both.
+# The first steps of `sub-publish`, and the one that picks the token, are those of uv-ci.yml's
+# `publish` and of native-release.yml's `publish-native`, written out in each file.
+# wads/tests/test_native_build.py pins them equal: edit all three.
 
 on:
   workflow_call:

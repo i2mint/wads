@@ -766,8 +766,7 @@ jobs:
       # HTTPS auth in .git/config using `secrets.GITHUB_TOKEN`. Together with the
       # job-level `permissions: contents: write`, this is exactly what the
       # post-publish push-back needs — no per-repo SSH deploy key required.
-      - &publish-checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -779,8 +778,7 @@ jobs:
       # can carry the previous queued run's `[skip ci]` bump. So a re-run is
       # refused only when a commit other than such a CI bump landed after the
       # built one: those changes are released, or will be, by a later run.
-      - &publish-rerun-guard
-        name: Refuse a re-run of an old commit
+      - name: Refuse a re-run of an old commit
         env:
           RUN_ATTEMPT: ${{ github.run_attempt }}
           BUILT_SHA: ${{ github.sha }}
@@ -795,8 +793,7 @@ jobs:
             exit 1
           fi
 
-      - &publish-setup-uv
-        name: Set up uv
+      - name: Set up uv
         uses: astral-sh/setup-uv@v7
         with:
           # No shared cache here: test jobs on the default branch write it, so
@@ -854,8 +851,7 @@ jobs:
       # committed default (BASH_ENV, say) must not reach the steps that hold
       # the token (#112). Also deliberately placed AFTER the version bump and
       # build, so those steps run with no secrets in the environment at all.
-      - &publish-resolve-token
-        name: Resolve PyPI token
+      - name: Resolve PyPI token
         uses: i2mint/wads/actions/export-ci-env@master
         with:
           required: '[]'
