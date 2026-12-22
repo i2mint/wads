@@ -16,18 +16,28 @@ WORKFLOWS = {
     "reusable": REPO_ROOT / ".github" / "workflows" / "uv-ci.yml",
     "inline": REPO_ROOT / "wads" / "data" / "github_ci_uv.yml",
 }
-#: Called by the reusable workflow's `native-release` job.
+#: Called by the reusable workflow's `native-release` and `subpackage-release` jobs.
 NATIVE_RELEASE = REPO_ROOT / ".github" / "workflows" / "native-release.yml"
+SUBPACKAGE_RELEASE = NATIVE_RELEASE.with_name("subpackage-release.yml")
 READ_ONLY_JOBS = ("setup", "validation", "windows-validation")
 WRITING_JOBS = {
     "publish",
     "native-release",
     "publish-native",
+    "subpackage-release",
     "sub-publish",
     "github-pages",
 }
 #: The native (maturin) path's jobs that build, and must not push (issue #166).
-NATIVE_READ_ONLY_JOBS = ("native-version", "native-wheels", "sub-plan", "sub-wheels")
+NATIVE_READ_ONLY_JOBS = (
+    "native-version",
+    "native-wheels",
+    "sub-plan",
+    "sub-rust-checks",
+    "sub-wheels",
+    "sub-crates-dry-run",
+    "sub-crates",
+)
 
 
 def _jobs(path):
@@ -54,7 +64,9 @@ def test_repo_code_jobs_are_read_only(which, job_name):
 
 
 @pytest.mark.parametrize(
-    "path", [*WORKFLOWS.values(), NATIVE_RELEASE], ids=lambda path: path.name
+    "path",
+    [*WORKFLOWS.values(), NATIVE_RELEASE, SUBPACKAGE_RELEASE],
+    ids=lambda path: path.name,
 )
 def test_only_pushing_jobs_can_write(path):
     for name, job in _jobs(path).items():
@@ -68,7 +80,9 @@ def test_only_pushing_jobs_can_write(path):
 @pytest.mark.parametrize("which", sorted(WORKFLOWS))
 def test_publish_job_does_not_restore_the_shared_uv_cache(which):
     steps = _jobs(WORKFLOWS[which])["publish"]["steps"]
-    uv_setups = [s for s in steps if str(s.get("uses", "")).startswith("astral-sh/setup-uv@")]
+    uv_setups = [
+        s for s in steps if str(s.get("uses", "")).startswith("astral-sh/setup-uv@")
+    ]
     assert uv_setups
     for step in uv_setups:
         assert (step.get("with") or {}).get("enable-cache") is False
@@ -76,13 +90,20 @@ def test_publish_job_does_not_restore_the_shared_uv_cache(which):
 
 @pytest.mark.parametrize("job_name", NATIVE_READ_ONLY_JOBS)
 def test_native_build_jobs_are_read_only(job_name):
-    job = {**_jobs(WORKFLOWS["reusable"]), **_jobs(NATIVE_RELEASE)}[job_name]
+    job = {**_jobs(NATIVE_RELEASE), **_jobs(SUBPACKAGE_RELEASE)}[job_name]
     assert job.get("permissions") == {"contents": "read"}
     for step in _checkouts(job):
         assert (step.get("with") or {}).get("persist-credentials") is False
 
 
-def test_publish_native_does_not_restore_the_shared_uv_cache():
-    steps = _jobs(NATIVE_RELEASE)["publish-native"]["steps"]
-    uv_setups = [s for s in steps if str(s.get("uses", "")).startswith("astral-sh/setup-uv@")]
+@pytest.mark.parametrize(
+    "path, job",
+    [(NATIVE_RELEASE, "publish-native"), (SUBPACKAGE_RELEASE, "sub-publish")],
+    ids=["publish-native", "sub-publish"],
+)
+def test_a_native_publish_does_not_restore_the_shared_uv_cache(path, job):
+    steps = _jobs(path)[job]["steps"]
+    uv_setups = [
+        s for s in steps if str(s.get("uses", "")).startswith("astral-sh/setup-uv@")
+    ]
     assert uv_setups and all(s["with"]["enable-cache"] is False for s in uv_setups)

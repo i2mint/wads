@@ -1,0 +1,308 @@
+name: Subpackage release (maturin)
+# The releases of a repository's subpackages ([[tool.wads.ci.packages]]): which of them release
+# and at which version, their wheels, their publication.
+# Called by uv-ci.yml's `subpackage-release` job, and by nothing else.
+#
+# Why a workflow of its own: as for native-release.yml. The versions are picked BEFORE the
+# wheels are built and used when they are published, and `concurrency` holds one job. With only
+# `sub-publish` queued, the second of two merges close together planned its release before the
+# first was out, built every wheel, and was refused (i2mint/wads#306). The job that calls this
+# file holds the queue until the last package is published.
+#
+# The steps of `sub-publish` that are not about subpackages are those of uv-ci.yml's `publish`.
+# YAML anchors do not cross files, so they are written out here, and
+# wads/tests/test_native_build.py pins them equal: edit both.
+
+on:
+  workflow_call:
+    inputs:
+      config:
+        description: "The outputs of uv-ci.yml's setup job, as one JSON object."
+        type: string
+        required: true
+    secrets:
+      PYPI_PASSWORD:
+        required: false
+      CARGO_REGISTRY_TOKEN:
+        required: false
+      # Only from a stub with the opt-in JSON transport (uv-ci.yml's header explains it).
+      WADS_CI_SECRETS_JSON:
+        required: false
+
+jobs:
+  sub-plan:
+    name: Plan subpackage releases
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    outputs:
+      releases: ${{ steps.plan.outputs.releases }}
+      wheel-matrix: ${{ steps.plan.outputs.wheel-matrix }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Plan
+        id: plan
+        uses: i2mint/wads/actions/plan-subpackages@master
+        with:
+          check-first-release: "true"
+
+  # fmt, clippy and cargo test on each releasing subpackage's Rust workspace, as the root
+  # native path does in `validation` (#251); the wheels wait for it.
+  sub-rust-checks:
+    name: Rust checks ${{ matrix.package }}
+    permissions:
+      contents: read
+    if: "needs.sub-plan.outputs.releases != '[]' && needs.sub-plan.outputs.releases != ''"
+    needs: [sub-plan]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.sub-plan.outputs.releases) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(fromJson(inputs.config).job-timeout-minutes || '60') }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        uses: i2mint/wads/actions/setup-rust@master
+        with:
+          project-dir: ${{ matrix.dir }}
+          manifest-path: ${{ matrix.manifest_path }}
+          save-cache: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+      - name: Rust Checks
+        uses: i2mint/wads/actions/rust-checks@master
+        with:
+          project-dir: ${{ matrix.dir }}
+          manifest-path: ${{ matrix.manifest_path }}
+          cargo-test-args: ${{ toJSON(matrix.cargo_test_args) }}
+          deny: ${{ matrix.deny }}
+
+  sub-wheels:
+    name: Subpackage wheel
+    permissions:
+      contents: read
+    if: "needs.sub-plan.outputs.wheel-matrix != '[]' && needs.sub-plan.outputs.wheel-matrix != ''"
+    needs: [sub-plan, sub-rust-checks]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.sub-plan.outputs.wheel-matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ fromJSON(fromJson(inputs.config).job-timeout-minutes || '60') }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build the wheel
+        uses: i2mint/wads/actions/build-native-wheel@master
+        with:
+          name: ${{ matrix.package }}--${{ matrix.name }}
+          artifact-prefix: subwheels-
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          python-arch: ${{ matrix.python_arch }}
+          smoke: ${{ matrix.smoke }}
+          smoke-import: ${{ matrix.smoke_import }}
+          maturin-args: ${{ matrix.maturin_args }}
+          version: ${{ matrix.version }}
+          stamp-version: ${{ matrix.version }}
+          project-dir: ${{ matrix.dir }}
+          python-version: ${{ fromJson(fromJson(inputs.config).python-versions)[0] }}
+
+  # crates.io for a subpackage (wads#256): its own [tool.wads.ci.build.native] publish_crates /
+  # crates_dir (relative to its dir) feed these, one leg per releasing subpackage, in the order
+  # the root path uses: dry run, then publish, then that package's PyPI `sub-publish`. A package
+  # with no publish_crates runs the legs with every step skipped, so nothing waits on a skipped job.
+  sub-crates-dry-run:
+    name: Crates dry run ${{ matrix.package }}
+    permissions:
+      contents: read
+    if: "needs.sub-plan.outputs.releases != '[]' && needs.sub-plan.outputs.releases != ''"
+    needs: [sub-plan]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.sub-plan.outputs.releases) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        if: join(matrix.crates, '') != ''
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        if: join(matrix.crates, '') != ''
+        uses: i2mint/wads/actions/setup-rust@master
+        with:
+          project-dir: ${{ matrix.crates_dir }}
+          manifest-path: Cargo.toml
+      - name: cargo publish --dry-run
+        if: join(matrix.crates, '') != ''
+        uses: i2mint/wads/actions/publish-crates@master
+        with:
+          crates: ${{ toJSON(matrix.crates) }}
+          crates-dir: ${{ matrix.crates_dir }}
+          dry-run: "true"
+
+  sub-crates:
+    name: Publish crates ${{ matrix.package }}
+    permissions:
+      contents: read
+    if: "needs.sub-plan.outputs.releases != '[]' && needs.sub-plan.outputs.releases != ''"
+    needs: [sub-plan, sub-rust-checks, sub-crates-dry-run]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.sub-plan.outputs.releases) }}
+    runs-on: ubuntu-latest
+    # No concurrency group: a crate version already on crates.io is skipped, so a re-run is safe.
+    steps:
+      - uses: actions/checkout@v6
+        if: join(matrix.crates, '') != ''
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        if: join(matrix.crates, '') != ''
+        uses: i2mint/wads/actions/setup-rust@master
+        with:
+          project-dir: ${{ matrix.crates_dir }}
+          manifest-path: Cargo.toml
+      - name: cargo publish
+        if: join(matrix.crates, '') != ''
+        uses: i2mint/wads/actions/publish-crates@master
+        with:
+          crates: ${{ toJSON(matrix.crates) }}
+          crates-dir: ${{ matrix.crates_dir }}
+          registry-token: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  sub-publish:
+    name: Publish ${{ matrix.package }}
+    permissions:
+      contents: write
+    if: "needs.sub-plan.outputs.releases != '[]' && needs.sub-plan.outputs.releases != ''"
+    needs: [sub-plan, sub-rust-checks, sub-wheels, sub-crates]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.sub-plan.outputs.releases) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Refuse a re-run of an old commit
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          BUILT_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          [ "$RUN_ATTEMPT" = "1" ] && exit 0
+          # An unreachable remote must not block a legitimate re-run.
+          git fetch --quiet origin "$DEFAULT_BRANCH" || exit 0
+          newer=$(git log --format=%s "$BUILT_SHA..FETCH_HEAD" | grep -cvE '^\*\*CI\*\* .*\[skip ci\]$' || true)
+          if [ "$newer" -gt 0 ]; then
+            echo "::error::This is re-run attempt $RUN_ATTEMPT of a publish for $BUILT_SHA, but $newer newer commit(s) other than CI version bumps have landed on $DEFAULT_BRANCH since. Publishing would release this old commit under a new, higher version. Re-run the latest run on $DEFAULT_BRANCH instead."
+            exit 1
+          fi
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          # No shared cache here: test jobs on the default branch write it, so
+          # a poisoned entry would be restored into the job that holds the
+          # write token and the PyPI token (#113).
+          enable-cache: false
+
+      # This run holds the queue, so another run cannot have moved the version that sub-plan
+      # computed. A release made by hand can, or one that ran between this run's wheels and
+      # a re-run of its failed jobs. Those wheels would ship under a version they do not
+      # carry (the root native path checks the same, `publish-native`): plan again.
+      - name: Check the release is still the one that was planned
+        id: replan
+        uses: i2mint/wads/actions/plan-subpackages@master
+      - name: Refuse a stale plan
+        id: fresh
+        env:
+          PLANNED: ${{ matrix.version }}
+          PACKAGE: ${{ matrix.package }}
+          RELEASES: ${{ steps.replan.outputs.releases }}
+        run: |
+          now=$(python3 -c 'import json, os; print(next((r["version"] for r in json.loads(os.environ["RELEASES"]) if r["package"] == os.environ["PACKAGE"]), ""))')
+          if [ -z "$now" ]; then
+            echo "::notice::$PACKAGE $PLANNED is not needed any more: a release that landed since has this change. Nothing to publish."
+            exit 0
+          fi
+          if [ "$now" != "$PLANNED" ]; then
+            echo "::error::$PACKAGE was planned as $PLANNED, but another release landed since: it would now release $now. Re-run the job 'Plan subpackage releases': GitHub re-runs the jobs that need it, which rebuilds the wheels for the new version. Do not re-run all jobs: that would release the root package again. (A package with release = \"always\" is released again either way.)"
+            exit 1
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp the release version
+        if: steps.fresh.outputs.publish == 'true'
+        uses: i2mint/wads/actions/stamp-subpackage-version@master
+        with:
+          pyproject: ${{ matrix.dir }}/pyproject.toml
+          version: ${{ matrix.version }}
+
+      - name: Build the sdist
+        if: steps.fresh.outputs.publish == 'true'
+        run: uv build --sdist --out-dir dist "$PKG_DIR"
+        env:
+          PKG_DIR: ${{ matrix.dir }}
+
+      - name: Collect the wheels
+        if: steps.fresh.outputs.publish == 'true'
+        uses: actions/download-artifact@v7
+        with:
+          pattern: subwheels-${{ matrix.package }}--*
+          path: dist
+          merge-multiple: true
+
+      - name: List the distributions
+        if: steps.fresh.outputs.publish == 'true'
+        run: ls -la dist/
+
+      - name: Resolve PyPI token
+        uses: i2mint/wads/actions/export-ci-env@master
+        with:
+          required: '[]'
+          test: '[]'
+          extra: '[]'
+          defaults: '{}'
+          # Without the JSON transport the caller has already followed the alias.
+          aliases: ${{ secrets.WADS_CI_SECRETS_JSON != '' && fromJson(inputs.config).env-aliases || '{}' }}
+          secrets-json: ${{ toJSON(secrets) }}
+          always-required: '["PYPI_PASSWORD"]'
+
+      # Idempotent: a re-run after a partial upload skips the files PyPI already has.
+      - name: Publish to PyPI
+        if: steps.fresh.outputs.publish == 'true'
+        uses: i2mint/wads/actions/pypi-publish-uv@master
+        with:
+          pypi-token: ${{ secrets.PYPI_PASSWORD || env.PYPI_PASSWORD }}
+          check-url: https://pypi.org/simple/
+
+      - name: Commit the release version
+        if: steps.fresh.outputs.publish == 'true'
+        id: bump
+        uses: i2mint/wads/actions/git-commit@master
+        with:
+          commit-message: "**CI** ${{ matrix.package }} version ${{ matrix.version }} [skip ci]"
+          add-pattern: ${{ matrix.dir }}/pyproject.toml
+          push: true
+
+      - name: Tag Repository
+        if: steps.fresh.outputs.publish == 'true'
+        uses: i2mint/wads/actions/git-tag@master
+        with:
+          tag: ${{ matrix.tag_prefix }}${{ matrix.version }}
+          message: "Release ${{ matrix.package }} ${{ matrix.version }}"
+          ref: ${{ steps.bump.outputs.commit-sha }}
+          push: true
+          skip-existing: "true"
