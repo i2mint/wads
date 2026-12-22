@@ -520,13 +520,17 @@ def test_the_wheels_hold_the_formatted_sources_that_are_released():
     assert tested == formatting("native-wheels")[0][-1]
     names = [s.get("name") for s in jobs["native-wheels"]["steps"]]
     assert names.index("Set up uv") < names.index("Format Source Code")
+    # uv is there whenever a formatter is to run.
+    set_up_uv = jobs["native-wheels"]["steps"][names.index("Set up uv")]
+    conditions = [condition for _, condition, _ in formatting("native-wheels")]
+    assert set_up_uv["if"] == " || ".join(conditions)
     assert names[-1] == "Build the wheel"
 
 
 def test_the_selftest_builds_the_readme_s_table_target():
     """i2mint/wads#200, point 3: the example was never built."""
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    (arm,) = re.findall(r"cross-build it with `(\{.*?\})`", readme)
+    (arm,) = re.findall(r"not covered by the self-test\): `(\{.*?\})`", readme)
     arm = tomllib.loads(f"target = {arm}")["target"]
     assert native_build_config(
         _with_native({"targets": [arm]}, project={"name": "p"})

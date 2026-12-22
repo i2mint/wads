@@ -7,7 +7,7 @@ description: >-
 
 inputs:
   project-dir:
-    description: "Directory holding the Cargo workspace (the repo root by default)"
+    description: "Directory manifest-path is relative to (the repo root by default)"
     required: false
     default: "."
   manifest-path:
