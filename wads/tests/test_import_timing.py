@@ -36,18 +36,28 @@ def test_a_module_that_prints_cannot_corrupt_the_result(tmp_path):
     )
 
 
+#: What importing ``shared_dep_207`` costs, in seconds: more than ``DFLT_TIMEOUT``, so no
+#: pause of the machine can be taken for it.
+_SHARED_COST = 1000
+
+
 def test_preload_is_not_charged_and_shared_dependencies_go_to_the_first(tmp_path):
-    (tmp_path / "shared_dep_207.py").write_text("import time; time.sleep(0.3)\n")
+    """The dependency moves the child's clock forward rather than sleep (#309)."""
+    (tmp_path / "shared_dep_207.py").write_text(
+        "import time\n"
+        "clock = time.perf_counter\n"
+        f"time.perf_counter = lambda: clock() + {_SHARED_COST}\n"
+    )
     (tmp_path / "a_207.py").write_text("import shared_dep_207\n")
     (tmp_path / "b_207.py").write_text("import shared_dep_207\n")
     env = {**os.environ, "PYTHONPATH": str(tmp_path)}
     both = time_imports_once(["a_207", "b_207"], env=env)
-    assert both["a_207"]["seconds"] - both["b_207"]["seconds"] > 0.2
+    assert both["a_207"]["seconds"] >= _SHARED_COST > both["b_207"]["seconds"]
     pre = time_imports_once(["a_207"], env=env, preload=["shared_dep_207"])
-    assert both["a_207"]["seconds"] - pre["a_207"]["seconds"] > 0.2
+    assert pre["a_207"]["seconds"] < _SHARED_COST
     # the public function passes preload through too
     warm = time_imports(["a_207"], repeats=1, env=env, preload=["shared_dep_207"])
-    assert both["a_207"]["seconds"] - warm["a_207"]["seconds"] > 0.2
+    assert warm["a_207"]["seconds"] < _SHARED_COST
 
 
 def test_fastest_import_takes_the_minimum_clean_run_and_an_error_only_when_none_is_clean():
