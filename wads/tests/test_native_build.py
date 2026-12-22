@@ -7,12 +7,14 @@ evaluations live in ``test_ci_trigger.py``, the permission rules in
 ``native-selftest`` workflow, on what ``populate --native maturin`` scaffolds.
 """
 
+import http.client
 import io
 import json
 import os
 import re
 import subprocess
 import sys
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -802,6 +804,159 @@ def test_plan_subpackages_against_a_real_git_repo(tmp_path):
     git("commit", "-qm", "three")
     releases, _ = plan(tmp_path)
     assert [r["version"] for r in releases] == ["0.1.1"]
+
+
+def _subpackages_repo(path, **versions):
+    """A repo with one subpackage ``pkg-<dir>`` per ``dir=version``, and no tag."""
+    root = '[project]\nname = "pkg"\nversion = "1.0.0"\n'
+    for dir_, version in versions.items():
+        (path / dir_).mkdir()
+        (path / dir_ / "pyproject.toml").write_text(
+            f'[project]\nname = "pkg-{dir_}"\nversion = "{version}"\n'
+            '[build-system]\nbuild-backend = "maturin"\n'
+        )
+        root += f'[[tool.wads.ci.packages]]\ndir = "{dir_}"\n'
+    (path / "pyproject.toml").write_text(root)
+    git = ["git", "-C", str(path), "-c", "user.name=t", "-c", "user.email=t@t"]
+    for args in (["init", "-q"], ["add", "."], ["commit", "-qm", "one"]):
+        subprocess.run([*git, *args], check=True)
+    return git
+
+
+def test_the_first_plan_asks_for_the_tag_of_a_package_already_on_pypi(tmp_path):
+    """i2mint/wads#256: a package that a hand-written workflow released until now."""
+    from wads.scripts.plan_subpackages import plan
+
+    git = _subpackages_repo(tmp_path, rust="0.1.0", other="0.1.0", tagged="0.1.0")
+    subprocess.run([*git, "tag", "pkg-tagged-v0.1.0"], check=True)
+    # `tagged` has a release to make; one refusal holds it back too
+    (tmp_path / "tagged" / "lib.rs").write_text("// changed")
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "two"], check=True)
+    asked = []
+
+    def released(*versions):
+        return lambda name: asked.append(name) or list(versions)
+
+    with pytest.raises(ValueError) as refusal:
+        plan(tmp_path, released_versions=released("0.1.0", "0.3.0", "0.4.0rc1"))
+    first, second = str(refusal.value).splitlines()
+    assert "git tag pkg-rust-v0.3.0 <commit>" in first and "Re-run failed jobs" in first
+    assert "git tag pkg-other-v0.3.0 <commit>" in second
+    assert asked == ["pkg-rust", "pkg-other"], "a tagged package is not looked up"
+    # new on PyPI, or raised by hand above what it has: released as committed
+    for versions in ([], ["0.0.9"]):
+        releases, _ = plan(tmp_path, released_versions=released(*versions))
+        assert [r["version"] for r in releases] == ["0.1.0", "0.1.0", "0.1.1"]
+
+
+def test_following_the_advice_lets_the_next_plan_through(tmp_path):
+    from wads.scripts.plan_subpackages import plan
+
+    git = _subpackages_repo(tmp_path, rust="0.1.0")
+    subprocess.run([*git, "tag", "pkg-rust-v0.3.0", "HEAD"], check=True)
+    assert plan(tmp_path, released_versions=lambda name: ["0.3.0"]) == ([], [])
+    (tmp_path / "rust" / "lib.rs").write_text("// changed")
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "two"], check=True)
+    releases, _ = plan(tmp_path, released_versions=lambda name: ["0.3.0"])
+    assert [r["version"] for r in releases] == ["0.3.1"]
+
+
+@bash_required
+@pytest.mark.parametrize("flag, code", [("true", 1), ("false", 0)])
+def test_only_the_first_plan_asks_pypi(tmp_path, flag, code):
+    """The action's own shell line, on a package PyPI has (its answer is faked)."""
+    repo = tmp_path / "with space"
+    repo.mkdir()
+    _subpackages_repo(repo, rust="0.1.0", other="0.1.0")
+    action = yaml.safe_load((ROOT / "actions/plan-subpackages/action.yml").read_text())
+    (step,) = action["runs"]["steps"]
+    assert step["env"] == {
+        "PROJECT_DIR": "${{ inputs.project-dir }}",
+        "CHECK_FIRST_RELEASE": "${{ inputs.check-first-release }}",
+    }
+    assert action["inputs"]["check-first-release"]["default"] == "false"
+    fake = tmp_path / "bin" / "python3"
+    fake.parent.mkdir()
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import runpy, sys, io, json, urllib.request\n"
+        "urllib.request.urlopen = lambda *a, **k: io.BytesIO("
+        "json.dumps({'versions': ['0.1.0']}).encode())\n"
+        "assert sys.argv[1] == '-I'\n"
+        "sys.argv = sys.argv[2:]\n"
+        "runpy.run_path(sys.argv[0], run_name='__main__')\n"
+    )
+    fake.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{fake.parent}{os.pathsep}{os.environ['PATH']}",
+        "PROJECT_DIR": str(repo),
+        "CHECK_FIRST_RELEASE": flag,
+        "GITHUB_ACTION_PATH": str(ROOT / "actions" / "plan-subpackages"),
+        "GITHUB_OUTPUT": str(tmp_path / "out"),
+    }
+    done = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", step["run"]],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == code, done.stderr
+    for name in ("pkg-rust", "pkg-other"):
+        error = f"::error::Subpackage plan failed: {name} 0.1.0"
+        assert (error in done.stderr) == bool(code)
+    first, again = (
+        [s for s in _jobs()[job]["steps"] if "plan-subpackages@" in str(s.get("uses"))]
+        for job in ("sub-plan", "sub-publish")
+    )
+    assert first[0]["with"] == {"check-first-release": "true"}
+    assert again and "with" not in again[0]
+
+
+def test_pypi_is_asked_for_the_versions(monkeypatch):
+    from wads.scripts import plan_subpackages
+
+    seen = []
+
+    def answer(request, *, timeout):
+        seen.append((request.full_url, request.get_header("Accept"), timeout > 0))
+        return io.BytesIO(b'{"versions": ["0.1.0", "0.2.0"]}')
+
+    monkeypatch.setattr(plan_subpackages.urllib.request, "urlopen", answer)
+    assert plan_subpackages.pypi_versions("a b") == ["0.1.0", "0.2.0"]
+    json_index = "application/vnd.pypi.simple.v1+json"
+    assert seen == [("https://pypi.org/simple/a%20b/", json_index, True)]
+
+
+@pytest.mark.parametrize(
+    "answer, warns",
+    [
+        (urllib.error.HTTPError("u", 404, "Not Found", None, None), False),
+        (urllib.error.HTTPError("u", 403, "Forbidden", None, None), True),
+        (urllib.error.HTTPError("u", 503, "Unavailable", None, None), True),
+        (urllib.error.URLError("no network"), True),
+        (TimeoutError("slow"), True),
+        (http.client.IncompleteRead(b""), True),
+        (b"<html>", True),
+        (b"[]", True),
+        (b"{}", True),
+        (b'{"versions": null}', True),
+    ],
+    ids=repr,
+)
+def test_a_pypi_that_does_not_answer_is_a_warning(monkeypatch, capsys, answer, warns):
+    from wads.scripts import plan_subpackages
+
+    def urlopen(*args, **kwargs):
+        if isinstance(answer, bytes):
+            return io.BytesIO(answer)
+        raise answer
+
+    monkeypatch.setattr(plan_subpackages.urllib.request, "urlopen", urlopen)
+    assert plan_subpackages.pypi_versions("p") == []
+    assert ("::warning::" in capsys.readouterr().err) == warns
 
 
 def test_uv_ci_subpackage_jobs_are_gated_on_the_setup_output():

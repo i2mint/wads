@@ -9,15 +9,24 @@ full history and tags. Prints nothing but GitHub Actions outputs:
 - ``wheel-matrix``: the ``sub-wheels`` matrix rows (one per release x target, each carrying
   its ``version``).
 
+With ``--check-first-release`` it refuses to plan when a package has no tag yet and PyPI has the
+version it would release, or a higher one (``wads.subpackages.missing_first_tag``, i2mint/wads#256). Only the first plan of a run asks
+for it: when ``sub-publish`` plans again, a release that was cut short after its upload is on
+PyPI with no tag, and must still go through.
+
 Usage:
-    python3 -I plan_subpackages.py [REPO_DIR]
+    python3 -I plan_subpackages.py [REPO_DIR] [--check-first-release]
 """
 
+import http.client
 import json
 import os
 import posixpath
 import subprocess
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -38,15 +47,40 @@ def _git(repo: Path, *args: str, check=True) -> subprocess.CompletedProcess:
     )
 
 
-def plan(repo: Path) -> tuple[list, list]:
-    """``(releases, wheel_matrix)`` for the repo at ``repo``."""
+def pypi_versions(name: str, *, timeout: float = 20) -> list:
+    """The versions of ``name`` on PyPI; none for a new package, or when PyPI cannot be asked.
+
+    A PyPI that does not answer is a warning and not a refusal: the upload checks again.
+    """
+    request = urllib.request.Request(
+        f"https://pypi.org/simple/{urllib.parse.quote(name, safe='')}/",
+        headers={"Accept": "application/vnd.pypi.simple.v1+json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return [str(version) for version in json.load(response)["versions"]]
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError) as e:
+        if not (isinstance(e, urllib.error.HTTPError) and e.code == 404):
+            print(
+                f"::warning::Could not ask PyPI which versions of {name} it has: {e!r}",
+                file=sys.stderr,
+            )
+        return []
+
+
+def plan(repo: Path, *, released_versions=lambda name: []) -> tuple[list, list]:
+    """``(releases, wheel_matrix)`` for the repo at ``repo``.
+
+    ``released_versions(name)`` gives the versions the index has, asked for a package with no
+    tag. Every package that must be tagged first is named in one error, and nothing is planned.
+    """
     sub = load_wads_module("subpackages")
     packages = sub.subpackage_configs(
         _toml(repo / "pyproject.toml"),
         read_pyproject=lambda d: _toml(repo / d / "pyproject.toml"),
     )
     tags = _git(repo, "tag", "--list").stdout.split()
-    releases, matrix = [], []
+    releases, matrix, problems = [], [], []
     for package in packages:
         committed = _toml(repo / package.dir / "pyproject.toml")["project"].get(
             "version", ""
@@ -70,6 +104,15 @@ def plan(repo: Path) -> tuple[list, list]:
                 file=sys.stderr,
             )
             continue
+        if sub.latest_tag_version(tags, package.tag_prefix) is None:
+            problem = sub.missing_first_tag(
+                package,
+                committed_version=committed,
+                released=released_versions(package.name),
+            )
+            if problem:
+                problems.append(problem)
+                continue
         print(f"{package.name}: releasing {version}", file=sys.stderr)
         releases.append(
             {
@@ -90,16 +133,22 @@ def plan(repo: Path) -> tuple[list, list]:
             }
         )
         matrix += [{**row, "version": version} for row in package.wheel_matrix()]
+    if problems:
+        raise ValueError("\n".join(problems))
     return releases, matrix
 
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    repo = Path(argv[0] if argv else ".").resolve()
+    check = "--check-first-release" in argv
+    paths = [a for a in argv if a != "--check-first-release"]
+    repo = Path(paths[0] if paths else ".").resolve()
+    options = {"released_versions": pypi_versions} if check else {}
     try:
-        releases, matrix = plan(repo)
+        releases, matrix = plan(repo, **options)
     except (ValueError, OSError, KeyError) as e:
-        print(f"::error::Subpackage plan failed: {e}", file=sys.stderr)
+        for problem in str(e).splitlines() or [repr(e)]:
+            print(f"::error::Subpackage plan failed: {problem}", file=sys.stderr)
         return 1
     out = os.environ.get("GITHUB_OUTPUT")
     lines = f"releases={json.dumps(releases)}\nwheel-matrix={json.dumps(matrix)}\n"

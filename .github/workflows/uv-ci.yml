@@ -1014,6 +1014,8 @@ jobs:
       - name: Plan
         id: plan
         uses: i2mint/wads/actions/plan-subpackages@master
+        with:
+          check-first-release: "true"
 
   # fmt, clippy and cargo test on each releasing subpackage's Rust workspace, as the root
   # native path does in `validation` (#251); the wheels wait for it.
