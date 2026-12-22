@@ -30,6 +30,7 @@ from wads.native_build import (
 from wads.scripts.export_ci_env import export_ci_env
 from wads.scripts.read_ci_config import read_and_export_ci_config
 from wads.tests.test_workflow_gates import bash_required
+from wads.toml_util import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
 UV_CI = ROOT / ".github" / "workflows" / "uv-ci.yml"
@@ -446,6 +447,88 @@ def test_the_selftest_builds_the_scaffold_with_this_commit_s_actions():
         if "rust" in str(s.get("uses", "")) or "native" in str(s.get("uses", ""))
     }
     assert called == used, "the self-test covers every native action uv-ci.yml calls"
+
+
+# --- the actions' own steps ----------------------------------------------------------
+
+
+@bash_required
+@pytest.mark.parametrize(
+    "manifest, located, expected",
+    [
+        ("Cargo.toml", "{repo}/Cargo.toml", "{repo}"),
+        ("rust/py/Cargo.toml", "{repo}/rust/Cargo.toml", "{repo}/rust"),
+        ("Cargo.toml", "", "{repo}"),  # cargo could not say: the project, as before
+    ],
+)
+def test_the_cargo_cache_covers_the_workspace_of_the_manifest(
+    tmp_path, manifest, located, expected
+):
+    """i2mint/wads#200, point 6: it cached project-dir, whatever the workspace."""
+    action = yaml.safe_load((ROOT / "actions/setup-rust/action.yml").read_text())
+    step, cache = action["runs"]["steps"]
+    assert cache["with"]["workspaces"] == (
+        "${{ steps.%s.outputs.workspace }}" % step["id"]
+    )
+    repo, tools, out = tmp_path / "repo", tmp_path / "bin", tmp_path / "out"
+    (repo / manifest).parent.mkdir(parents=True)
+    tools.mkdir()
+    answer = located.format(repo=repo)
+    fake = {
+        "rustup": "exit 0",
+        "cargo": f'case "$1" in locate-project) pwd >> "{tmp_path}/asked"; '
+        + (f"echo '{answer}'" if answer else "exit 101")
+        + ";; esac",
+    }
+    for name, body in fake.items():
+        (tools / name).write_text(f"#!/bin/sh\n{body}\n")
+        (tools / name).chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}",
+        "MANIFEST": manifest,
+        "GITHUB_OUTPUT": str(out),
+    }
+    subprocess.run(["bash", "-c", step["run"]], cwd=repo, env=env, check=True)
+    assert out.read_text() == f"workspace={expected.format(repo=repo)}\n"
+    asked = Path((tmp_path / "asked").read_text().strip())
+    assert asked.samefile((repo / manifest).parent)
+
+
+def test_the_wheels_hold_the_formatted_sources_that_are_released():
+    """i2mint/wads#200, point 5: the sdist and the tag were formatted, the wheels not."""
+    jobs = _jobs(NATIVE_RELEASE)
+
+    def formatting(job):
+        return [
+            (s["name"], s["if"], s["run"])
+            for s in jobs[job]["steps"]
+            if str(s.get("name")).startswith("Format Source Code")
+        ]
+
+    assert len(formatting("publish-native")) == 2
+    assert formatting("native-wheels") == formatting("publish-native")
+    names = [s.get("name") for s in jobs["native-wheels"]["steps"]]
+    assert names.index("Set up uv") < names.index("Format Source Code")
+    assert names[-1] == "Build the wheel"
+
+
+def test_the_selftest_builds_the_readme_s_table_target():
+    """i2mint/wads#200, point 3: the example was never built."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    (line,) = re.findall(r"^targets = (\[.*?\}\])", readme, re.MULTILINE)
+    table = tomllib.loads(f"targets = {line}")["targets"][-1]
+    assert native_build_config(
+        _with_native({"targets": [table]}, project={"name": "p"})
+    ).matrix()
+    (build,) = [
+        s
+        for s in _jobs(SELFTEST)["musl-wheel"]["steps"]
+        if s.get("uses") == "./actions/build-native-wheel"
+    ]
+    built = {k: build["with"][k] for k in ("name", "target", "manylinux", "smoke")}
+    assert built == {**{k: table[k] for k in built}, "smoke": "false"}
+    assert not build["with"]["artifact-prefix"].startswith("wheels-")
 
 
 # --- ci-local ----------------------------------------------------------------------

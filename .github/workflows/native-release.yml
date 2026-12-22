@@ -101,6 +101,22 @@ jobs:
         with:
           persist-credentials: false
 
+      # As publish-native does before it commits and builds the sdist: a wheel's Python
+      # files are then the released ones.
+      - name: Set up uv
+        if: fromJson(inputs.config).ruff-enabled != 'false' || fromJson(inputs.config).black-enabled == 'true'
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+
+      - name: Format Source Code
+        if: fromJson(inputs.config).ruff-enabled != 'false'
+        run: uvx ruff format .
+
+      - name: Format Source Code (black)
+        if: fromJson(inputs.config).black-enabled == 'true'
+        run: uvx black .
+
       # No cargo cache: these are the release artifacts (#113's reasoning for
       # the publish job applies).
       - name: Build the wheel
