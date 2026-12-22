@@ -269,30 +269,23 @@ runs:
                   *) if is_json "$1"; then json_version; else project_version "$1"; fi ;;
                 esac
               }
-              for path in $conflicted; do
+              # Lockfiles first: replaying a manifest writes into its lockfile, which
+              # must hold no conflict markers by then.
+              locks_first=$(printf '%s\n' $conflicted | awk '
+                /(^|\/)Cargo\.lock$/ { print; next }
+                { rest = rest $0 "\n" }
+                END { printf "%s", rest }')
+              for path in $locks_first; do
                 case "$path" in
                   Cargo.lock|*/Cargo.lock)
-                    # Derived from the manifest: take upstream's; the manifest's
-                    # replay below rewrites the crates' versions in it.
+                    # Derived from the manifests: take upstream's, and rewrite the
+                    # crates' versions in it after this loop.
                     if ! git checkout --ours -- "$path" 2>/dev/null; then
                       git rebase --abort || true
                       echo "::error::'$path' was deleted or renamed on 'origin/$branch' while this run bumped its manifest. Resolve by hand."
                       exit 1
                     fi
                     git add -- "$path"
-                    # A lock-only conflict (the manifest merged cleanly): rewrite the
-                    # lock for the manifest's version, which is this run's.
-                    toml="$(dirname "$path")/Cargo.toml"
-                    case " $conflicted " in
-                      *" $toml "*) ;;
-                      *)
-                        if [ -f "$toml" ]; then
-                          lock_version=$(python3 -I "$GITHUB_ACTION_PATH/../../wads/scripts/sync_version.py" --read-version Cargo.toml < "$toml")
-                          [ -n "$lock_version" ] && python3 -I "$GITHUB_ACTION_PATH/../../wads/scripts/sync_version.py" --file "$toml" "$lock_version" || true
-                          git add -- "$path"
-                        fi
-                        ;;
-                    esac
                     continue
                     ;;
                 esac
@@ -359,13 +352,6 @@ runs:
                     Cargo.toml|*/Cargo.toml)
                       sync_script="$GITHUB_ACTION_PATH/../../wads/scripts/sync_version.py"
                       python3 -I "$sync_script" --file "$path" "$new_version" || true
-                      # Its lockfile, beside it or at the workspace's root, was
-                      # rewritten too: stage it with the manifest.
-                      dir="$(dirname "$path")"
-                      while [ ! -f "$dir/Cargo.lock" ] && [ "$dir" != "." ]; do
-                        dir="$(dirname "$dir")"
-                      done
-                      [ -f "$dir/Cargo.lock" ] && git add -- "$dir/Cargo.lock"
                       landed=$(python3 -I "$sync_script" --read-version Cargo.toml < "$path")
                       if [ "$landed" != "$new_version" ]; then
                         git rebase --abort || true
@@ -391,6 +377,24 @@ runs:
                   echo "::warning::No X.Y.Z version found in this run's '$path'; kept upstream's version line as is."
                 fi
                 git add -- "$path"
+              done
+              # The lockfiles follow every manifest this commit bumped, whether it was
+              # the manifest that conflicted, the lockfile or both; beside it or at the
+              # root of its workspace. One that git does not track stays out.
+              for toml in $(git diff --name-only REBASE_HEAD^ REBASE_HEAD -- Cargo.toml '*/Cargo.toml'); do
+                [ -f "$toml" ] || continue
+                sync_script="$GITHUB_ACTION_PATH/../../wads/scripts/sync_version.py"
+                lock_version=$(python3 -I "$sync_script" --read-version Cargo.toml < "$toml")
+                [ -n "$lock_version" ] || continue
+                python3 -I "$sync_script" --file "$toml" "$lock_version" || true
+                dir=$(dirname "$toml")
+                while true; do
+                  if git ls-files --error-unmatch -- "$dir/Cargo.lock" >/dev/null 2>&1; then
+                    git add -- "$dir/Cargo.lock"
+                  fi
+                  if [ "$dir" = "." ]; then break; fi
+                  dir=$(dirname "$dir")
+                done
               done
               if ! GIT_EDITOR=true git rebase --continue; then
                 git rebase --abort || true

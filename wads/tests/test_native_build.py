@@ -996,7 +996,17 @@ def test_only_a_change_a_person_made_since_the_tag_releases(tmp_path):
     run("checkout", "-q", "-b", "before-the-bump", "pkg-rust-v0.1.1~1")
     commit("Say even more", README="even more")
     assert versions() == []
-    commit("**CI** Build the core with abi3 [skip ci]", rust__a="x = 4")
+    # The same as a merge commit, of a branch cut before the change that was released.
+    run("checkout", "-q", "-b", "docs", "pkg-rust-v0.1.0")
+    commit("Say it elsewhere", DOCS="docs")
+    run("checkout", "-q", "before-the-bump")
+    run("merge", "-q", "--no-ff", "-m", "Merge pull request #9", "docs")
+    assert versions() == []
+    run("checkout", "-q", "-b", "pulled", "docs")
+    run("merge", "-q", "--no-ff", "-m", "Merge branch 'main'", "pkg-rust-v0.1.1~1")
+    assert versions() == []
+    run("checkout", "-q", "before-the-bump")
+    commit("**CI** Python version 3.13 [skip ci]", rust__a="x = 4")
     assert versions() == ["0.1.2"]
     # Changed, then changed back before any release: there is nothing to ship.
     run("tag", "pkg-rust-v0.1.2")
@@ -1090,6 +1100,7 @@ def test_a_wheel_is_built_with_the_version_of_the_other_manifests_too(tmp_path):
     assert "version-sync != '[]'" in step["if"]
     # A member of a workspace, whose lockfile is at the workspace's root: `--locked`
     # refuses to build when the lockfile did not follow.
+    (tmp_path / ".git").mkdir()
     member = tmp_path / "rust" / "py" / "Cargo.toml"
     member.parent.mkdir(parents=True)
     member.write_text('[package]\nname = "py-x"\nversion = "0.1.0"\n')

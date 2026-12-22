@@ -50,7 +50,7 @@ def _git(repo: Path, *args: str, check=True) -> subprocess.CompletedProcess:
 
 #: The subject of a commit the release jobs made: the root's, or a subpackage's.
 _CI_COMMIT_RE = re.compile(
-    r"\*\*CI\*\* (Formatted code \+ Updated version .*|\S+ version \d\S*( \(built from \w+\))?)"
+    r"\*\*CI\*\* (Formatted code \+ Updated version .*|\S+ version \d+\.\d+\.\d+( \(built from \w+\))?)"
     r" \[skip ci\]"
 )
 
@@ -62,12 +62,16 @@ def changed_since(repo: Path, tag: str, dir_: str) -> bool:
     also differ when the root's release formatted them, when ``HEAD`` was merged before that
     bump was pushed, or when ``HEAD`` is *older* than the tag; a release would then ship the
     same code, or older code, as the newest version. When git cannot say, it is a change:
-    better a release too many than one missed. A branch pushed back by force to before the
-    tag has nothing new either: raise the version by hand to release it.
+    better a release too many than one missed. Two ways to undo a release have nothing new
+    either: a branch pushed back by force to before the tag, and one that merged the tag with
+    ``-s ours``. Raise the version by hand to release those.
     """
-    diff = _git(repo, "diff", "--quiet", tag, "HEAD", "--", dir_, check=False)
-    if diff.returncode == 0:
-        return False
+    # From the tag, then from where HEAD left it (`...`): a merge commit of a branch cut
+    # before the tag is listed below, though it brings nothing of its own.
+    for since in ([tag, "HEAD"], [f"{tag}...HEAD"]):
+        diff = _git(repo, "diff", "--quiet", *since, "--", dir_, check=False)
+        if diff.returncode == 0:
+            return False
     # Along the first parents too: a merge that takes a side whole is in no other list.
     for along in ([], ["--first-parent"]):
         log = _git(

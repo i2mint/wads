@@ -878,6 +878,54 @@ class TestPushBackRecovery:
             shown = _git("show", f"origin/{DEFAULT_BRANCH}:{rel}", cwd=clone).stdout
             assert shown == expected, rel
 
+    @pytest.mark.parametrize("member", ["rust/py", "Bind"])
+    @pytest.mark.parametrize("lock_only", [False, True])
+    @pytest.mark.parametrize("tracked", [True, False])
+    def test_the_lockfile_of_a_workspace_follows_a_members_replayed_bump(
+        self, remote_and_clone, tmp_path, member, lock_only, tracked
+    ):
+        """The lockfile is at the root: before ``rust/py`` in git's order, after ``Bind``."""
+        origin, clone = remote_and_clone
+        manifest = f"{member}/Cargo.toml"
+
+        def files(v, *, note="", toml_version=None):
+            found = {
+                manifest: f'[package]\nname = "m"\nversion = "{toml_version or v}"\n',
+                "Cargo.lock": f'[[package]]\nname = "m"\nversion = "{v}"\n{note}',
+            }
+            return found if tracked else {manifest: found[manifest]}
+
+        seed = tmp_path / "seed"
+        ignored = {} if tracked else {".gitignore": "Cargo.lock\n"}
+        self._commit_files(seed, {**files("0.1.0"), **ignored}, "add a workspace")
+        _git("push", "origin", DEFAULT_BRANCH, cwd=seed)
+        _git("pull", "-q", "origin", DEFAULT_BRANCH, cwd=clone)
+        self._commit_files(clone, files("0.1.2"), "**CI** bump 0.1.2 [skip ci]")
+        if not tracked:
+            (clone / "Cargo.lock").write_text('[[package]]\nname = "m"\nversion = "0"\n')
+        other = tmp_path / "other"
+        _git("clone", str(origin), str(other), cwd=tmp_path)
+        _configure(other)
+        upstream = (
+            files("0.1.0", note="# upstream\n") if lock_only else files("0.1.1")
+        )
+        if lock_only and not tracked:
+            upstream = {"other.txt": "x"}
+        self._commit_files(other, upstream, "upstream")
+        _git("push", "origin", DEFAULT_BRANCH, cwd=other)
+
+        result = run_push_step(clone)
+
+        assert result.returncode == 0, result.stdout + result.stderr
+        at = f"origin/{DEFAULT_BRANCH}"
+        assert '"0.1.2"' in _git("show", f"{at}:{manifest}", cwd=clone).stdout
+        names = _git("ls-tree", "-r", "--name-only", at, cwd=clone).stdout.split()
+        assert ("Cargo.lock" in names) is tracked
+        if tracked:
+            lock = _git("show", f"{at}:Cargo.lock", cwd=clone).stdout
+            assert '"0.1.2"' in lock and "<<<<" not in lock
+            assert ("# upstream" in lock) is lock_only
+
     def test_a_lock_only_conflict_still_gets_the_release_version(
         self, remote_and_clone, tmp_path
     ):
