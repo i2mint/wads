@@ -46,12 +46,20 @@ def test_no_workflow_files_or_no_packages_is_quiet(tmp_path):
     assert subpackages_without_reusable_workflow({}, tmp_path) is False
 
 
-def test_the_shipped_inline_template_warns_and_the_pinned_stub_does_not(tmp_path, monkeypatch, capsys):
-    """The inline template mentions uv-ci.yml in a comment: that is not a call."""
+def test_the_shipped_templates_are_quiet_and_a_name_in_a_comment_is_not_a_call(
+    tmp_path, monkeypatch, capsys
+):
     import wads
 
     data = __import__("pathlib").Path(wads.__file__).parent / "data"
     inline = (data / "github_ci_uv.yml").read_text()
     stub = (data / "github_ci_uv_stub.yml").read_text().replace("@master", "@0.2.15")
-    assert len(_warnings(_repo(tmp_path / "a", inline), monkeypatch, capsys)) == 1
+    old = "".join(
+        line
+        for line in inline.splitlines(keepends=True)
+        if "uses: i2mint/wads/.github/workflows/" not in line
+    )
+    assert "uv-ci.yml" in old and "subpackage-release.yml" in old
+    assert len(_warnings(_repo(tmp_path / "old", old), monkeypatch, capsys)) == 1
+    assert _warnings(_repo(tmp_path / "a", inline), monkeypatch, capsys) == []
     assert _warnings(_repo(tmp_path / "b", stub), monkeypatch, capsys) == []
