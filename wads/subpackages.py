@@ -278,6 +278,7 @@ def missing_first_tag(
     ... # doctest: +ELLIPSIS
     p 0.3.0 is already on PyPI, but the repo has no p-vX.Y.Z tag. Tag the commit ...
     >>> missing_first_tag(p, committed_version="0.1.0", released=["0.0.9"])
+    >>> missing_first_tag(p, committed_version="1.2", released=[])
     >>> print(missing_first_tag(p, committed_version="1.2", released=["1.2"]))
     p is already on PyPI, and version = "1.2" in rust/pyproject.toml is not X.Y.Z. Set it to an X.Y.Z version above those on PyPI.
     """
@@ -297,8 +298,8 @@ def missing_first_tag(
         f"{package.name} {version} is already on PyPI, but the repo has no "
         f"{package.tag_prefix}X.Y.Z tag. Tag the commit that version was built from, then "
         f"choose 'Re-run failed jobs': git tag {tag} <commit> && git push origin {tag} . "
-        f"Or, if an earlier run stopped during its upload: re-run that run's failed jobs. "
-        f"If the commit is not in this repo: raise version in {file} above {version}. "
+        f"If an earlier run stopped during its upload, or the commit is not in this repo: "
+        f"raise version in {file} above {version} and push. "
         f"If your tags have another form: set tag_prefix in [[tool.wads.ci.packages]]."
     )
 
