@@ -155,7 +155,10 @@ def subpackage_configs(
                     f"release must be one of {RELEASE_MODES}, got {release!r}"
                 )
             sub = read_pyproject(dir_)
-            native = native_build.native_build_config(sub)
+            try:
+                native = native_build.native_build_config(sub)
+            except ValueError as e:
+                raise ValueError(f"in {dir_}/pyproject.toml: {e}") from None
             if native is None:
                 raise ValueError(
                     f"{dir_}/pyproject.toml has no native path (build-backend = "

@@ -256,6 +256,19 @@ CI_NESTED_TABLES = (
 )
 
 
+def _is_empty_list(data: Mapping, *keys: str) -> bool:
+    """Whether ``keys`` ends at ``[]``, which says "none" where a table was meant.
+
+    >>> _is_empty_list({"env": {"defaults": []}}, "env", "defaults")
+    True
+    >>> _is_empty_list({"env": {}}, "env", "defaults")
+    False
+    """
+    for key in keys:
+        data = data.get(key, {}) if isinstance(data, Mapping) else {}
+    return data == []
+
+
 class CIConfigError(ValueError):
     """A ``pyproject.toml`` section is malformed; the message names it.
 
@@ -365,14 +378,17 @@ class CIConfig:
         for section in CI_TABLE_SECTIONS:
             _table_at(self.ci_config, section, path="tool.wads.ci")
         for nested in CI_NESTED_TABLES:
+            if nested[0] == "env" and _is_empty_list(self.ci_config, *nested):
+                continue  # read as "none" until #303, and it does no harm
             _table_at(self.ci_config, *nested, path="tool.wads.ci")
         for keys in (
             ("project",),
             ("build-system",),
             ("tool", "wads", "licence"),
-            ("tool", "wads", "ops"),
         ):
             _table_at(pyproject_data, *keys)
+        if not _is_empty_list(pyproject_data, "tool", "wads", "ops"):
+            _table_at(pyproject_data, "tool", "wads", "ops")
         dist_name = pyproject_data.get("project", {}).get("name", "")
         self._project_name = (
             project_name
@@ -616,7 +632,7 @@ class CIConfig:
     @property
     def env_vars_defaults(self) -> dict[str, str]:
         """Get default environment variables."""
-        return self.ci_config.get("env", {}).get("defaults", {})
+        return self.ci_config.get("env", {}).get("defaults") or {}
 
     @property
     def env_vars_variables(self) -> list[str]:
@@ -672,7 +688,7 @@ class CIConfig:
 
         Env-var names not listed here are backed by an identically-named secret.
         """
-        return self.ci_config.get("env", {}).get("secret_aliases", {})
+        return self.ci_config.get("env", {}).get("secret_aliases") or {}
 
     # ✅ CODE QUALITY AND FORMATTING
     @property
@@ -1148,7 +1164,7 @@ class CIConfig:
         Returns:
             Dictionary mapping dependency names to their configuration
         """
-        return self.data.get("tool", {}).get("wads", {}).get("ops", {})
+        return self.data.get("tool", {}).get("wads", {}).get("ops") or {}
 
     def to_ci_env_block(self) -> str:
         """

@@ -223,7 +223,7 @@ def read_system_deps(pyproject_path: Path) -> Dict[str, dict]:
     with open(pyproject_path, "rb") as f:
         data = tomllib.load(f)
 
-    return data.get("tool", {}).get("wads", {}).get("ops", {})
+    return data.get("tool", {}).get("wads", {}).get("ops") or {}
 
 
 def _as_commands(cmds) -> List[str]:

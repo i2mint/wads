@@ -45,6 +45,23 @@ def test_a_non_table_section_names_itself_everywhere(tmp_path, monkeypatch, caps
     assert named in str(stop.value) and "Traceback" not in str(stop.value)
 
 
+@pytest.mark.parametrize(
+    "toml",
+    [
+        "[tool.wads.ci.env]\ndefaults = []\n",
+        "[tool.wads.ci.env]\nsecret_aliases = []\n",
+        "[tool.wads]\nops = []\n",
+    ],
+)
+def test_an_empty_list_that_says_none_is_no_error(tmp_path, monkeypatch, toml):
+    repo = _repo(tmp_path, toml)
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
+    monkeypatch.setenv("GITHUB_ENV", str(tmp_path / "env"))
+    config = CIConfig.from_file(repo)
+    assert config.env_vars_defaults == config.env_secret_aliases == {}
+    assert read_and_export_ci_config(str(repo)) == 0
+
+
 def test_valid_non_table_looking_sections_still_load(tmp_path):
     repo = _repo(
         tmp_path,

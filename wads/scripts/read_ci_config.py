@@ -323,7 +323,7 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         if config.test_on_windows:
             try:
                 deps_module = load_wads_module("install_system_deps")
-                ops = config.data.get("tool", {}).get("wads", {}).get("ops", {})
+                ops = config.data.get("tool", {}).get("wads", {}).get("ops") or {}
                 unix_only = deps_module.unix_only_check_warnings(ops)
             except Exception:  # a diagnostic must never fail the setup job
                 pass

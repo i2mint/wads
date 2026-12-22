@@ -1173,29 +1173,38 @@ jobs:
         id: replan
         uses: i2mint/wads/actions/plan-subpackages@master
       - name: Refuse a stale plan
+        id: fresh
         env:
           PLANNED: ${{ matrix.version }}
           PACKAGE: ${{ matrix.package }}
           RELEASES: ${{ steps.replan.outputs.releases }}
         run: |
           now=$(python3 -c 'import json, os; print(next((r["version"] for r in json.loads(os.environ["RELEASES"]) if r["package"] == os.environ["PACKAGE"]), ""))')
+          if [ -z "$now" ]; then
+            echo "::notice::$PACKAGE $PLANNED is not needed any more: a release that landed while this run waited has this change. Nothing to publish."
+            exit 0
+          fi
           if [ "$now" != "$PLANNED" ]; then
-            echo "::error::$PACKAGE was planned as $PLANNED, but a release landed while this run waited: it would now release ${now:-nothing}. Re-run ALL jobs of this workflow (not just the failed one) to rebuild the wheels for the new version."
+            echo "::error::$PACKAGE was planned as $PLANNED, but a release landed while this run waited: it would now release $now. Re-run the job 'Plan subpackage releases': GitHub re-runs the jobs that need it, which rebuilds the wheels for the new version. Do not re-run all jobs: that would release the root package again."
             exit 1
           fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
 
       - name: Stamp the release version
+        if: steps.fresh.outputs.publish == 'true'
         uses: i2mint/wads/actions/stamp-subpackage-version@master
         with:
           pyproject: ${{ matrix.dir }}/pyproject.toml
           version: ${{ matrix.version }}
 
       - name: Build the sdist
+        if: steps.fresh.outputs.publish == 'true'
         run: uv build --sdist --out-dir dist "$PKG_DIR"
         env:
           PKG_DIR: ${{ matrix.dir }}
 
       - name: Collect the wheels
+        if: steps.fresh.outputs.publish == 'true'
         uses: actions/download-artifact@v7
         with:
           pattern: subwheels-${{ matrix.package }}--*
@@ -1203,17 +1212,20 @@ jobs:
           merge-multiple: true
 
       - name: List the distributions
+        if: steps.fresh.outputs.publish == 'true'
         run: ls -la dist/
 
       - *publish-resolve-token
       # Idempotent: a re-run after a partial upload skips the files PyPI already has.
       - name: Publish to PyPI
+        if: steps.fresh.outputs.publish == 'true'
         uses: i2mint/wads/actions/pypi-publish-uv@master
         with:
           pypi-token: ${{ secrets.PYPI_PASSWORD || env.PYPI_PASSWORD }}
           check-url: https://pypi.org/simple/
 
       - name: Commit the release version
+        if: steps.fresh.outputs.publish == 'true'
         id: bump
         uses: i2mint/wads/actions/git-commit@master
         with:
@@ -1222,6 +1234,7 @@ jobs:
           push: true
 
       - name: Tag Repository
+        if: steps.fresh.outputs.publish == 'true'
         uses: i2mint/wads/actions/git-tag@master
         with:
           tag: ${{ matrix.tag_prefix }}${{ matrix.version }}
