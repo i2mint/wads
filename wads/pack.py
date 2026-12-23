@@ -422,7 +422,8 @@ def go(
     try:
         _upload_or_raise(pkg_dir, options_str=twine_upload_options_str)
     except UploadFailed as e:
-        again = shlex.join(["pack", "twine-upload-dist", str(pkg_dir)])
+        quoted = subprocess.list2cmdline if os.name == "nt" else shlex.join
+        again = quoted(["pack", "twine-upload-dist", str(pkg_dir)])
         if twine_upload_options_str:  # not repeated: they can hold a password
             again += " --options-str='<the options given here>'"
         raise UploadFailed(
