@@ -1,4 +1,5 @@
-"""What ``twine_upload_dist`` says when twine refused the metadata of what was built.
+"""What ``twine_upload_dist`` says when twine refused the metadata of what was built,
+and what ``pack`` leaves alone when the upload failed.
 
 Nothing is uploaded: the process that would run twine is a fake.
 """
@@ -78,3 +79,97 @@ def test_a_packaging_without_metadata_hides_no_failure(built, capsys, monkeypatc
     monkeypatch.setitem(sys.modules, "packaging.metadata", None)
     pack.twine_upload_dist(built("9.9", 1))
     assert "metadata version" not in capsys.readouterr().out
+
+
+def _git(folder, *arguments):
+    return subprocess.check_output(["git", *arguments], cwd=folder, text=True)
+
+
+@pytest.fixture
+def released(tmp_path, monkeypatch):
+    """``released(returncode, *arguments)``: runs ``pack`` on a package with a git remote.
+
+    Building is a fake, and so is twine, which answers ``returncode``. Returns the folder.
+    """
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "t")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "t@example.com")
+    folder = tmp_path / "pkg"
+    (folder / "pkg").mkdir(parents=True)
+    (folder / "pkg" / "__init__.py").touch()
+    (folder / "pyproject.toml").write_text(
+        '[project]\nname = "pkg"\nversion = "0.1.0"\n'
+        '[project.urls]\nHomepage = "https://example.com/pkg"\n'
+    )
+    (folder / ".gitignore").write_text("dist/\n")
+    _git(tmp_path, "init", "-q", "--bare", "remote.git")
+    _git(folder, "init", "-q", "-b", "main")
+    _git(folder, "add", ".")
+    _git(folder, "commit", "-q", "-m", "first")
+    _git(folder, "remote", "add", "origin", str(tmp_path / "remote.git"))
+    _git(folder, "push", "-q", "-u", "origin", "main")
+
+    def build(pkg_dir):
+        (folder / "dist").mkdir(exist_ok=True)
+        (folder / "dist" / "pkg-0.1.1.tar.gz").touch()
+
+    build(folder)
+    monkeypatch.setattr(pack, "run_setup", build)
+    real_run = subprocess.run
+
+    def make(returncode, *arguments):
+        def run(command, **kwargs):
+            if "twine" in command:
+                return subprocess.CompletedProcess(command, returncode)
+            return real_run(command, **kwargs)
+
+        monkeypatch.setattr(pack.subprocess, "run", run)
+        monkeypatch.setattr(sys, "argv", ["pack", *arguments, str(folder)])
+        pack.main()
+
+    make.folder = folder
+    return make
+
+
+GO = ("go", "--publish-docs-to", "", "--answer-yes-to-all-prompts")
+
+
+def _state(folder):
+    """The subjects of the pushed commits, and whether what was built is still there."""
+    subjects = _git(folder, "log", "--format=%s", "origin/main").splitlines()
+    return subjects, (folder / "dist" / "pkg-0.1.1.tar.gz").exists()
+
+
+def test_go_stops_at_a_failed_upload(released, monkeypatch):
+    docs = []
+    monkeypatch.setattr(pack, "generate_and_publish_docs", lambda *a: docs.append(a))
+    with pytest.raises(SystemExit) as stopped:
+        released(3, "go", "--answer-yes-to-all-prompts")
+    assert "exit code: 3" in stopped.value.code and "0.1.1" in stopped.value.code
+    assert _git(released.folder, "log", "--format=%s").splitlines() == ["first"]
+    assert _state(released.folder) == (["first"], True)
+    assert not docs
+
+
+def test_go_commits_after_an_upload(released):
+    with pytest.raises(SystemExit) as stopped:
+        released(0, *GO)
+    assert not stopped.value.code
+    subjects, built = _state(released.folder)
+    assert subjects == ["0.1.1:", "first"] and not built
+
+
+def test_go_called_from_python_raises(released, monkeypatch):
+    monkeypatch.setattr(pack, "twine_upload_dist", lambda pkg_dir, **_: 1)
+    with pytest.raises(pack.UploadFailed):
+        pack.go(str(released.folder), publish_docs_to=None, verbose=False)
+
+
+@pytest.mark.parametrize("returncode", [0, 3])
+def test_the_upload_command_exits_with_an_error_when_twine_failed(
+    released, capsys, returncode
+):
+    with pytest.raises(SystemExit) as stopped:
+        released(returncode, "twine-upload-dist")
+    assert bool(stopped.value.code) == bool(returncode)
+    assert capsys.readouterr().out.count("\n") == 1  # the heading, and no "None" or "0"
