@@ -219,7 +219,7 @@ True
 
 CLI entry point for wads migration tools.
 
-### wads.migration.migrate_ci_to_stub(old_ci=None, `*`, pin='@master', transport=None, trigger_mode=None, run_ci_marker=None, paths=None)
+### wads.migration.migrate_ci_to_stub(old_ci=None, `*`, pin='@master', transport=None, trigger_mode=None, run_ci_marker=None, paths=None, secret_names=None)
 
 Return the SSOT stub CI workflow that calls i2mint/wads’s reusable uv-ci.
 
@@ -267,6 +267,8 @@ configuration continues to come from `[tool.wads.ci.*]` in
   * **paths** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]) – The `paths:` filter that keeps the repo’s npm components out of
     the Python CI (i2mint/wads#209); `None` derives it from the repo
     holding `old_ci` (none when `old_ci` is not a file).
+  * **secret_names** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]) – The secrets the repo needs (`CIConfig.stub_secret_names()`);
+    `None` reads them from the repo holding `old_ci`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 * **Returns:**

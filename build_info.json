@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T04:23:29Z",
+  "built_at": "2026-12-23T09:29:33Z",
   "package": {
     "name": "wads",
-    "version": "0.2.135",
+    "version": "0.2.136",
     "display_name": "wads",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "1ab03c96177b353c050ceef4d8eddef47fa9d74b",
-    "short_commit": "1ab03c9",
+    "commit": "9c85a2a0480297753fda1633117488e744045f65",
+    "short_commit": "9c85a2a",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/1ab03c96177b353c050ceef4d8eddef47fa9d74b",
+    "commit_url": "https://github.com/i2mint/wads/commit/9c85a2a0480297753fda1633117488e744045f65",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "1ab03c96177b353c050ceef4d8eddef47fa9d74b",
+    "sha": "9c85a2a0480297753fda1633117488e744045f65",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51245719572",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/51245719572",
+    "run_id": "51297481489",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/51297481489",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 51,
-    "objects_documented": 636
+    "objects_documented": 639
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.135",
+    "latest": "0.2.136",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 1ab03c96177b353c050ceef4d8eddef47fa9d74b\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 9c85a2a0480297753fda1633117488e744045f65\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

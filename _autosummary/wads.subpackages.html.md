@@ -28,7 +28,9 @@ Tags are `<tag_prefix><version>`, so they do not collide with the root’s bare 
 
 Migrating a package that already releases from a hand-written workflow: tag its last release
 `<tag_prefix><version>` first. Until then the plan refuses, with the command to run, when PyPI
-has the version it would release or a higher one ([`missing_first_tag()`](#wads.subpackages.missing_first_tag)).
+has the version it would release or a higher one ([`missing_first_tag()`](#wads.subpackages.missing_first_tag)). A tagged package
+whose next version is on PyPI already, because an earlier run stopped before its tag, releases the
+version after it ([`above_released()`](#wads.subpackages.above_released)).
 
 The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the
 `sub-rust-checks` job, ahead of its wheels. A subpackage’s own
@@ -50,8 +52,9 @@ Everything here is standard library only: the CI jobs load this file by path
 
 ### Functions
 
-| [`latest_tag_version`](#wads.subpackages.latest_tag_version)(tags, tag_prefix)              | The highest version among `<tag_prefix>X.Y.Z` tags, or `None`.                                             |
+| [`above_released`](#wads.subpackages.above_released)(version, released)                 | `version`, or the first patch after it that the index (`released`) has not.                                |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| [`latest_tag_version`](#wads.subpackages.latest_tag_version)(tags, tag_prefix)              | The highest version among `<tag_prefix>X.Y.Z` tags, or `None`.                                             |
 | [`missing_first_tag`](#wads.subpackages.missing_first_tag)(package, \*, ...)               | What is wrong with the first release of `package`, which has no tag, or `None`.                            |
 | [`next_version`](#wads.subpackages.next_version)(last_tag, committed)                 | The release version: next patch after the last tag, unless the file is higher.                             |
 | [`parse_version`](#wads.subpackages.parse_version)(text)                               | `(major, minor, patch)` of an `X.Y.Z` string, else `None`.                                                 |
@@ -83,6 +86,25 @@ One `sub-wheels` matrix row per target, each carrying what the job needs.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### wads.subpackages.above_released(version, released)
+
+`version`, or the first patch after it that the index (`released`) has not.
+
+For a package with tags. A run that stopped during its upload, or after it and before
+its tag, leaves `version` on the index with nothing in the repo to say so: every later
+run would plan it again, with other files, and fail at the upload. When no tag can ever be
+pushed (branch or tag protection), each run releases one more version.
+
+```pycon
+>>> above_released("0.1.2", ["0.1.1", "0.3.0"])
+'0.1.2'
+>>> above_released("0.1.2", ["0.1.1", "0.1.2", "0.1.3"])
+'0.1.4'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### wads.subpackages.latest_tag_version(tags, tag_prefix)
 

@@ -327,7 +327,9 @@ higher, so a hand-raised minor or major is honoured and a stale one never goes b
 Tags are <code class="docutils literal notranslate"><span class="pre">&lt;tag_prefix&gt;&lt;version&gt;</span></code>, so they do not collide with the root’s bare <code class="docutils literal notranslate"><span class="pre">X.Y.Z</span></code>.</p>
 <p>Migrating a package that already releases from a hand-written workflow: tag its last release
 <code class="docutils literal notranslate"><span class="pre">&lt;tag_prefix&gt;&lt;version&gt;</span></code> first. Until then the plan refuses, with the command to run, when PyPI
-has the version it would release or a higher one (<a class="reference internal" href="#wads.subpackages.missing_first_tag" title="wads.subpackages.missing_first_tag"><code class="xref py py-func docutils literal notranslate"><span class="pre">missing_first_tag()</span></code></a>).</p>
+has the version it would release or a higher one (<a class="reference internal" href="#wads.subpackages.missing_first_tag" title="wads.subpackages.missing_first_tag"><code class="xref py py-func docutils literal notranslate"><span class="pre">missing_first_tag()</span></code></a>). A tagged package
+whose next version is on PyPI already, because an earlier run stopped before its tag, releases the
+version after it (<a class="reference internal" href="#wads.subpackages.above_released" title="wads.subpackages.above_released"><code class="xref py py-func docutils literal notranslate"><span class="pre">above_released()</span></code></a>).</p>
 <p>The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the
 <code class="docutils literal notranslate"><span class="pre">sub-rust-checks</span></code> job, ahead of its wheels. A subpackage’s own
 <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.build.native]</span></code> <code class="docutils literal notranslate"><span class="pre">publish_crates</span></code> / <code class="docutils literal notranslate"><span class="pre">crates_dir</span></code> (relative to its dir) feed the <code class="docutils literal notranslate"><span class="pre">sub-crates-dry-run</span></code> and <code class="docutils literal notranslate"><span class="pre">sub-crates</span></code> jobs, which run
@@ -353,25 +355,28 @@ workflow calls either file (i2mint/wads#253).</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.subpackages.latest_tag_version" title="wads.subpackages.latest_tag_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">latest_tag_version</span></code></a>(tags, tag_prefix)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.subpackages.above_released" title="wads.subpackages.above_released"><code class="xref py py-obj docutils literal notranslate"><span class="pre">above_released</span></code></a>(version, released)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">version</span></code>, or the first patch after it that the index (<code class="docutils literal notranslate"><span class="pre">released</span></code>) has not.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.subpackages.latest_tag_version" title="wads.subpackages.latest_tag_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">latest_tag_version</span></code></a>(tags, tag_prefix)</p></td>
 <td><p>The highest version among <code class="docutils literal notranslate"><span class="pre">&lt;tag_prefix&gt;X.Y.Z</span></code> tags, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.subpackages.missing_first_tag" title="wads.subpackages.missing_first_tag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">missing_first_tag</span></code></a>(package, *, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.subpackages.missing_first_tag" title="wads.subpackages.missing_first_tag"><code class="xref py py-obj docutils literal notranslate"><span class="pre">missing_first_tag</span></code></a>(package, *, ...)</p></td>
 <td><p>What is wrong with the first release of <code class="docutils literal notranslate"><span class="pre">package</span></code>, which has no tag, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.subpackages.next_version" title="wads.subpackages.next_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">next_version</span></code></a>(last_tag, committed)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.subpackages.next_version" title="wads.subpackages.next_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">next_version</span></code></a>(last_tag, committed)</p></td>
 <td><p>The release version: next patch after the last tag, unless the file is higher.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.subpackages.parse_version" title="wads.subpackages.parse_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_version</span></code></a>(text)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.subpackages.parse_version" title="wads.subpackages.parse_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_version</span></code></a>(text)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(major,</span> <span class="pre">minor,</span> <span class="pre">patch)</span></code> of an <code class="docutils literal notranslate"><span class="pre">X.Y.Z</span></code> string, else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.subpackages.plan_release" title="wads.subpackages.plan_release"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_release</span></code></a>(package, *, tags, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.subpackages.plan_release" title="wads.subpackages.plan_release"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_release</span></code></a>(package, *, tags, ...)</p></td>
 <td><p>The version to release for <code class="docutils literal notranslate"><span class="pre">package</span></code> now, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when it does not release.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.subpackages.stamp_version" title="wads.subpackages.stamp_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stamp_version</span></code></a>(pyproject_text, version)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.subpackages.stamp_version" title="wads.subpackages.stamp_version"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stamp_version</span></code></a>(pyproject_text, version)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pyproject_text</span></code> with <code class="docutils literal notranslate"><span class="pre">[project].version</span></code> set to <code class="docutils literal notranslate"><span class="pre">version</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.subpackages.subpackage_configs" title="wads.subpackages.subpackage_configs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subpackage_configs</span></code></a>(pyproject, *, read_pyproject)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.subpackages.subpackage_configs" title="wads.subpackages.subpackage_configs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subpackage_configs</span></code></a>(pyproject, *, read_pyproject)</p></td>
 <td><p>The repo's <a class="reference internal" href="#wads.subpackages.SubPackage" title="wads.subpackages.SubPackage"><code class="xref py py-class docutils literal notranslate"><span class="pre">SubPackage</span></code></a> list (empty when it declares none).</p></td>
 </tr>
 </tbody>
@@ -416,6 +421,27 @@ workflow calls either file (i2mint/wads#253).</p>
 </dl>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.subpackages.above_released">
+<span class="sig-prename descclassname"><span class="pre">wads.subpackages.</span></span><span class="sig-name descname"><span class="pre">above_released</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">version</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">released</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/subpackages.html#above_released"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.subpackages.above_released" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">version</span></code>, or the first patch after it that the index (<code class="docutils literal notranslate"><span class="pre">released</span></code>) has not.</p>
+<p>For a package with tags. A run that stopped during its upload, or after it and before
+its tag, leaves <code class="docutils literal notranslate"><span class="pre">version</span></code> on the index with nothing in the repo to say so: every later
+run would plan it again, with other files, and fail at the upload. When no tag can ever be
+pushed (branch or tag protection), each run releases one more version.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">above_released</span><span class="p">(</span><span class="s2">"0.1.2"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"0.1.1"</span><span class="p">,</span> <span class="s2">"0.3.0"</span><span class="p">])</span>
+<span class="go">'0.1.2'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">above_released</span><span class="p">(</span><span class="s2">"0.1.2"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"0.1.1"</span><span class="p">,</span> <span class="s2">"0.1.2"</span><span class="p">,</span> <span class="s2">"0.1.3"</span><span class="p">])</span>
+<span class="go">'0.1.4'</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -616,6 +642,7 @@ versions are compared.</p>
 <li><a class="reference internal" href="#wads.subpackages.SubPackage.wheel_matrix"><code class="docutils literal notranslate"><span class="pre">SubPackage.wheel_matrix()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#wads.subpackages.above_released"><code class="docutils literal notranslate"><span class="pre">above_released()</span></code></a></li>
 <li><a class="reference internal" href="#wads.subpackages.latest_tag_version"><code class="docutils literal notranslate"><span class="pre">latest_tag_version()</span></code></a></li>
 <li><a class="reference internal" href="#wads.subpackages.missing_first_tag"><code class="docutils literal notranslate"><span class="pre">missing_first_tag()</span></code></a></li>
 <li><a class="reference internal" href="#wads.subpackages.next_version"><code class="docutils literal notranslate"><span class="pre">next_version()</span></code></a></li>
@@ -634,7 +661,7 @@ versions are compared.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=447c00ba"></script>
+</div><script src="../_static/documentation_options.js?v=64cd9a51"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

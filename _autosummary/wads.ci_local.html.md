@@ -33,7 +33,10 @@ the object the reusable workflow’s setup job reads, and runs in order:
 With `publish=True` it does what the publish job does in place of the plain build:
 format in place, bump the version with `isee` (as CI does), build, `uv publish`,
 commit, tag and push. Before any of that it refuses on a dirty tree, a branch other than
-the default, a branch behind its remote, or missing PyPI credentials.
+the default, a branch behind its remote, or missing PyPI credentials, and on a native
+(maturin) root package, whose wheels for the other platforms only CI builds (unless
+`[tool.wads.ci.build] native = false` opts out of that path). It releases the
+root package alone, and says so when the repo has `[[tool.wads.ci.packages]]`.
 
 Known differences from CI: the developer’s environment passes through to the commands
 (minus PyPI credentials, which only the upload step sees, and minus what the dev shell has
@@ -185,7 +188,8 @@ Lint, tests (a fresh uv venv per configured Python), each npm component’s
 install/lint/test/build (per npm-ci\*.yml stub; –no-npm skips them), and build. With
 –publish, the
 publish job instead: format, bump version, build, upload to PyPI, commit, tag and push,
-refusing on a dirty tree, off the default branch, or without PyPI credentials. With
+refusing on a native (maturin) package, whose wheels CI builds, on a dirty tree, off
+the default branch, or without PyPI credentials. With
 –dry-run, print the plan and run nothing. `--level validate|deploy` names the same
 choice as CI’s on-demand ladder (`deploy` is `--publish`).
 

@@ -336,7 +336,10 @@ stale artifact can never be uploaded.</p></li>
 <p>With <code class="docutils literal notranslate"><span class="pre">publish=True</span></code> it does what the publish job does in place of the plain build:
 format in place, bump the version with <code class="docutils literal notranslate"><span class="pre">isee</span></code> (as CI does), build, <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">publish</span></code>,
 commit, tag and push. Before any of that it refuses on a dirty tree, a branch other than
-the default, a branch behind its remote, or missing PyPI credentials.</p>
+the default, a branch behind its remote, or missing PyPI credentials, and on a native
+(maturin) root package, whose wheels for the other platforms only CI builds (unless
+<code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.build]</span> <span class="pre">native</span> <span class="pre">=</span> <span class="pre">false</span></code> opts out of that path). It releases the
+root package alone, and says so when the repo has <code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.packages]]</span></code>.</p>
 <p>Known differences from CI: the developer’s environment passes through to the commands
 (minus PyPI credentials, which only the upload step sees, and minus what the dev shell has
 and hosted CI does not: install pins such as <code class="docutils literal notranslate"><span class="pre">UV_CONSTRAINT</span></code>, and <code class="docutils literal notranslate"><span class="pre">PYTHONSAFEPATH</span></code>,
@@ -570,7 +573,8 @@ to ~82k on a real tmpfs that ran out of inodes, not bytes (issue #159).</p>
 install/lint/test/build (per npm-ci*.yml stub; –no-npm skips them), and build. With
 –publish, the
 publish job instead: format, bump version, build, upload to PyPI, commit, tag and push,
-refusing on a dirty tree, off the default branch, or without PyPI credentials. With
+refusing on a native (maturin) package, whose wheels CI builds, on a dirty tree, off
+the default branch, or without PyPI credentials. With
 –dry-run, print the plan and run nothing. <code class="docutils literal notranslate"><span class="pre">--level</span> <span class="pre">validate|deploy</span></code> names the same
 choice as CI’s on-demand ladder (<code class="docutils literal notranslate"><span class="pre">deploy</span></code> is <code class="docutils literal notranslate"><span class="pre">--publish</span></code>).</p>
 <dl class="field-list simple">
@@ -840,7 +844,7 @@ and is not reported as left out).</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=447c00ba"></script>
+</div><script src="../_static/documentation_options.js?v=64cd9a51"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

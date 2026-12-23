@@ -314,7 +314,9 @@ that releases (<code class="docutils literal notranslate"><span class="pre">wads
 its <code class="docutils literal notranslate"><span class="pre">version</span></code>).</p></li>
 </ul>
 <p>With <code class="docutils literal notranslate"><span class="pre">--check-first-release</span></code> it refuses to plan when a package has no tag yet and PyPI has the
-version it would release, or a higher one (<code class="docutils literal notranslate"><span class="pre">wads.subpackages.missing_first_tag</span></code>, i2mint/wads#256). Only the first plan of a run asks
+version it would release, or a higher one (<code class="docutils literal notranslate"><span class="pre">wads.subpackages.missing_first_tag</span></code>, i2mint/wads#256),
+and a tagged package steps over a version PyPI has already
+(<code class="docutils literal notranslate"><span class="pre">wads.subpackages.above_released</span></code>). Only the first plan of a run asks
 for it: when <code class="docutils literal notranslate"><span class="pre">sub-publish</span></code> plans again, a release that was cut short after its upload is on
 PyPI with no tag, and must still go through.</p>
 <p>Usage:</p>
@@ -362,8 +364,9 @@ either: a branch pushed back by force to before the tag, and one that merged the
 <dt class="sig sig-object py" id="wads.scripts.plan_subpackages.plan">
 <span class="sig-prename descclassname"><span class="pre">wads.scripts.plan_subpackages.</span></span><span class="sig-name descname"><span class="pre">plan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">released_versions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">&lt;lambda&gt;&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/scripts/plan_subpackages.html#plan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.scripts.plan_subpackages.plan" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">(releases,</span> <span class="pre">wheel_matrix)</span></code> for the repo at <code class="docutils literal notranslate"><span class="pre">repo</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">released_versions(name)</span></code> gives the versions the index has, asked for a package with no
-tag. Every package that must be tagged first is named in one error, and nothing is planned.</p>
+<p><code class="docutils literal notranslate"><span class="pre">released_versions(name)</span></code> gives the versions the index has, asked for each package that
+would release. Every one with no tag that must be tagged first is named in one error, and
+nothing is planned.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>]</span></p>
@@ -451,7 +454,7 @@ tag. Every package that must be tagged first is named in one error, and nothing 
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=447c00ba"></script>
+</div><script src="../_static/documentation_options.js?v=64cd9a51"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -14,6 +14,7 @@ wads.subpackages
 
    .. autosummary::
    
+      above_released
       latest_tag_version
       missing_first_tag
       next_version

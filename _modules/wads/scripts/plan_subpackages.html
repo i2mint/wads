@@ -306,7 +306,9 @@
 <span class="sd">  its ``version``).</span>
 
 <span class="sd">With ``--check-first-release`` it refuses to plan when a package has no tag yet and PyPI has the</span>
-<span class="sd">version it would release, or a higher one (``wads.subpackages.missing_first_tag``, i2mint/wads#256). Only the first plan of a run asks</span>
+<span class="sd">version it would release, or a higher one (``wads.subpackages.missing_first_tag``, i2mint/wads#256),</span>
+<span class="sd">and a tagged package steps over a version PyPI has already</span>
+<span class="sd">(``wads.subpackages.above_released``). Only the first plan of a run asks</span>
 <span class="sd">for it: when ``sub-publish`` plans again, a release that was cut short after its upload is on</span>
 <span class="sd">PyPI with no tag, and must still go through.</span>
 
@@ -412,8 +414,9 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">released_versions</span><span class="o">=</span><span class="k">lambda</span> <span class="n">name</span><span class="p">:</span> <span class="p">[])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="nb">list</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""``(releases, wheel_matrix)`` for the repo at ``repo``.</span>
 
-<span class="sd">    ``released_versions(name)`` gives the versions the index has, asked for a package with no</span>
-<span class="sd">    tag. Every package that must be tagged first is named in one error, and nothing is planned.</span>
+<span class="sd">    ``released_versions(name)`` gives the versions the index has, asked for each package that</span>
+<span class="sd">    would release. Every one with no tag that must be tagged first is named in one error, and</span>
+<span class="sd">    nothing is planned.</span>
 <span class="sd">    """</span>
     <span class="n">sub</span> <span class="o">=</span> <span class="n">load_wads_module</span><span class="p">(</span><span class="s2">"subpackages"</span><span class="p">)</span>
     <span class="n">packages</span> <span class="o">=</span> <span class="n">sub</span><span class="o">.</span><span class="n">subpackage_configs</span><span class="p">(</span>
@@ -440,15 +443,24 @@
                 <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="k">continue</span>
+        <span class="n">released</span> <span class="o">=</span> <span class="n">released_versions</span><span class="p">(</span><span class="n">package</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">sub</span><span class="o">.</span><span class="n">latest_tag_version</span><span class="p">(</span><span class="n">tags</span><span class="p">,</span> <span class="n">package</span><span class="o">.</span><span class="n">tag_prefix</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">problem</span> <span class="o">=</span> <span class="n">sub</span><span class="o">.</span><span class="n">missing_first_tag</span><span class="p">(</span>
-                <span class="n">package</span><span class="p">,</span>
-                <span class="n">committed_version</span><span class="o">=</span><span class="n">committed</span><span class="p">,</span>
-                <span class="n">released</span><span class="o">=</span><span class="n">released_versions</span><span class="p">(</span><span class="n">package</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
+                <span class="n">package</span><span class="p">,</span> <span class="n">committed_version</span><span class="o">=</span><span class="n">committed</span><span class="p">,</span> <span class="n">released</span><span class="o">=</span><span class="n">released</span>
             <span class="p">)</span>
             <span class="k">if</span> <span class="n">problem</span><span class="p">:</span>
                 <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
                 <span class="k">continue</span>
+        <span class="k">elif</span> <span class="p">(</span><span class="n">free</span> <span class="o">:=</span> <span class="n">sub</span><span class="o">.</span><span class="n">above_released</span><span class="p">(</span><span class="n">version</span><span class="p">,</span> <span class="n">released</span><span class="p">))</span> <span class="o">!=</span> <span class="n">version</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"::notice::</span><span class="si">{</span><span class="n">package</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2"> is on PyPI, but the repo has no "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">package</span><span class="o">.</span><span class="n">tag_prefix</span><span class="si">}{</span><span class="n">version</span><span class="si">}</span><span class="s2"> tag: an earlier run stopped during or "</span>
+                <span class="sa">f</span><span class="s2">"after its upload. Releasing </span><span class="si">{</span><span class="n">free</span><span class="si">}</span><span class="s2"> instead. If this repeats, the job "</span>
+                <span class="s2">"cannot push its version commit or its tag: see to that first, since every "</span>
+                <span class="s2">"run uploads a new version."</span><span class="p">,</span>
+                <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">version</span> <span class="o">=</span> <span class="n">free</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">package</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: releasing </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
         <span class="n">releases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
             <span class="p">{</span>
@@ -527,7 +539,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=447c00ba"></script>
+</div><script src="../../../_static/documentation_options.js?v=64cd9a51"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

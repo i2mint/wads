@@ -1224,11 +1224,21 @@
             <span class="n">shadow_ci</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">old_ci</span><span class="p">)</span>
             <span class="n">shape</span> <span class="o">=</span> <span class="n">stub_shape</span><span class="p">(</span><span class="n">old_ci</span><span class="p">)</span>
             <span class="c1"># transport=None: named, converting a JSON stub (see migrate_ci_to_stub).</span>
-            <span class="c1"># The npm components live in the real repo, not in the shadow copy.</span>
+            <span class="c1"># The npm components and the subpackages live in the real repo, not in the</span>
+            <span class="c1"># shadow copy.</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">config</span> <span class="o">=</span> <span class="n">CIConfig</span><span class="p">(</span><span class="n">tomllib</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">new_py</span><span class="p">),</span> <span class="n">root</span><span class="o">=</span><span class="n">repo</span><span class="p">)</span>
+                <span class="n">names</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">stub_secret_names</span><span class="p">()</span>
+            <span class="k">except</span> <span class="p">(</span>
+                <span class="ne">TypeError</span><span class="p">,</span>
+                <span class="ne">ValueError</span><span class="p">,</span>
+            <span class="p">):</span>  <span class="c1"># a mistyped setting: keep what the stub has</span>
+                <span class="n">names</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="n">new_ci</span> <span class="o">=</span> <span class="n">migrate_ci_to_stub</span><span class="p">(</span>
                 <span class="nb">str</span><span class="p">(</span><span class="n">shadow_ci</span><span class="p">),</span>
                 <span class="n">pin</span><span class="o">=</span><span class="n">shape</span><span class="p">[</span><span class="s2">"pin"</span><span class="p">],</span>
                 <span class="n">paths</span><span class="o">=</span><span class="n">stub_paths_for_workflow</span><span class="p">(</span><span class="n">ci_path</span><span class="p">),</span>
+                <span class="n">secret_names</span><span class="o">=</span><span class="n">names</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="k">if</span> <span class="n">shape</span><span class="p">[</span><span class="s2">"pin"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"@master"</span><span class="p">:</span>
                 <span class="n">result</span><span class="o">.</span><span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
@@ -1399,7 +1409,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=447c00ba"></script>
+</div><script src="../../_static/documentation_options.js?v=64cd9a51"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -538,6 +538,21 @@ release to PyPI, so a docs- or comment-only change on the default branch
 is tested without burning a version number. Defaults to
 `"[skip publish]"`. Set via `[tool.wads.ci.publish].skip_publish_marker`.
 
+#### *property* publishes_crates *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the package, or one of its subpackages, uploads to crates.io.
+
+Read without checking the rest of the native settings: the CI jobs do that. A
+subpackage whose `pyproject.toml` cannot be read counts for nothing.
+
+```pycon
+>>> native = {"build": {"native": {"publish_crates": ["pkg-core"]}}}
+>>> CIConfig({"tool": {"wads": {"ci": native}}}).publishes_crates
+True
+>>> CIConfig({}).publishes_crates
+False
+```
+
 #### *property* pytest_args *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
 
 Get pytest arguments.
@@ -581,11 +596,24 @@ This is the per-repo transport list (kept small): `PYPI_PASSWORD` (for
 the publish job) plus the backing secret of every env var the repo
 declares in `[tool.wads.ci.env]` (required/test/extra), resolved
 through `secret_aliases`, except those listed in `variables`, which
-are repository variables and need no transport. Order-preserving,
+are repository variables and need no transport. `CARGO_REGISTRY_TOKEN`
+too when the package, or one of its `[[tool.wads.ci.packages]]`, sets
+`publish_crates`: without it those jobs have no token. Order-preserving,
 de-duplicated.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### *property* subpackage_dirs *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+The `dir` of each `[[tool.wads.ci.packages]]` entry.
+
+```pycon
+>>> CIConfig({"tool": {"wads": {"ci": {"packages": ["rust"]}}}}).subpackage_dirs
+Traceback (most recent call last):
+...
+wads.ci_config.CIConfigError: [[tool.wads.ci.packages]] entries are tables with a dir, got 'rust'
+```
 
 #### *property* system_dependencies *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict) | [list](https://docs.python.org/3/builtins/stdtypes.html#list)*
 

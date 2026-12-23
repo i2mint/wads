@@ -1,4 +1,4 @@
-> built 2026-12-23 04:23 UTC from 1ab03c9 (master) · wads 0.2.135. Details: build_info.json
+> built 2026-12-23 09:29 UTC from 9c85a2a (master) · wads 0.2.136. Details: build_info.json
 
 # index.html.md
 
@@ -195,7 +195,7 @@ pass show openai | wads-secrets add OPENAI_API_KEY --value -   # value from stdi
 wads-secrets list                           # show what's configured
 ```
 
-`wads-secrets add` (a) records the variable in `[tool.wads.ci.env]`, (b) adds its secret to the stub’s `secrets:` list, and (c) runs `gh secret set` (or `gh variable set` with `--variable`) if `gh` is installed (value taken from `$VAR_NAME`, or from stdin with `--value -`; it reaches `gh` on stdin, never on the command line). Under the hood there are two layers: a **transport**, where the stub passes secrets to the reusable workflow by name (`PYPI_PASSWORD` plus each declared one), and an **env policy** (`[tool.wads.ci.env]`: `required_envvars` / `test_envvars` / `extra_envvars` / `defaults` / `secret_aliases`) that decides which values become job env vars. Each declared name resolves against secrets first, then repository *variables* (the right home for non-sensitive values); committed constants can go straight into `[tool.wads.ci.env].defaults`. With `--variable`, the name is also recorded in `[tool.wads.ci.env].variables`, so stub rendering never counts it as a secret to transport. A named stub leaves out any name outside the wads secrets superset, with a note, instead of writing a line that would make the workflow unstartable. A `required` name that resolves to nothing fails the build; an undeclared secret is never written to the environment.
+`wads-secrets add` (a) records the variable in `[tool.wads.ci.env]`, (b) adds its secret to the stub’s `secrets:` list, and (c) runs `gh secret set` (or `gh variable set` with `--variable`) if `gh` is installed (value taken from `$VAR_NAME`, or from stdin with `--value -`; it reaches `gh` on stdin, never on the command line). Under the hood there are two layers: a **transport**, where the stub passes secrets to the reusable workflow by name (`PYPI_PASSWORD`, each declared one, and `CARGO_REGISTRY_TOKEN` where `publish_crates` is set), and an **env policy** (`[tool.wads.ci.env]`: `required_envvars` / `test_envvars` / `extra_envvars` / `defaults` / `secret_aliases`) that decides which values become job env vars. Each declared name resolves against secrets first, then repository *variables* (the right home for non-sensitive values); committed constants can go straight into `[tool.wads.ci.env].defaults`. With `--variable`, the name is also recorded in `[tool.wads.ci.env].variables`, so stub rendering never counts it as a secret to transport. A named stub leaves out any name outside the wads secrets superset, with a note, instead of writing a line that would make the workflow unstartable. A `required` name that resolves to nothing fails the build; an undeclared secret is never written to the environment.
 
 Named secrets must be in the superset in `wads.ci_secrets.DEFAULT_CI_SECRETS`, or GitHub rejects the workflow at parse time; `wads-secrets` and `wads-migrate` warn about such names, and the superset grows additively (adding a name never breaks a stub). The opt-in alternative, `wads-migrate ci-to-stub --transport json`, passes the repo’s whole secrets context as one `WADS_CI_SECRETS_JSON` secret, so any name works. It is not the default because it hands every secret the repo can read to the called workflow, and GitHub’s malicious-workflow scanner holds its runs: the run ends `action_required` with zero jobs and no log ([#74](https://github.com/i2mint/wads/issues/74), [#101](https://github.com/i2mint/wads/issues/101)). Re-rendering a stub (`wads-migrate ci-to-stub`, `ci-on-demand`, `fleet-stub`) writes the named transport, converting a JSON stub, unless `--transport json` is given or a declared name is outside the superset.
 
@@ -391,7 +391,7 @@ wads ci-local --publish   # instead of the plain build: format, bump version (is
 
 In a polyglot repo, every `.github/workflows` stub that calls a wads `npm-ci*.yml` workflow (as `populate --frontend` writes them) also gets what that workflow’s validate job runs in its `package-dir`: the install (`npm ci` with a lockfile, else `npm install`; `pnpm install`, frozen with a lockfile), then `lintCommand`, `testCommand`, `buildCommand`. They run in a copy of the repo inside the temporary directory, so your tree is never touched. A missing bash, node or package manager fails the run with an install hint; `--no-npm` leaves the npm half out, and `--publish` does too, as CI’s PyPI publish does not wait on npm CI.
 
-`--publish` refuses up front on a dirty tree, off the default branch, behind origin, or without a PyPI token (`$PYPI_PASSWORD`, then `$UV_PUBLISH_TOKEN`, then `~/.pypirc` `[pypi]` with `username = __token__`). `wads ci-local` needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and git on `PATH`, and does not install `[tool.wads.ops.*]` system packages. Your shell environment reaches the steps, except PyPI credentials (only the upload sees them) the machine’s install pins (`UV_CONSTRAINT`, `UV_BUILD_CONSTRAINT`, `UV_OVERRIDE`, `PIP_CONSTRAINT`), and `PYTHONSAFEPATH` / `PYTHONPATH`, none of which hosted CI has; so fleet packages resolve from PyPI as they do in CI, ci-local works from a git worktree, and `python -m pytest` puts the repo on `sys.path` as in CI. Each leg’s tests run with its venv activated (`VIRTUAL_ENV`, its `bin` first on `PATH`), as `run-tests-uv` does.
+`--publish` refuses up front on a native (maturin) package (unless `native = false`), whose wheels for the other platforms only CI builds, on a dirty tree, off the default branch, behind origin, or without a PyPI token (`$PYPI_PASSWORD`, then `$UV_PUBLISH_TOKEN`, then `~/.pypirc` `[pypi]` with `username = __token__`). `wads ci-local` needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and git on `PATH`, and does not install `[tool.wads.ops.*]` system packages. Your shell environment reaches the steps, except PyPI credentials (only the upload sees them) the machine’s install pins (`UV_CONSTRAINT`, `UV_BUILD_CONSTRAINT`, `UV_OVERRIDE`, `PIP_CONSTRAINT`), and `PYTHONSAFEPATH` / `PYTHONPATH`, none of which hosted CI has; so fleet packages resolve from PyPI as they do in CI, ci-local works from a git worktree, and `python -m pytest` puts the repo on `sys.path` as in CI. Each leg’s tests run with its venv activated (`VIRTUAL_ENV`, its `bin` first on `PATH`), as `run-tests-uv` does.
 
 To go back, set `mode = "auto"` and run `wads-migrate ci-to-stub`. Workflow files other than `ci.yml` (cron jobs, Pages, npm) are not governed by the trigger; `ci-on-demand` lists any that still run unasked.
 
@@ -1892,6 +1892,21 @@ release to PyPI, so a docs- or comment-only change on the default branch
 is tested without burning a version number. Defaults to
 `"[skip publish]"`. Set via `[tool.wads.ci.publish].skip_publish_marker`.
 
+#### *property* publishes_crates *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the package, or one of its subpackages, uploads to crates.io.
+
+Read without checking the rest of the native settings: the CI jobs do that. A
+subpackage whose `pyproject.toml` cannot be read counts for nothing.
+
+```pycon
+>>> native = {"build": {"native": {"publish_crates": ["pkg-core"]}}}
+>>> CIConfig({"tool": {"wads": {"ci": native}}}).publishes_crates
+True
+>>> CIConfig({}).publishes_crates
+False
+```
+
 #### *property* pytest_args *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
 
 Get pytest arguments.
@@ -1935,11 +1950,24 @@ This is the per-repo transport list (kept small): `PYPI_PASSWORD` (for
 the publish job) plus the backing secret of every env var the repo
 declares in `[tool.wads.ci.env]` (required/test/extra), resolved
 through `secret_aliases`, except those listed in `variables`, which
-are repository variables and need no transport. Order-preserving,
+are repository variables and need no transport. `CARGO_REGISTRY_TOKEN`
+too when the package, or one of its `[[tool.wads.ci.packages]]`, sets
+`publish_crates`: without it those jobs have no token. Order-preserving,
 de-duplicated.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+#### *property* subpackage_dirs *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+The `dir` of each `[[tool.wads.ci.packages]]` entry.
+
+```pycon
+>>> CIConfig({"tool": {"wads": {"ci": {"packages": ["rust"]}}}}).subpackage_dirs
+Traceback (most recent call last):
+...
+wads.ci_config.CIConfigError: [[tool.wads.ci.packages]] entries are tables with a dir, got 'rust'
+```
 
 #### *property* system_dependencies *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict) | [list](https://docs.python.org/3/builtins/stdtypes.html#list)*
 
@@ -2356,7 +2384,10 @@ the object the reusable workflow’s setup job reads, and runs in order:
 With `publish=True` it does what the publish job does in place of the plain build:
 format in place, bump the version with `isee` (as CI does), build, `uv publish`,
 commit, tag and push. Before any of that it refuses on a dirty tree, a branch other than
-the default, a branch behind its remote, or missing PyPI credentials.
+the default, a branch behind its remote, or missing PyPI credentials, and on a native
+(maturin) root package, whose wheels for the other platforms only CI builds (unless
+`[tool.wads.ci.build] native = false` opts out of that path). It releases the
+root package alone, and says so when the repo has `[[tool.wads.ci.packages]]`.
 
 Known differences from CI: the developer’s environment passes through to the commands
 (minus PyPI credentials, which only the upload step sees, and minus what the dev shell has
@@ -2508,7 +2539,8 @@ Lint, tests (a fresh uv venv per configured Python), each npm component’s
 install/lint/test/build (per npm-ci\*.yml stub; –no-npm skips them), and build. With
 –publish, the
 publish job instead: format, bump version, build, upload to PyPI, commit, tag and push,
-refusing on a dirty tree, off the default branch, or without PyPI credentials. With
+refusing on a native (maturin) package, whose wheels CI builds, on a dirty tree, off
+the default branch, or without PyPI credentials. With
 –dry-run, print the plan and run nothing. `--level validate|deploy` names the same
 choice as CI’s on-demand ladder (`deploy` is `--publish`).
 
@@ -5578,7 +5610,7 @@ True
 
 CLI entry point for wads migration tools.
 
-### wads.migration.migrate_ci_to_stub(old_ci=None, `*`, pin='@master', transport=None, trigger_mode=None, run_ci_marker=None, paths=None)
+### wads.migration.migrate_ci_to_stub(old_ci=None, `*`, pin='@master', transport=None, trigger_mode=None, run_ci_marker=None, paths=None, secret_names=None)
 
 Return the SSOT stub CI workflow that calls i2mint/wads’s reusable uv-ci.
 
@@ -5626,6 +5658,8 @@ configuration continues to come from `[tool.wads.ci.*]` in
   * **paths** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]) – The `paths:` filter that keeps the repo’s npm components out of
     the Python CI (i2mint/wads#209); `None` derives it from the repo
     holding `old_ci` (none when `old_ci` is not a file).
+  * **secret_names** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]) – The secrets the repo needs (`CIConfig.stub_secret_names()`);
+    `None` reads them from the repo holding `old_ci`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 * **Returns:**
@@ -8687,7 +8721,9 @@ full history and tags. Prints nothing but GitHub Actions outputs:
   its `version`).
 
 With `--check-first-release` it refuses to plan when a package has no tag yet and PyPI has the
-version it would release, or a higher one (`wads.subpackages.missing_first_tag`, i2mint/wads#256). Only the first plan of a run asks
+version it would release, or a higher one (`wads.subpackages.missing_first_tag`, i2mint/wads#256),
+and a tagged package steps over a version PyPI has already
+(`wads.subpackages.above_released`). Only the first plan of a run asks
 for it: when `sub-publish` plans again, a release that was cut short after its upload is on
 PyPI with no tag, and must still go through.
 
@@ -8724,8 +8760,9 @@ either: a branch pushed back by force to before the tag, and one that merged the
 
 `(releases, wheel_matrix)` for the repo at `repo`.
 
-`released_versions(name)` gives the versions the index has, asked for a package with no
-tag. Every package that must be tagged first is named in one error, and nothing is planned.
+`released_versions(name)` gives the versions the index has, asked for each package that
+would release. Every one with no tag that must be tagged first is named in one error, and
+nothing is planned.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]
@@ -9244,7 +9281,9 @@ Tags are `<tag_prefix><version>`, so they do not collide with the root’s bare 
 
 Migrating a package that already releases from a hand-written workflow: tag its last release
 `<tag_prefix><version>` first. Until then the plan refuses, with the command to run, when PyPI
-has the version it would release or a higher one ([`missing_first_tag()`](_autosummary/wads.subpackages.html.md#wads.subpackages.missing_first_tag)).
+has the version it would release or a higher one ([`missing_first_tag()`](_autosummary/wads.subpackages.html.md#wads.subpackages.missing_first_tag)). A tagged package
+whose next version is on PyPI already, because an earlier run stopped before its tag, releases the
+version after it ([`above_released()`](_autosummary/wads.subpackages.html.md#wads.subpackages.above_released)).
 
 The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the
 `sub-rust-checks` job, ahead of its wheels. A subpackage’s own
@@ -9266,8 +9305,9 @@ Everything here is standard library only: the CI jobs load this file by path
 
 ### Functions
 
-| [`latest_tag_version`](_autosummary/wads.subpackages.html.md#wads.subpackages.latest_tag_version)(tags, tag_prefix)              | The highest version among `<tag_prefix>X.Y.Z` tags, or `None`.                                             |
+| [`above_released`](_autosummary/wads.subpackages.html.md#wads.subpackages.above_released)(version, released)                 | `version`, or the first patch after it that the index (`released`) has not.                                |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|
+| [`latest_tag_version`](_autosummary/wads.subpackages.html.md#wads.subpackages.latest_tag_version)(tags, tag_prefix)              | The highest version among `<tag_prefix>X.Y.Z` tags, or `None`.                                             |
 | [`missing_first_tag`](_autosummary/wads.subpackages.html.md#wads.subpackages.missing_first_tag)(package, \*, ...)               | What is wrong with the first release of `package`, which has no tag, or `None`.                            |
 | [`next_version`](_autosummary/wads.subpackages.html.md#wads.subpackages.next_version)(last_tag, committed)                 | The release version: next patch after the last tag, unless the file is higher.                             |
 | [`parse_version`](_autosummary/wads.subpackages.html.md#wads.subpackages.parse_version)(text)                               | `(major, minor, patch)` of an `X.Y.Z` string, else `None`.                                                 |
@@ -9299,6 +9339,25 @@ One `sub-wheels` matrix row per target, each carrying what the job needs.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+### wads.subpackages.above_released(version, released)
+
+`version`, or the first patch after it that the index (`released`) has not.
+
+For a package with tags. A run that stopped during its upload, or after it and before
+its tag, leaves `version` on the index with nothing in the repo to say so: every later
+run would plan it again, with other files, and fail at the upload. When no tag can ever be
+pushed (branch or tag protection), each run releases one more version.
+
+```pycon
+>>> above_released("0.1.2", ["0.1.1", "0.3.0"])
+'0.1.2'
+>>> above_released("0.1.2", ["0.1.1", "0.1.2", "0.1.3"])
+'0.1.4'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### wads.subpackages.latest_tag_version(tags, tag_prefix)
 
@@ -10746,7 +10805,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 04:23 UTC** from commit 1ab03c9 on branch master, for **wads 0.2.135** (from pyproject.toml).
+This documentation was built on **2026-12-23 09:29 UTC** from commit 9c85a2a on branch master, for **wads 0.2.136** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10755,7 +10814,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 1ab03c96177b353c050ceef4d8eddef47fa9d74b |
+| Commit              | 9c85a2a0480297753fda1633117488e744045f65 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10766,9 +10825,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51245719572                                                                   |
+| Run          | 51297481489                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 1ab03c96177b353c050ceef4d8eddef47fa9d74b (in the history of the built commit) |
+| Event commit | 9c85a2a0480297753fda1633117488e744045f65 (in the history of the built commit) |
 
 ## Tools
 
@@ -10793,13 +10852,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.135, the same as the documented version.
+Latest release: 0.2.136, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 1ab03c96177b353c050ceef4d8eddef47fa9d74b
+git checkout 9c85a2a0480297753fda1633117488e744045f65
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
