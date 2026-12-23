@@ -109,6 +109,8 @@ TRUST_PAUSE = 2
 MAX_UNANSWERED = 2
 #: How long a release may take to show: a run after its commit, a version after its run.
 RUN_APPEARS, VERSION_APPEARS = timedelta(minutes=10), timedelta(minutes=15)
+#: What a publisher must still have to live, for a release to be worth starting.
+PUBLISHER_MARGIN = timedelta(hours=6)
 #: Columns of a small terminal, which everything printed fits in.
 WIDTH = 78
 MIN_NPM = (11, 15)  # the first with `npm trust`
@@ -466,12 +468,13 @@ class Record:
         return self.data.get(name, {})
 
     def attached_at(self, publisher: Publisher, *, now: datetime) -> Optional[datetime]:
-        """When this very publisher was attached, if it still lives."""
+        """When this very publisher was attached, if it lives long enough for a release."""
         found = self.get(publisher.package)
         if found.get("publisher") != asdict(publisher):
             return None
         at = _time(found["attached_at"])
-        lives = found.get("proven") or timedelta(0) <= now - at < PUBLISHER_LIFETIME
+        useful = PUBLISHER_LIFETIME - PUBLISHER_MARGIN
+        lives = found.get("proven") or timedelta(0) <= now - at < useful
         return at if lives else None
 
     def update(self, name: str, **values):
@@ -535,9 +538,16 @@ class Item:
 
 
 def _on_npm(plan: Plan, fetch) -> list[Item]:
+    def item(package: Package) -> Item:
+        for _ in range(3):
+            try:
+                return Item(package, OnNpm.of(fetch(package.name)))
+            except TROUBLE as e:
+                problem = f"npm cannot be read: {e}"
+        return Item(package, OnNpm(), reason=problem)
+
     with ThreadPoolExecutor(8) as pool:
-        documents = list(pool.map(fetch, [p.name for p in plan.packages]))
-    return [Item(p, OnNpm.of(d)) for p, d in zip(plan.packages, documents)]
+        return list(pool.map(item, plan.packages))
 
 
 def look(
@@ -561,7 +571,7 @@ def look(
         package = item.package
         item.source = sources[package.name]
         item.by_hand = by_hand and package.is_candidate and not item.npm.versions
-        item.reason = not_ready(package, item.source)
+        item.reason = item.reason or not_ready(package, item.source)
         if not item.reason and not item.npm.versions and not package.first:
             item.reason = "not on npm, and the plan has no first upload for it"
         item.attached_at = record.attached_at(package.publisher, now=now)
@@ -576,7 +586,7 @@ def _hold_incomplete_repositories(items: Sequence[Item]):
     One release publishes a whole repository, so a sibling npm refuses fails it for all.
     """
     for item in items:
-        if not item.open:
+        if not item.open or item.finished:
             continue
         blocker = next(
             (
@@ -589,9 +599,8 @@ def _hold_incomplete_repositories(items: Sequence[Item]):
             None,
         )
         if blocker:
-            item.reason = (
-                f"released together with {blocker.package.name}, which is not ready"
-            )
+            why = "failed" if blocker.failed else "is not ready"
+            item.reason = f"released together with {blocker.package.name}, which {why}"
 
 
 def count_prompts(*, uploads: int, attaches: int) -> tuple[int, int]:
@@ -866,8 +875,11 @@ class Sitting:
         _hold_incomplete_repositories(self.items)
 
     def upload(self):
-        for item in [i for i in self.items if i.open and i.needs_upload]:
-            self._try(item, self._upload_one)
+        try:
+            for item in [i for i in self.items if i.open and i.needs_upload]:
+                self._try(item, self._upload_one)
+        finally:  # no approval, and no two days, for what cannot be released now
+            _hold_incomplete_repositories(self.items)
 
     def _try(self, item: Item, step: Callable):
         """Run one step of one package: what goes wrong stays with that package."""
@@ -942,6 +954,11 @@ class Sitting:
                 item.fail("its workflow is running just now, perhaps to release it")
                 return
             if not self._replace(item, old):
+                for e in proven:
+                    item.outcome += (
+                        f". It has one that works, {e.get('file')}: "
+                        "name that one in the plan, or remove it on npm"
+                    )
                 return
         item.attached_at = self.clock()
         item.outcome = "attached"
@@ -975,12 +992,15 @@ class Sitting:
         return not problem
 
     def _is_running(self, item: Item) -> bool:
-        """Whether the package's workflow is at work on the default branch now."""
+        """Whether the package's workflow is at work now, where its releases come from."""
         package = item.package
+        # the run of a GitHub release has the tag as its branch
+        on_tag = package.release["how"] == "github-release"
+        where = "" if on_tag else f"&branch={item.source.branch}"
         runs = _gh_json(
             self.run,
             f"repos/{package.repo}/actions/workflows/{package.workflow}/runs"
-            f"?branch={item.source.branch}&per_page=10",
+            f"?per_page=10{where}",
         )["workflow_runs"]
         return any(r["status"] != "completed" for r in runs)
 
@@ -1019,37 +1039,48 @@ class Sitting:
         if release["how"] == "later":
             return f"{release['by']} to release"
         versions = sorted(f"{i.package.name}@{i.version}" for i in group)
-        before = self.record.get(repo)
-        if before.get("versions") == versions:
-            again = self._restart(
-                package, before["sha"], since=_time(before["started"])
-            )
-            if again:
-                return again
+
+        def note(sha: str, started: Optional[datetime] = None):
+            started = (started or self.clock()).isoformat()
+            self.record.update(repo, started=started, sha=sha, versions=versions)
+
         # read now, not at the start: others may have pushed in the meantime
         head = _gh_json(self.run, f"repos/{repo}/git/ref/heads/{source.branch}")
         head = head["object"]["sha"]
+        before = self.record.get(repo)
+        if set(versions) <= set(before.get("versions", [])):
+            since = _time(before["started"])
+            again = self._restart(package, before["sha"], since=since, head=head)
+            if again:
+                return again
         if release["how"] == "rerun":
             path = f"repos/{repo}/actions/runs/{release['run']}"
             sha = _gh_json(self.run, path)["head_sha"]
             self._gh("run", "rerun", str(release["run"]), "-R", repo)
+            note(sha)
         elif release["how"] == "github-release":
-            sha = self._github_release(package, head)
+            self._github_release(package, head, note=note)
         else:
-            sha = self._release_commit(
+            self._release_commit(
                 repo,
                 source.branch,
                 head,
                 release["subject"],
                 touch=release.get("touch"),
+                note=note,
             )
-        now = self.clock().isoformat()
-        self.record.update(repo, started=now, sha=sha, versions=versions)
         return "release started"
 
-    def _restart(self, package: Package, sha: str, *, since: datetime) -> str:
-        """Take up the release an earlier run started; ``""`` when a new one is needed."""
+    def _restart(
+        self, package: Package, sha: str, *, since: datetime, head: str
+    ) -> str:
+        """Take up the release an earlier run started; ``""`` when a new one is needed.
+
+        ``head`` is what the default branch is now: a failed release is run again only
+        while it still is that commit, else what was fixed since would not be released.
+        """
         repo, now = package.repo, self.clock()
+        by_commit = package.release["how"] == "commit"
         runs = _gh_json(self.run, f"repos/{repo}/actions/runs?head_sha={sha}")
         runs = [
             r for r in runs["workflow_runs"]
@@ -1060,17 +1091,29 @@ class Sitting:
         failed = [
             r for r in runs if r["conclusion"] in ("failure", "cancelled", "timed_out")
         ]
-        for r in failed:
-            self._gh("run", "rerun", str(r["id"]), "-R", repo, "--failed")
+        if failed and by_commit and head != sha:
+            return ""
+        try:
+            for r in failed:
+                self._gh("run", "rerun", str(r["id"]), "-R", repo, "--failed")
+        except RuntimeError:  # GitHub runs nothing again after a month
+            if by_commit:
+                return ""
+            raise
         if failed:
             return "failed release restarted"
         # green, or no run at all: give npm and GitHub the time to show it, then start anew
-        ended = max((_time(r["updated_at"]) for r in runs), default=None)
-        fresh = now - ended < VERSION_APPEARS if ended else now - since < RUN_APPEARS
+        if runs:
+            fresh = now - max(_time(r["updated_at"]) for r in runs) < VERSION_APPEARS
+        else:
+            fresh = now - since < RUN_APPEARS
+            if fresh and by_commit and head != sha:  # stopped before it was pushed?
+                compared = _gh_json(self.run, f"repos/{repo}/compare/{sha}...{head}")
+                fresh = compared["status"] == "ahead"
         return "release under way" if fresh else ""
 
-    def _github_release(self, package: Package, head: str) -> str:
-        """Publish the plan's GitHub release on ``head``; the commit it is on."""
+    def _github_release(self, package: Package, head: str, *, note: Callable):
+        """Publish the plan's GitHub release on ``head``, or take up the one there is."""
         repo, tag = package.repo, package.release["tag"]
         try:
             self._gh(
@@ -1081,15 +1124,25 @@ class Sitting:
             if "already exists" not in str(e):
                 raise
             sha = _gh_json(self.run, f"repos/{repo}/commits/{tag}")["sha"]
-            if not self._restart(package, sha, since=self.clock()):
+            found = _gh_json(self.run, f"repos/{repo}/releases/tags/{tag}")
+            since = _time(found["published_at"])
+            if not self._restart(package, sha, since=since, head=head):
                 raise RuntimeError(f"release {tag} exists and published nothing") from e
-            return sha
-        return head
+            note(sha, since)
+        else:
+            note(head)
 
     def _release_commit(
-        self, repo: str, branch: str, head: str, subject: str, *, touch: Optional[str]
-    ) -> str:
-        """A commit on the default branch whose subject arms the publish job; its sha."""
+        self,
+        repo: str,
+        branch: str,
+        head: str,
+        subject: str,
+        *,
+        touch: Optional[str],
+        note: Callable,
+    ):
+        """Push a commit on ``head`` whose subject arms the publish job."""
         commits = f"repos/{repo}/git/commits"
         tree = _gh_json(self.run, f"{commits}/{head}")["tree"]["sha"]
         if touch:
@@ -1108,12 +1161,12 @@ class Sitting:
             self.run, commits, "-f", f"message={subject}",
             "-f", f"tree={tree}", "-f", f"parents[]={head}",
         )["sha"]  # fmt: skip
+        note(commit)  # before the push: a stop in between must not lead to two releases
         # not forced: refused if somebody pushed meanwhile, and then a second run does it
         _gh_json(
             self.run, "-X", "PATCH", f"repos/{repo}/git/refs/heads/{branch}",
             "-f", f"sha={commit}",
         )  # fmt: skip
-        return commit
 
     def _gh(self, *args: str):
         result = self.run(["gh", *args])
@@ -1201,11 +1254,15 @@ def describe(plan: Plan, items: Sequence[Item]) -> str:
     ]
     if uploads:
         says.append(f"Uploads: {uploads} new names. An upload is public for good.")
-    commits = {i.package.repo for i in todo if i.package.release["how"] == "commit"}
-    if commits:
-        says.append(
-            f"Releases: a release commit on the main branch of {len(commits)} repositories."
-        )
+    hows = {i.package.repo: i.package.release["how"] for i in todo if not i.by_hand}
+    starts = [
+        (sum(h == "commit" for h in hows.values()), "a commit on main"),
+        (sum(h == "github-release" for h in hows.values()), "a GitHub release"),
+        (sum(h == "rerun" for h in hows.values()), "its last run, again"),
+    ]
+    starts = [f"{what} (repositories: {n})" for n, what in starts if n]
+    if starts:
+        says.append(f"Releases it starts: {'; '.join(starts)}.")
     says.append(
         "Publishers attached now can only be seen after the login. One that names "
         "another repository, or never published, is replaced; each is printed."
@@ -1238,7 +1295,7 @@ def summarize(items: Sequence[Item]) -> str:
         ],
     )
     text += _by_reason(
-        "Not ready, so left out this time:",
+        "STILL TO DO, not ready this time (run the same command again later):",
         [(i.package.name, i.reason) for i in items if i.reason],
     )
     waiting = [i for i in items if i.attached_at and not i.done and not i.proven]
@@ -1308,7 +1365,7 @@ def run_npm_sitting(
         rows = [("package", "npm serves", "provenance", "waits for")]
         rows += [
             (i.package.name, i.npm.latest or "-", "yes" if i.npm.provenance else "no",
-             "" if i.done else i.package.version)
+             "" if i.done else i.reason or i.package.version)
             for i in found
         ]  # fmt: skip
         out(_table(rows))

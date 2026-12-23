@@ -45,6 +45,9 @@ class World:
         self.ids = 0
         self.head = "head"
         self.gh_error = ""
+        self.unread = set()  # the same, from the start
+        self.published_at = NOW
+        self.pushed = False
         self.offline = set()  # names npm's registry cannot be asked about
 
     # -- set-up
@@ -78,7 +81,7 @@ class World:
     # -- the module's four doors
 
     def fetch(self, name):
-        if name in self.offline and "login" in self.calls:
+        if name in self.unread or (name in self.offline and "login" in self.calls):
             raise OSError("no network")
         return json.loads(json.dumps(self.docs.get(name)))
 
@@ -113,8 +116,14 @@ class World:
             return {}
         if "?head_sha=" in path:
             return {"workflow_runs": self.runs.get(path.split("=")[1], [])}
-        if "/runs?branch=" in path:
-            return {"workflow_runs": self.runs.get("main", [])}
+        if "/runs?per_page=" in path:
+            return {
+                "workflow_runs": self.runs.get("main" if "main" in path else "tag", [])
+            }
+        if "/compare/" in path:
+            return {"status": "ahead" if self.pushed else "diverged"}
+        if "/releases/tags/" in path:
+            return {"published_at": self.published_at.isoformat()}
         if "/git/ref/" in path:
             return {"object": {"sha": self.head}}
         if "/actions/runs/" in path:
@@ -133,7 +142,14 @@ class World:
             assert path.endswith(self.head)
             return {"tree": {"sha": "old-tree"}}
         if "/git/refs/" in path:
+            if self.stop_at == "before the push":
+                self.stop_at = None
+                raise KeyboardInterrupt
             self.calls.append(f"push {repo}")
+            self.head, self.pushed = "sha-commit", True
+            if self.stop_at == "after the push":
+                self.stop_at = None
+                raise KeyboardInterrupt
             return {}
         return {"private": repo.startswith("private/")}
 
@@ -345,7 +361,94 @@ def test_a_publisher_whose_workflow_is_running_is_not_touched(world):
     assert world.calls == ["login"] and "running just now" in world.text
 
 
+def test_a_release_failed_by_a_bug_is_made_anew_once_main_has_the_fix(world):
+    world.package("a")
+    _sit(world, _entry("a"))
+    world.runs["sha-commit"] = [_run(conclusion="failure")]
+    world.head = "the-fix"
+    _sit(world, _entry("a"))
+    assert "push o/r" in world.calls and "rerun" not in " ".join(world.calls)
+
+
+@pytest.mark.parametrize("when, pushes", [("before", 1), ("after", 0)])
+def test_a_stop_around_the_push_leads_to_one_release(world, when, pushes):
+    world.package("a")
+    world.stop_at = f"{when} the push"
+    assert _sit(world, _entry("a")) == 1
+    if when == "after":
+        world.head = "somebody-elses"
+    _sit(world, _entry("a"))
+    assert world.calls.count("push o/r") == pushes
+
+
+def test_a_sibling_still_being_published_does_not_start_a_second_release(world):
+    world.package("a", dir="packages/a")
+    world.package("b", dir="packages/b")
+    entries = _entry("a", dir="packages/a"), _entry("b", dir="packages/b")
+    _sit(world, *entries)
+    world.serve("a", "0.2.0", publisher="p")
+    world.runs["sha-commit"] = [_run(status="in_progress", conclusion=None)]
+    _sit(world, *entries)
+    assert world.calls == [] and "release under way" in world.text
+
+
+def test_an_existing_github_release_without_a_run_is_reported(world):
+    world.package("a")
+    entry = _entry("a", release={"how": "github-release", "tag": "v1"})
+    world.gh_error = "HTTP 422: Release.tag_name already exists"
+    world.published_at = NOW - timedelta(hours=1)
+    for _ in range(2):
+        assert _sit(world, entry) == 1
+        assert "exists and published nothing" in " ".join(world.text.split())
+
+
+def test_a_running_github_release_keeps_its_publisher(world):
+    world.package("a")
+    world.trust["a"] = [{"id": "new", "file": "ci.yml", "repository": "o/r"}]
+    world.runs["tag"] = [_run(status="in_progress", conclusion=None)]
+    _sit(world, _entry("a", release={"how": "github-release", "tag": "v1"}))
+    assert world.calls == ["login"]
+
+
+def test_a_publisher_about_to_expire_is_attached_again(world):
+    world.package("a")
+    entry = _entry("a", release={"how": "later", "by": "someone"})
+    _sit(world, entry)
+    world.now += timedelta(hours=47)
+    _sit(world, entry)
+    assert world.calls == ["revoke a new1", "attach a o/r ci.yml"]
+
+
 # ------------------------------------------------------------------------ what goes wrong
+
+
+def test_a_failed_upload_leaves_its_siblings_unattached(world):
+    world.package("a", dir="packages/a")
+    world.package("n", dir="packages/n", npm=None, main="0.1.0")
+    world.fail["publish"] = "npm error code E500\nnpm error 500 Internal"
+    new = _entry("n", dir="packages/n", version="0.1.0", first=FIRST)
+    assert _sit(world, _entry("a", dir="packages/a"), new) == 1
+    assert world.calls == ["login"]
+    assert "released together with n, which failed" in " ".join(world.text.split())
+
+
+def test_when_npm_keeps_one_publisher_the_working_one_is_named(world):
+    world.package("a", npm=None)
+    world.serve("a", "0.1.0", publisher="works")
+    world.trust["a"] = [{"id": "works", "file": "old.yml", "repository": "o/r"}]
+    world.fail["trust github"] = "npm error code E409\nnpm error 409 Conflict"
+    assert _sit(world, _entry("a")) == 1
+    assert "It has one that works, old.yml" in " ".join(world.text.split())
+    assert world.trust["a"] and "push o/r" not in world.calls
+
+
+def test_a_package_npm_cannot_show_leaves_the_others_to_be_done(world):
+    world.package("a")
+    world.package("b", "o/b")
+    world.unread = {"b"}
+    _sit(world, _entry("a"), _entry("b", "o/b"))
+    assert "push o/r" in world.calls and "npm cannot be read" in world.text
+    assert _sit(world, _entry("b", "o/b"), check=True) == 1
 
 
 def test_a_network_error_fails_one_package_and_the_table_still_comes(world):
