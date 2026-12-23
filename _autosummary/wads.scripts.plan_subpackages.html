@@ -305,7 +305,7 @@
           <section id="module-wads.scripts.plan_subpackages">
 <span id="wads-scripts-plan-subpackages"></span><h1>wads.scripts.plan_subpackages<a class="headerlink" href="#module-wads.scripts.plan_subpackages" title="Link to this heading">¶</a></h1>
 <p>Decide which subpackages release now (<code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.packages]]</span></code>, i2mint/wads#220).</p>
-<p>Run by the <code class="docutils literal notranslate"><span class="pre">plan-subpackages</span></code> action in uv-ci’s <code class="docutils literal notranslate"><span class="pre">sub-plan</span></code> job, in a checkout with the
+<p>Run by the <code class="docutils literal notranslate"><span class="pre">plan-subpackages</span></code> action in subpackage-release.yml’s <code class="docutils literal notranslate"><span class="pre">sub-plan</span></code> job, in a checkout with the
 full history and tags. Prints nothing but GitHub Actions outputs:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">releases</span></code>: JSON list of <code class="docutils literal notranslate"><span class="pre">{package,</span> <span class="pre">dir,</span> <span class="pre">tag_prefix,</span> <span class="pre">version,</span> <span class="pre">manifest_path,</span> <span class="pre">cargo_test_args,</span> <span class="pre">deny,</span> <span class="pre">crates,</span> <span class="pre">crates_dir}</span></code>, one per subpackage

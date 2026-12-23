@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T22:07:45Z",
+  "built_at": "2026-12-23T00:22:57Z",
   "package": {
     "name": "wads",
     "version": "0.2.133",
@@ -9,26 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "49e3bc95d3c6c0666f2ff9c0a1c9f535a9f137d3",
-    "short_commit": "49e3bc9",
+    "commit": "ee2ce928189d271da2c2efccede7343dc582c52b",
+    "short_commit": "ee2ce92",
     "branch": "master",
-    "tags": [
-      "0.2.133"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/49e3bc95d3c6c0666f2ff9c0a1c9f535a9f137d3",
+    "commit_url": "https://github.com/i2mint/wads/commit/ee2ce928189d271da2c2efccede7343dc582c52b",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "3b165c3a267da9a5af2345d545f6278fad8a1c70",
+    "sha": "ee2ce928189d271da2c2efccede7343dc582c52b",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51181383599",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/51181383599",
+    "run_id": "51206607691",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/51206607691",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -62,16 +60,14 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.132",
-    "relation": "ahead",
+    "latest": "0.2.133",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 49e3bc95d3c6c0666f2ff9c0a1c9f535a9f137d3\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout ee2ce928189d271da2c2efccede7343dc582c52b\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.2.133) is ahead of the latest release on PyPI (0.2.132): these docs describe unreleased code."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

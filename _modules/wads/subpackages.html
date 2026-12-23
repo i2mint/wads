@@ -325,7 +325,9 @@
 <span class="sd">The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the</span>
 <span class="sd">``sub-rust-checks`` job, ahead of its wheels. A subpackage's own</span>
 <span class="sd">``[tool.wads.ci.build.native]`` ``publish_crates`` / ``crates_dir`` (relative to its dir) feed the ``sub-crates-dry-run`` and ``sub-crates`` jobs, which run</span>
-<span class="sd">before that package's ``sub-publish`` (crates.io, then PyPI). The</span>
+<span class="sd">before that package's ``sub-publish`` (crates.io, then PyPI). All these jobs are in</span>
+<span class="sd">``subpackage-release.yml``, which ``uv-ci.yml`` calls as one queued job: a second merge plans</span>
+<span class="sd">its releases once those of the first are out (i2mint/wads#306). The</span>
 <span class="sd">inline ``wads/data/github_ci_uv.yml`` has no subpackage jobs (the reusable workflow only):</span>
 <span class="sd">``read-ci-config`` warns when ``[[tool.wads.ci.packages]]`` is set and no workflow calls</span>
 <span class="sd">``uv-ci.yml`` (i2mint/wads#253).</span>

@@ -1992,8 +1992,8 @@
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""True when ``[[tool.wads.ci.packages]]`` is set but no workflow can release it.</span>
 
-<span class="sd">    The ``sub-plan`` / ``sub-wheels`` / ``sub-publish`` jobs exist only in the reusable</span>
-<span class="sd">    workflow ``uv-ci.yml``; the inline ``github_ci_uv.yml`` has none, so a repo that copied</span>
+<span class="sd">    The ``sub-plan`` / ``sub-wheels`` / ``sub-publish`` jobs exist only behind the reusable</span>
+<span class="sd">    workflow ``uv-ci.yml``, which calls ``subpackage-release.yml``; the inline ``github_ci_uv.yml`` has none, so a repo that copied</span>
 <span class="sd">    the inline workflow reads the config and releases nothing (i2mint/wads#253). A workflow</span>
 <span class="sd">    file under ``.github/workflows`` that calls ``uv-ci.yml`` (any pin) or defines ``sub-plan`` satisfies it</span>
 <span class="sd">    (an org wrapper that calls it indirectly still warns);</span>

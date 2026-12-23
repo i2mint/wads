@@ -1,4 +1,4 @@
-> built 2026-12-22 22:07 UTC from 49e3bc9 (master) · wads 0.2.133. Details: build_info.json
+> built 2026-12-23 00:22 UTC from ee2ce92 (master) · wads 0.2.133. Details: build_info.json
 
 # index.html.md
 
@@ -2295,8 +2295,8 @@ workflow never carries literal placeholder lines.
 
 True when `[[tool.wads.ci.packages]]` is set but no workflow can release it.
 
-The `sub-plan` / `sub-wheels` / `sub-publish` jobs exist only in the reusable
-workflow `uv-ci.yml`; the inline `github_ci_uv.yml` has none, so a repo that copied
+The `sub-plan` / `sub-wheels` / `sub-publish` jobs exist only behind the reusable
+workflow `uv-ci.yml`, which calls `subpackage-release.yml`; the inline `github_ci_uv.yml` has none, so a repo that copied
 the inline workflow reads the config and releases nothing (i2mint/wads#253). A workflow
 file under `.github/workflows` that calls `uv-ci.yml` (any pin) or defines `sub-plan` satisfies it
 (an org wrapper that calls it indirectly still warns);
@@ -8661,7 +8661,7 @@ own file counts as part of the npm package.
 
 Decide which subpackages release now (`[[tool.wads.ci.packages]]`, i2mint/wads#220).
 
-Run by the `plan-subpackages` action in uv-ci’s `sub-plan` job, in a checkout with the
+Run by the `plan-subpackages` action in subpackage-release.yml’s `sub-plan` job, in a checkout with the
 full history and tags. Prints nothing but GitHub Actions outputs:
 
 - `releases`: JSON list of `{package, dir, tag_prefix, version, manifest_path, cargo_test_args, deny, crates, crates_dir}`, one per subpackage
@@ -9232,7 +9232,9 @@ has the version it would release or a higher one ([`missing_first_tag()`](_autos
 The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the
 `sub-rust-checks` job, ahead of its wheels. A subpackage’s own
 `[tool.wads.ci.build.native]` `publish_crates` / `crates_dir` (relative to its dir) feed the `sub-crates-dry-run` and `sub-crates` jobs, which run
-before that package’s `sub-publish` (crates.io, then PyPI). The
+before that package’s `sub-publish` (crates.io, then PyPI). All these jobs are in
+`subpackage-release.yml`, which `uv-ci.yml` calls as one queued job: a second merge plans
+its releases once those of the first are out (i2mint/wads#306). The
 inline `wads/data/github_ci_uv.yml` has no subpackage jobs (the reusable workflow only):
 `read-ci-config` warns when `[[tool.wads.ci.packages]]` is set and no workflow calls
 `uv-ci.yml` (i2mint/wads#253).
@@ -10702,20 +10704,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 22:07 UTC** from commit 49e3bc9 on branch master, for **wads 0.2.133** (from pyproject.toml).
+This documentation was built on **2026-12-23 00:22 UTC** from commit ee2ce92 on branch master, for **wads 0.2.133** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.133) is ahead of the latest release on PyPI (0.2.132): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 49e3bc95d3c6c0666f2ff9c0a1c9f535a9f137d3 |
+| Commit              | ee2ce928189d271da2c2efccede7343dc582c52b |
 | Branch              | master                                   |
-| Tags at this commit | 0.2.133                                  |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/i2mint/wads           |
 
@@ -10724,9 +10724,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51181383599                                                                   |
+| Run          | 51206607691                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 3b165c3a267da9a5af2345d545f6278fad8a1c70 (in the history of the built commit) |
+| Event commit | ee2ce928189d271da2c2efccede7343dc582c52b (in the history of the built commit) |
 
 ## Tools
 
@@ -10751,13 +10751,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.2.132, older than the documented version (0.2.133).
+Latest release: 0.2.133, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 49e3bc95d3c6c0666f2ff9c0a1c9f535a9f137d3
+git checkout ee2ce928189d271da2c2efccede7343dc582c52b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

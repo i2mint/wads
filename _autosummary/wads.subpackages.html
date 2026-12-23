@@ -331,7 +331,9 @@ has the version it would release or a higher one (<a class="reference internal" 
 <p>The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the
 <code class="docutils literal notranslate"><span class="pre">sub-rust-checks</span></code> job, ahead of its wheels. A subpackage’s own
 <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.build.native]</span></code> <code class="docutils literal notranslate"><span class="pre">publish_crates</span></code> / <code class="docutils literal notranslate"><span class="pre">crates_dir</span></code> (relative to its dir) feed the <code class="docutils literal notranslate"><span class="pre">sub-crates-dry-run</span></code> and <code class="docutils literal notranslate"><span class="pre">sub-crates</span></code> jobs, which run
-before that package’s <code class="docutils literal notranslate"><span class="pre">sub-publish</span></code> (crates.io, then PyPI). The
+before that package’s <code class="docutils literal notranslate"><span class="pre">sub-publish</span></code> (crates.io, then PyPI). All these jobs are in
+<code class="docutils literal notranslate"><span class="pre">subpackage-release.yml</span></code>, which <code class="docutils literal notranslate"><span class="pre">uv-ci.yml</span></code> calls as one queued job: a second merge plans
+its releases once those of the first are out (i2mint/wads#306). The
 inline <code class="docutils literal notranslate"><span class="pre">wads/data/github_ci_uv.yml</span></code> has no subpackage jobs (the reusable workflow only):
 <code class="docutils literal notranslate"><span class="pre">read-ci-config</span></code> warns when <code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.packages]]</span></code> is set and no workflow calls
 <code class="docutils literal notranslate"><span class="pre">uv-ci.yml</span></code> (i2mint/wads#253).</p>
