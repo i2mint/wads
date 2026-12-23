@@ -85,7 +85,7 @@ with tempfile.TemporaryDirectory() as d:
 - **Secrets interface**: `on.workflow_call.secrets` in `uv-ci.yml` is pinned to `wads.ci_secrets.WORKFLOW_CALL_SECRETS` by `test_ci_secrets.py`; the named superset grows additively (adding a `required: false` name is safe; removing one breaks stubs that pass it).
 - **Stub template** `wads/data/github_ci_uv_stub.yml` is the named stub and carries `wads.ci_secrets.NAMED_TRANSPORT_COMMENT` verbatim; `stub_with_transport` rewrites that region to either transport (issues #74, #101). The populate golden equals the template byte for byte.
 - **`export-ci-env`** runs `wads/scripts/export_ci_env.py` from the action's own checkout with `python -I -S`: keep that script standard-library only.
-- **A new `read-ci-config` output** is empty until a wads release carrying it reaches PyPI (the action `pip install`s wads), while `uv-ci.yml@master` changes go live at merge. Guard new `if:` clauses against an empty output.
+- **A new `read-ci-config` output** is empty for a caller that pins an older action (the action runs the code of its own checkout, so at `@master` it goes live at merge, with `uv-ci.yml`). Guard new `if:` clauses against an empty output.
 
 ## Exercising a workflow or action change before merge
 

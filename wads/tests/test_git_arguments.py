@@ -4,6 +4,7 @@ Offline: every repository is a local one in ``tmp_path``.
 """
 
 import os
+import shutil
 import subprocess
 
 import pytest
@@ -233,3 +234,36 @@ def test_the_url_to_clone_is_one_argument(cloned, tmp_path, url):
         url, proj_rootdir=str(tmp_path), description="d", verbose=False
     )
     assert cloned == [(["git", "clone", "--", url], {})]
+
+
+# Each means something else to Python's glob than to a shell, or once did here.
+PATTERNS = """
+['!'a]*  [a"-"c]*  [a-c]*  ["]"a]*  []a]*  [!]a]*  [^a]*  [!a]*  [!'!']*  ['!']*  ['!-']*
+['^']*  [\\^a]*  [a^]*  [[:digit:]]*  [![:digit:]]*  [^[:alpha:][:punct:]]*  [[:punct:]]*
+[[:upper:]-]*  [[:digit:]"!"]*  [[:nothing:]]*  [a-]*  [-a]*  [!-]*  ["["]*  [[]*  ['*']*
+'['a]*  [a']'  [ab  *']'*  "-"*  [':'a]*  [[':digit:']]*  a[/]*  *[[:space:]]*
+""".split()
+
+
+@expands_patterns
+@pytest.mark.skipif(shutil.which("bash") is None, reason="compared with bash")
+@pytest.mark.parametrize("pattern", PATTERNS)
+def test_a_pattern_selects_what_it_does_in_a_shell(tmp_path, pattern):
+    for name in "a b c z B 5 ! ^ - ] [ * : d: a] a-c _ é".split():
+        (tmp_path / f"{name}1").write_text("")
+    (tmp_path / "x y").write_text("")
+    script = f"printf '%s\\0' {pattern}"
+    env = {**os.environ, "LC_ALL": "C"}
+    shell = subprocess.run(
+        ["bash", "--norc", "-c", script], cwd=tmp_path, env=env, capture_output=True
+    )
+    expected = [os.fsdecode(name) for name in shell.stdout.split(b"\0")[:-1]]
+    expected = [f"./{n}" if n[0] in "-:" else n for n in expected]
+    assert split_command(pattern, folder=str(tmp_path)) == expected
+
+
+@expands_patterns
+def test_a_character_that_stands_for_another_one_is_itself(tmp_path):
+    (tmp_path / "a.txt").write_text("")
+    typed = "add \ue000 '*' *.txt"
+    assert split_command(typed, folder=str(tmp_path)) == typed.replace("'", "").split()

@@ -27,6 +27,7 @@ If you're crazy (or know what you're doing) just do
 import importlib
 import subprocess
 import pathlib
+import zipfile
 from wads.util import git, split_command
 from wads.toml_util import (
     read_pyproject_toml,
@@ -794,6 +795,26 @@ def run_setup(pkg_dir):
     os.chdir(original_dir)
 
 
+def _metadata_versions_too_new(dist_dir: pathlib.Path) -> list[str]:
+    """The metadata versions of the wheels in ``dist_dir`` that ``packaging`` refuses."""
+    from packaging.metadata import Metadata, parse_email
+
+    refused = {}
+    for wheel in sorted(dist_dir.glob("*.whl")):
+        with zipfile.ZipFile(wheel) as archive:
+            [name] = [
+                n for n in archive.namelist() if n.endswith(".dist-info/METADATA")
+            ]
+            text = archive.read(name)
+        try:
+            Metadata.from_email(text)
+        except Exception as error:  # a group of them: one for each field
+            fields = [getattr(e, "field", "") for e in getattr(error, "exceptions", ())]
+            if "metadata-version" in fields:
+                refused[parse_email(text)[0].get("metadata_version")] = None
+    return list(refused)
+
+
 def twine_upload_dist(pkg_dir, *, options_str=None):
     """Publish to pypi. Runs ``python -m twine upload dist/*``"""
     print("--------------------------- upload_output ---------------------------")
@@ -806,8 +827,15 @@ def twine_upload_dist(pkg_dir, *, options_str=None):
     else:
         command = f"{sys.executable} -m twine upload dist/*"
     # print(command)
-    subprocess.run(command.split(" "))
+    result = subprocess.run(command.split(" "))
     os.chdir(original_dir)
+    if result.returncode:
+        for version in _metadata_versions_too_new(pathlib.Path(pkg_dir) / "dist"):
+            print(
+                f"The build wrote metadata version {version}, which the `packaging` "
+                "installed here does not know, so twine refused it. Upgrade it, then "
+                f"upload again: {sys.executable} -m pip install -U packaging"
+            )
     # print(f"{upload_output.decode()}\n")
 
 

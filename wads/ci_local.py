@@ -195,7 +195,8 @@ class Step:
     an error message, or ``None`` when it passes. ``cwd`` is the directory the command
     runs in, relative to the repo (default: the repo); it may hold placeholders.
     ``requires`` names tools that must be on the steps' ``PATH``: without one, the step
-    fails with an install hint, without running.
+    fails with an install hint, without running. ``guard`` is a check that is made just
+    before the step, and reported beside it: when it fails, the step does not run.
     """
 
     name: str
@@ -208,6 +209,7 @@ class Step:
     env: tuple = ()
     cwd: str = ""
     requires: tuple = ()
+    guard: Optional["Step"] = None
 
     def display(self) -> str:
         if self.check is not None:
@@ -810,6 +812,13 @@ def _release_steps(config: CIConfig, *, repo: Path) -> list[Step]:
             ("uv", "publish", f"{DIST_DIR}/*"),
             side_effect=UPLOADS,
             env=(("UV_PUBLISH_TOKEN", "<<pypi_token>>"),),
+            # Asked before the gate too, which can take long enough for another machine to
+            # release the same branch: this run would then upload that code a second time.
+            guard=Step(
+                "still up to date with origin",
+                check=_check_not_behind,
+                description="after another `git fetch`, HEAD is still not behind origin",
+            ),
         ),
         Step(
             "commit release",
@@ -903,6 +912,10 @@ def _check_default_branch(ctx) -> Optional[str]:
     return None
 
 
+#: How many of the commits that are only on the remote a refusal names.
+_COMMITS_NAMED = 5
+
+
 def _check_not_behind(ctx) -> Optional[str]:
     default = ctx.values["default_branch"]
     code, _ = _git_output(ctx, "fetch", "--quiet", "origin", default)
@@ -912,7 +925,10 @@ def _check_not_behind(ctx) -> Optional[str]:
     if code or not behind.isdigit():
         return f"could not compare HEAD with origin/{default}"
     if int(behind):
-        return f"HEAD is {behind} commit(s) behind origin/{default}; pull first"
+        newest = ("log", "--oneline", f"--max-count={_COMMITS_NAMED}")
+        _, new = _git_output(ctx, *newest, f"HEAD..origin/{default}")
+        named = "".join(f"\n      {line}" for line in new.splitlines())
+        return f"HEAD is {behind} commit(s) behind origin/{default}; pull first{named}"
     return None
 
 
@@ -1129,7 +1145,7 @@ class CILocalReport:
                     "as the CI publish job would have."
                 )
             return "Result: PASSED. CI would have reported this run green."
-        if failure.check is not None and self.publish:
+        if failure.check is not None and self.publish and not self._wrote():
             return f"Result: REFUSED to publish ({failure.name}). Nothing was changed."
         if not self.publish:
             return (
@@ -1137,6 +1153,14 @@ class CILocalReport:
                 "and publish would not have run."
             )
         return "\n".join(self._publish_failure_lines(failure))
+
+    def _wrote(self) -> list:
+        """The names of the steps that changed the working tree or the repository."""
+        return [
+            step.name
+            for step, status, _ in self.outcomes
+            if step.side_effect == WRITES and status == PASSED
+        ]
 
     def _publish_failure_lines(self, failure: Step) -> list:
         """What a failed publish left behind, and how to recover, from the steps that passed."""
@@ -1165,7 +1189,9 @@ class CILocalReport:
                 )
             return lines
         lines = [
-            f"Result: FAILED at {failure.name!r}. CI would have reported this run red."
+            f"Result: REFUSED to publish ({failure.name})."
+            if failure.check is not None
+            else f"Result: FAILED at {failure.name!r}. CI would have reported this run red."
         ]
         if failure is upload:
             lines.append(
@@ -1174,12 +1200,7 @@ class CILocalReport:
             )
         else:
             lines.append("Nothing was uploaded.")
-        wrote = [
-            step.name
-            for step in steps
-            if step.side_effect == WRITES and id(step) in passed
-        ]
-        if wrote:
+        if wrote := self._wrote():
             lines.append(
                 f"The working tree was changed by: {', '.join(wrote)}. Undo with "
                 "`git checkout -- .` before re-running (--publish refuses a dirty tree)."
@@ -1309,7 +1330,7 @@ def run_ci_local(
     )
     try:
         stopped = False
-        for step in steps:
+        for step in (s for step in steps for s in (step.guard, step) if s):
             if stopped:
                 report.outcomes.append((step, SKIPPED, "not reached"))
                 continue
@@ -1356,7 +1377,8 @@ def render_plan(steps: Sequence[Step]) -> str:
             [step.side_effect] if step.side_effect else []
         )
         suffix = f"  [{', '.join(tags)}]" if tags else ""
-        lines.append(f"  {number:>2}. {step.name}: {step.display()}{suffix}")
+        first = f"{step.guard.display()}, then " if step.guard else ""
+        lines.append(f"  {number:>2}. {step.name}: {first}{step.display()}{suffix}")
     return "\n".join(lines)
 
 

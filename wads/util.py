@@ -27,10 +27,62 @@ def ensure_no_slash_suffix(s: str):
 
 # What a shell takes literally: an escaped character, or a quoted part.
 _QUOTED_RE = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL)
-# Stand-ins (private-use characters) for the quoted pattern characters.
-_QUOTED_MAGIC = str.maketrans("*?[", "\ue000\ue001\ue002")
-_AS_CHARACTER = str.maketrans("\ue000\ue001\ue002", "*?[")
-_AS_GLOB = str.maketrans({"\ue000": "[*]", "\ue001": "[?]", "\ue002": "[[]"})
+# Stand-ins (private-use characters) for the characters that mean something in a pattern.
+_PATTERN_CHARACTERS = "*?[]!^-:"
+_STAND_INS = "".join(chr(0xE000 + i) for i in range(len(_PATTERN_CHARACTERS)))
+_QUOTED = str.maketrans(_PATTERN_CHARACTERS, _STAND_INS)
+_AS_CHARACTER = str.maketrans(_STAND_INS, _PATTERN_CHARACTERS)
+_AS_GLOB = _AS_CHARACTER | str.maketrans(
+    {c.translate(_QUOTED): f"[{c}]" for c in "*?["}
+)
+# ``[...]``: whether it is of all other characters, and what it holds.
+_BRACKET_RE = re.compile(r"\[([!^]?)(\]?(?:\[:\w+:\]|[^]/])*)\]")
+_MEMBER_RE = re.compile(r"\[:(\w+):\]|(.)-(.)|(.)", re.DOTALL)
+# The classes of characters that a bracket can name, as ranges of ASCII ("/" is in none:
+# no file name holds it).
+_CLASSES = {
+    "alnum": ("0-9", "A-Z", "a-z"),
+    "alpha": ("A-Z", "a-z"),
+    "blank": (" ", "\t"),
+    "cntrl": ("\x00-\x1f", "\x7f"),
+    "digit": ("0-9",),
+    "graph": ('"-~', "!"),
+    "lower": ("a-z",),
+    "print": (" -~",),
+    "punct": (":-@", "[-`", "{-~", '"-.', "!"),
+    "space": (" ", "\t-\r"),
+    "upper": ("A-Z",),
+    "word": ("0-9", "A-Z", "a-z", "_"),
+    "xdigit": ("0-9", "A-F", "a-f"),
+}
+
+
+def _bracket_as_glob(bracket: re.Match) -> str:
+    """A shell's ``[...]`` as :mod:`fnmatch` has it, which knows neither classes, nor
+    ``^``, nor quotes: there a character is literal by its place.
+
+    >>> _BRACKET_RE.sub(_bracket_as_glob, "[^a[:digit:]!]*")
+    '[!a0-9!]*'
+    """
+    others, held = bracket.groups()
+    members = []
+    for name, first, last, single in _MEMBER_RE.findall(held):
+        if name:
+            members += _CLASSES.get(name, ())
+        elif first:
+            members.append(f"{first}-{last}".translate(_AS_CHARACTER))
+        else:
+            members.append(single.translate(_AS_CHARACTER))
+    if not members:  # an unknown class, which matches nothing
+        return "[]"
+    # "]" is literal at the start, "-" at the end, and "!" anywhere but at the start.
+    places = {"]": 0, "!": 2, "-": 3}
+    members.sort(key=lambda member: places.get(member, 1))
+    if members[0] == "!" and not others:
+        members.reverse()
+    if members == ["!"] and not others:
+        return "!"
+    return f"[{'!' if others else ''}{''.join(members)}]"
 
 
 def split_command(command: str, *, folder: str = ".") -> list[str]:
@@ -41,19 +93,23 @@ def split_command(command: str, *, folder: str = ".") -> list[str]:
     starts with a dot needs a pattern that does too; one that matches nothing stays as
     it is. A name that starts with ``-`` or ``:`` is given as ``./name``, so that it is
     not read as an option. On Windows patterns are left to the command, as cmd.exe does.
-    Nothing else is special: not ``~``, ``#``, ``$NAME``, ``&&``, ``|`` or ``>``.
+    Nothing else is special: not ``~``, ``#``, ``$NAME``, ``&&``, ``|`` or ``>``. So
+    ``"\\$"`` keeps its backslash, which a shell drops there. A class (``[[:alpha:]]``) is
+    of ASCII characters. In a command that holds one of the characters U+E000 to U+E007
+    patterns are left as they are.
 
     >>> split_command("commit -m 'all of *'")
     ['commit', '-m', 'all of *']
     """
-    if os.name == "nt":
+    if os.name == "nt" or any(c in _STAND_INS for c in command):
         return shlex.split(command)
-    marked = _QUOTED_RE.sub(lambda m: m[0].translate(_QUOTED_MAGIC), command)
+    marked = _QUOTED_RE.sub(lambda m: m[0].translate(_QUOTED), command)
     arguments = []
     for word in shlex.split(marked):
         found = []
         if glob.has_magic(word):
-            found = sorted(glob.glob(word.translate(_AS_GLOB), root_dir=folder))
+            pattern = _BRACKET_RE.sub(_bracket_as_glob, word).translate(_AS_GLOB)
+            found = sorted(glob.glob(pattern, root_dir=folder))
         arguments += [f"./{name}" if name[0] in "-:" else name for name in found] or [
             word.translate(_AS_CHARACTER)
         ]
