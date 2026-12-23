@@ -159,6 +159,28 @@ jobs:
           }
           read_cfg >> "$GITHUB_OUTPUT"
 
+      # npm accepts a trusted publish only when repository.url names this GitHub
+      # repository. A warning, so it is seen before the first release fails on it.
+      - name: Warn when a package names another repository
+        continue-on-error: true
+        working-directory: ${{ inputs.package-dir }}
+        env:
+          MANIFESTS: "package.json"
+        run: |
+          git ls-files -- $MANIFESTS | node -e "
+            const fs = require('fs');
+            const wanted = process.env.GITHUB_REPOSITORY;
+            for (const file of fs.readFileSync(0, 'utf8').split('\n').filter(Boolean)) {
+              const p = JSON.parse(fs.readFileSync(file, 'utf8'));
+              if (p.private || !p.name || !p.version) continue;
+              const url = (p.repository && p.repository.url) || p.repository || '';
+              const found = /^(?:github:|.*github\.com[\/:])?([^\/:]+\/[^\/#]+?)(?:\.git)?\/?(?:#.*)?$/.exec(url);
+              if (found && found[1] === wanted) continue;
+              const has = url ? 'is ' + JSON.stringify(url) : 'is missing';
+              console.log('::warning::' + file + ': repository ' + has + '; npm trusted publishing needs git+https://github.com/' + wanted + '.git');
+            }
+          "
+
   # TRIGGER GATE (mirrors uv-ci.yml). trigger_mode == 'auto' (default) makes
   # this always true. 'on-demand' means nothing runs unless the commit SUBJECT
   # carries run_ci_marker, or it's a manual workflow_dispatch (always
