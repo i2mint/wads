@@ -337,6 +337,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">urllib.request</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">wads.ci_config</span><span class="w"> </span><span class="kn">import</span> <span class="n">subpackages_without_reusable_workflow</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">wads.ci_trigger</span><span class="w"> </span><span class="kn">import</span> <span class="n">inline_trigger_gate</span><span class="p">,</span> <span class="n">stub_markers</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">wads.install_system_deps</span><span class="w"> </span><span class="kn">import</span> <span class="n">unix_only_check_warnings</span>
 
@@ -875,14 +876,16 @@
         <span class="n">audit_inline_trigger_gate</span><span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">rep</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
         <span class="n">audit_inline_old_shape</span><span class="p">(</span><span class="n">rep</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
         <span class="n">sub_dirs</span> <span class="o">=</span> <span class="n">_subpackage_dirs</span><span class="p">(</span><span class="n">repo</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">sub_dirs</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">sub_dirs</span> <span class="ow">and</span> <span class="n">subpackages_without_reusable_workflow</span><span class="p">(</span>
+            <span class="n">read_pyproject</span><span class="p">(</span><span class="n">repo</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{},</span> <span class="n">repo</span>
+        <span class="p">):</span>
             <span class="n">rep</span><span class="o">.</span><span class="n">add</span><span class="p">(</span>
                 <span class="s2">"HIGH"</span><span class="p">,</span>
                 <span class="s2">"ci"</span><span class="p">,</span>
-                <span class="sa">f</span><span class="s2">"[[tool.wads.ci.packages]] lists </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sub_dirs</span><span class="p">)</span><span class="si">}</span><span class="s2"> but the inline "</span>
-                <span class="s2">"uv CI has no subpackage jobs (sub-plan/sub-wheels/sub-publish exist "</span>
-                <span class="s2">"only in the reusable workflow): those packages are never released. "</span>
-                <span class="s2">"Switch to the stub (`wads-migrate ci-to-stub`)"</span><span class="p">,</span>
+                <span class="sa">f</span><span class="s2">"[[tool.wads.ci.packages]] lists </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sub_dirs</span><span class="p">)</span><span class="si">}</span><span class="s2"> but no "</span>
+                <span class="s2">"workflow has the subpackage jobs (this inline CI predates them): those "</span>
+                <span class="s2">"packages are never released. Re-copy wads/data/github_ci_uv.yml, or switch to the "</span>
+                <span class="s2">"stub (`wads-migrate ci-to-stub`)"</span><span class="p">,</span>
                 <span class="s2">"wads-migrate"</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">if</span> <span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"stale_pins"</span><span class="p">):</span>
@@ -1563,7 +1566,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=051f356c"></script>
+</div><script src="../../_static/documentation_options.js?v=ed3c74dc"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

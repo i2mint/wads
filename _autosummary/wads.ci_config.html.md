@@ -941,12 +941,12 @@ workflow never carries literal placeholder lines.
 
 True when `[[tool.wads.ci.packages]]` is set but no workflow can release it.
 
-The `sub-plan` / `sub-wheels` / `sub-publish` jobs exist only behind the reusable
-workflow `uv-ci.yml`, which calls `subpackage-release.yml`; the inline `github_ci_uv.yml` has none, so a repo that copied
-the inline workflow reads the config and releases nothing (i2mint/wads#253). A workflow
-file under `.github/workflows` that calls `uv-ci.yml` (any pin) or defines `sub-plan` satisfies it
-(an org wrapper that calls it indirectly still warns);
-with no workflow files at all there is nothing to judge (False).
+The `sub-plan` / `sub-wheels` / `sub-publish` jobs are in `subpackage-release.yml`.
+The reusable workflow `uv-ci.yml` calls it, and so does the inline `github_ci_uv.yml`
+since i2mint/wads#200: a repo with an older copy of the inline one reads the config and
+releases nothing (i2mint/wads#253). A workflow file under `.github/workflows` that
+calls either (any pin, the second in i2mint/wads only) or defines `sub-plan` satisfies it (an org wrapper that calls it
+indirectly still warns); with no workflow files at all there is nothing to judge (False).
 
 ```pycon
 >>> import tempfile, pathlib

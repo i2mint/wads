@@ -1,4 +1,4 @@
-> built 2026-12-23 00:22 UTC from ee2ce92 (master) · wads 0.2.133. Details: build_info.json
+> built 2026-12-23 01:31 UTC from bf352d5 (master) · wads 0.2.134. Details: build_info.json
 
 # index.html.md
 
@@ -2295,12 +2295,12 @@ workflow never carries literal placeholder lines.
 
 True when `[[tool.wads.ci.packages]]` is set but no workflow can release it.
 
-The `sub-plan` / `sub-wheels` / `sub-publish` jobs exist only behind the reusable
-workflow `uv-ci.yml`, which calls `subpackage-release.yml`; the inline `github_ci_uv.yml` has none, so a repo that copied
-the inline workflow reads the config and releases nothing (i2mint/wads#253). A workflow
-file under `.github/workflows` that calls `uv-ci.yml` (any pin) or defines `sub-plan` satisfies it
-(an org wrapper that calls it indirectly still warns);
-with no workflow files at all there is nothing to judge (False).
+The `sub-plan` / `sub-wheels` / `sub-publish` jobs are in `subpackage-release.yml`.
+The reusable workflow `uv-ci.yml` calls it, and so does the inline `github_ci_uv.yml`
+since i2mint/wads#200: a repo with an older copy of the inline one reads the config and
+releases nothing (i2mint/wads#253). A workflow file under `.github/workflows` that
+calls either (any pin, the second in i2mint/wads only) or defines `sub-plan` satisfies it (an org wrapper that calls it
+indirectly still warns); with no workflow files at all there is nothing to judge (False).
 
 ```pycon
 >>> import tempfile, pathlib
@@ -3014,8 +3014,9 @@ copy of the repo first, so a dry run and a real run take the same path.
 
 ### Functions
 
-| [`classify_ci_workflow`](_autosummary/wads.ci_trigger.html.md#wads.ci_trigger.classify_ci_workflow)(text)                      | Classify a `ci.yml`: `'missing'`, `'stub'`, `'inline-uv'` or `'other'`.                                                                                           |
+| [`calls_uv_ci`](_autosummary/wads.ci_trigger.html.md#wads.ci_trigger.calls_uv_ci)(text)                               | Whether a workflow calls the reusable `uv-ci.yml`, wads' own or a copy of it.                                                                                     |
 |--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`classify_ci_workflow`](_autosummary/wads.ci_trigger.html.md#wads.ci_trigger.classify_ci_workflow)(text)                      | Classify a `ci.yml`: `'missing'`, `'stub'`, `'inline-uv'` or `'other'`.                                                                                           |
 | [`commit_paths`](_autosummary/wads.ci_trigger.html.md#wads.ci_trigger.commit_paths)(repo, paths, \*, message)          | Commit exactly `paths` and return the new commit's short sha.                                                                                                     |
 | [`flip_to_on_demand`](_autosummary/wads.ci_trigger.html.md#wads.ci_trigger.flip_to_on_demand)([repo, python_versions, ...]) | Flip a repo to on-demand CI: pyproject settings plus a re-rendered stub.                                                                                          |
 | [`inline_trigger_gate`](_autosummary/wads.ci_trigger.html.md#wads.ci_trigger.inline_trigger_gate)(text)                       | Which trigger gate an inline workflow copy has: `"level"`, `"markers"` or `"none"`.                                                                               |
@@ -3070,6 +3071,22 @@ The on-demand header’s trigger lines, which a paths filter is inserted into.
 ### wads.ci_trigger.WATCH_ALL *= '\*\*'*
 
 The first entry of a rendered `paths:` filter; `!` entries then carve out.
+
+### wads.ci_trigger.calls_uv_ci(text)
+
+Whether a workflow calls the reusable `uv-ci.yml`, wads’ own or a copy of it.
+
+The inline template names that file in its comments, and calls others.
+
+```pycon
+>>> calls_uv_ci("  uses: ./.github/workflows/uv-ci.yml")
+True
+>>> calls_uv_ci("  # as in i2mint/wads/.github/workflows/uv-ci.yml")
+False
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### wads.ci_trigger.classify_ci_workflow(text)
 
@@ -5764,7 +5781,7 @@ Native (compiled-extension) builds: which repos get one, for which targets.
 
 A package built with [maturin](https://www.maturin.rs/) (a Rust/PyO3 extension) needs one
 wheel per platform, built on that platform’s runner, where a pure-Python package needs one
-`uv build`. The reusable workflow (`uv-ci.yml`) has a native path for it (issue #166),
+`uv build`. The reusable workflow (`uv-ci.yml`) and the inline template have a native path for it (issue #166),
 and every job on that path is gated on the setup job’s `native` output, so pure-Python
 repos run exactly what they ran before.
 
@@ -9234,10 +9251,10 @@ The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in t
 `[tool.wads.ci.build.native]` `publish_crates` / `crates_dir` (relative to its dir) feed the `sub-crates-dry-run` and `sub-crates` jobs, which run
 before that package’s `sub-publish` (crates.io, then PyPI). All these jobs are in
 `subpackage-release.yml`, which `uv-ci.yml` calls as one queued job: a second merge plans
-its releases once those of the first are out (i2mint/wads#306). The
-inline `wads/data/github_ci_uv.yml` has no subpackage jobs (the reusable workflow only):
-`read-ci-config` warns when `[[tool.wads.ci.packages]]` is set and no workflow calls
-`uv-ci.yml` (i2mint/wads#253).
+its releases once those of the first are out (i2mint/wads#306). The inline
+`wads/data/github_ci_uv.yml` calls it too, since i2mint/wads#200; a copy made before has no
+subpackage jobs, so `read-ci-config` warns when `[[tool.wads.ci.packages]]` is set and no
+workflow calls either file (i2mint/wads#253).
 
 Everything here is standard library only: the CI jobs load this file by path
 (`wads/scripts/_checkout_import.py`), without installing wads.
@@ -10704,16 +10721,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 00:22 UTC** from commit ee2ce92 on branch master, for **wads 0.2.133** (from pyproject.toml).
+This documentation was built on **2026-12-23 01:31 UTC** from commit bf352d5 on branch master, for **wads 0.2.134** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.2.134) is behind the latest release on PyPI (0.2.135): `pip install wads` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | ee2ce928189d271da2c2efccede7343dc582c52b |
+| Commit              | bf352d540c70994619be8c22e541333aeeda019e |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10724,9 +10743,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51206607691                                                                   |
+| Run          | 51218460834                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | ee2ce928189d271da2c2efccede7343dc582c52b (in the history of the built commit) |
+| Event commit | bf352d540c70994619be8c22e541333aeeda019e (in the history of the built commit) |
 
 ## Tools
 
@@ -10751,13 +10770,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.133, the same as the documented version.
+Latest release: 0.2.135, newer than the documented version (0.2.134).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout ee2ce928189d271da2c2efccede7343dc582c52b
+git checkout bf352d540c70994619be8c22e541333aeeda019e
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

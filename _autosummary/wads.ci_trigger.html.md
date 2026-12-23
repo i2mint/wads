@@ -37,8 +37,9 @@ copy of the repo first, so a dry run and a real run take the same path.
 
 ### Functions
 
-| [`classify_ci_workflow`](#wads.ci_trigger.classify_ci_workflow)(text)                      | Classify a `ci.yml`: `'missing'`, `'stub'`, `'inline-uv'` or `'other'`.                                                                                           |
+| [`calls_uv_ci`](#wads.ci_trigger.calls_uv_ci)(text)                               | Whether a workflow calls the reusable `uv-ci.yml`, wads' own or a copy of it.                                                                                     |
 |--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`classify_ci_workflow`](#wads.ci_trigger.classify_ci_workflow)(text)                      | Classify a `ci.yml`: `'missing'`, `'stub'`, `'inline-uv'` or `'other'`.                                                                                           |
 | [`commit_paths`](#wads.ci_trigger.commit_paths)(repo, paths, \*, message)          | Commit exactly `paths` and return the new commit's short sha.                                                                                                     |
 | [`flip_to_on_demand`](#wads.ci_trigger.flip_to_on_demand)([repo, python_versions, ...]) | Flip a repo to on-demand CI: pyproject settings plus a re-rendered stub.                                                                                          |
 | [`inline_trigger_gate`](#wads.ci_trigger.inline_trigger_gate)(text)                       | Which trigger gate an inline workflow copy has: `"level"`, `"markers"` or `"none"`.                                                                               |
@@ -93,6 +94,22 @@ The on-demand header’s trigger lines, which a paths filter is inserted into.
 ### wads.ci_trigger.WATCH_ALL *= '\*\*'*
 
 The first entry of a rendered `paths:` filter; `!` entries then carve out.
+
+### wads.ci_trigger.calls_uv_ci(text)
+
+Whether a workflow calls the reusable `uv-ci.yml`, wads’ own or a copy of it.
+
+The inline template names that file in its comments, and calls others.
+
+```pycon
+>>> calls_uv_ci("  uses: ./.github/workflows/uv-ci.yml")
+True
+>>> calls_uv_ci("  # as in i2mint/wads/.github/workflows/uv-ci.yml")
+False
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### wads.ci_trigger.classify_ci_workflow(text)
 

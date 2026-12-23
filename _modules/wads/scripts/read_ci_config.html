@@ -602,7 +602,7 @@
                 <span class="sa">f</span><span class="s2">"pytest_args (see i2mint/wads#287)."</span>
             <span class="p">)</span>
 
-        <span class="c1"># [[tool.wads.ci.packages]] needs the reusable workflow (i2mint/wads#253).</span>
+        <span class="c1"># [[tool.wads.ci.packages]] needs a job that releases them (i2mint/wads#253).</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">inline_ci</span> <span class="o">=</span> <span class="n">subpackages_without_reusable_workflow</span><span class="p">(</span>
                 <span class="n">config</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">_project_dir</span><span class="p">(</span><span class="n">pyproject_path</span><span class="p">)</span>
@@ -612,10 +612,10 @@
         <span class="k">if</span> <span class="n">inline_ci</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span>
                 <span class="s2">"::warning title=Subpackages not released::[[tool.wads.ci.packages]] is "</span>
-                <span class="s2">"set, but no workflow calls the reusable uv-ci.yml: the inline "</span>
-                <span class="s2">"github_ci_uv.yml has no subpackage jobs, so nothing is released from "</span>
-                <span class="s2">"those directories. Convert with `wads-migrate ci-to-stub` "</span>
-                <span class="s2">"(see i2mint/wads#253)."</span>
+                <span class="s2">"set, but no workflow calls the reusable uv-ci.yml or "</span>
+                <span class="s2">"subpackage-release.yml (an inline copy that predates it), so nothing is "</span>
+                <span class="s2">"released from those directories. Convert with `wads-migrate ci-to-stub`, "</span>
+                <span class="s2">"or copy wads/data/github_ci_uv.yml again (see i2mint/wads#253)."</span>
             <span class="p">)</span>
 
         <span class="c1"># check.windows commands cmd.exe cannot run, e.g. `which` (i2mint/wads#192),</span>
@@ -717,7 +717,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=051f356c"></script>
+</div><script src="../../../_static/documentation_options.js?v=ed3c74dc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

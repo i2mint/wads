@@ -307,7 +307,7 @@
 <p>Native (compiled-extension) builds: which repos get one, for which targets.</p>
 <p>A package built with <a class="reference external" href="https://www.maturin.rs/">maturin</a> (a Rust/PyO3 extension) needs one
 wheel per platform, built on that platform’s runner, where a pure-Python package needs one
-<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">build</span></code>. The reusable workflow (<code class="docutils literal notranslate"><span class="pre">uv-ci.yml</span></code>) has a native path for it (issue #166),
+<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">build</span></code>. The reusable workflow (<code class="docutils literal notranslate"><span class="pre">uv-ci.yml</span></code>) and the inline template have a native path for it (issue #166),
 and every job on that path is gated on the setup job’s <code class="docutils literal notranslate"><span class="pre">native</span></code> output, so pure-Python
 repos run exactly what they ran before.</p>
 <p>The path is on when <code class="docutils literal notranslate"><span class="pre">[build-system].build-backend</span> <span class="pre">=</span> <span class="pre">&quot;maturin&quot;</span></code> (auto-detected) or when
@@ -614,7 +614,7 @@ something else.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=051f356c"></script>
+</div><script src="../_static/documentation_options.js?v=ed3c74dc"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -333,10 +333,10 @@ has the version it would release or a higher one (<a class="reference internal" 
 <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.build.native]</span></code> <code class="docutils literal notranslate"><span class="pre">publish_crates</span></code> / <code class="docutils literal notranslate"><span class="pre">crates_dir</span></code> (relative to its dir) feed the <code class="docutils literal notranslate"><span class="pre">sub-crates-dry-run</span></code> and <code class="docutils literal notranslate"><span class="pre">sub-crates</span></code> jobs, which run
 before that package’s <code class="docutils literal notranslate"><span class="pre">sub-publish</span></code> (crates.io, then PyPI). All these jobs are in
 <code class="docutils literal notranslate"><span class="pre">subpackage-release.yml</span></code>, which <code class="docutils literal notranslate"><span class="pre">uv-ci.yml</span></code> calls as one queued job: a second merge plans
-its releases once those of the first are out (i2mint/wads#306). The
-inline <code class="docutils literal notranslate"><span class="pre">wads/data/github_ci_uv.yml</span></code> has no subpackage jobs (the reusable workflow only):
-<code class="docutils literal notranslate"><span class="pre">read-ci-config</span></code> warns when <code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.packages]]</span></code> is set and no workflow calls
-<code class="docutils literal notranslate"><span class="pre">uv-ci.yml</span></code> (i2mint/wads#253).</p>
+its releases once those of the first are out (i2mint/wads#306). The inline
+<code class="docutils literal notranslate"><span class="pre">wads/data/github_ci_uv.yml</span></code> calls it too, since i2mint/wads#200; a copy made before has no
+subpackage jobs, so <code class="docutils literal notranslate"><span class="pre">read-ci-config</span></code> warns when <code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.packages]]</span></code> is set and no
+workflow calls either file (i2mint/wads#253).</p>
 <p>Everything here is standard library only: the CI jobs load this file by path
 (<code class="docutils literal notranslate"><span class="pre">wads/scripts/_checkout_import.py</span></code>), without installing wads.</p>
 <p class="rubric">Module Attributes</p>
@@ -634,7 +634,7 @@ versions are compared.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=051f356c"></script>
+</div><script src="../_static/documentation_options.js?v=ed3c74dc"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

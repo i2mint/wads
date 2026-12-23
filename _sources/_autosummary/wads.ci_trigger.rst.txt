@@ -15,6 +15,7 @@ wads.ci\_trigger
 
    .. autosummary::
    
+      calls_uv_ci
       classify_ci_workflow
       commit_paths
       flip_to_on_demand

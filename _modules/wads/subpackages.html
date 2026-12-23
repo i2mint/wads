@@ -327,10 +327,10 @@
 <span class="sd">``[tool.wads.ci.build.native]`` ``publish_crates`` / ``crates_dir`` (relative to its dir) feed the ``sub-crates-dry-run`` and ``sub-crates`` jobs, which run</span>
 <span class="sd">before that package's ``sub-publish`` (crates.io, then PyPI). All these jobs are in</span>
 <span class="sd">``subpackage-release.yml``, which ``uv-ci.yml`` calls as one queued job: a second merge plans</span>
-<span class="sd">its releases once those of the first are out (i2mint/wads#306). The</span>
-<span class="sd">inline ``wads/data/github_ci_uv.yml`` has no subpackage jobs (the reusable workflow only):</span>
-<span class="sd">``read-ci-config`` warns when ``[[tool.wads.ci.packages]]`` is set and no workflow calls</span>
-<span class="sd">``uv-ci.yml`` (i2mint/wads#253).</span>
+<span class="sd">its releases once those of the first are out (i2mint/wads#306). The inline</span>
+<span class="sd">``wads/data/github_ci_uv.yml`` calls it too, since i2mint/wads#200; a copy made before has no</span>
+<span class="sd">subpackage jobs, so ``read-ci-config`` warns when ``[[tool.wads.ci.packages]]`` is set and no</span>
+<span class="sd">workflow calls either file (i2mint/wads#253).</span>
 
 <span class="sd">Everything here is standard library only: the CI jobs load this file by path</span>
 <span class="sd">(``wads/scripts/_checkout_import.py``), without installing wads.</span>
@@ -683,7 +683,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=051f356c"></script>
+</div><script src="../../_static/documentation_options.js?v=ed3c74dc"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
