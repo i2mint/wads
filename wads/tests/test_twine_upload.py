@@ -149,7 +149,8 @@ def test_go_stops_at_a_failed_upload(released, monkeypatch):
         released(3, "go", "--answer-yes-to-all-prompts")
     said = stopped.value.code
     assert "exit code: 3" in said and "in the config file is now 0.1.1." in said
-    assert f"again: pack twine-upload-dist {released.folder} (" in said
+    assert "Nothing was committed" in said and "--options-str=--skip-existing" in said
+    assert f"with: pack twine-upload-dist {released.folder}\nthen commit" in said
     assert _git(released.folder, "log", "--format=%s").splitlines() == ["first"]
     assert _state(released.folder) == (["first"], True)
     assert not docs
@@ -170,18 +171,28 @@ def test_what_a_failed_upload_left_is_not_uploaded_with_the_next_version(release
     assert released.uploads == [([], ["pkg-0.1.1.tar.gz"]), ([], ["pkg-0.1.2.tar.gz"])]
 
 
-def test_the_options_reach_twine_and_the_advice(released):
-    options = "--repository testpypi"
+def test_the_options_reach_twine_and_a_password_is_not_printed(released, capsys):
+    options = "--repository testpypi -p hunter2"
     with pytest.raises(SystemExit) as stopped:
         released(1, *GO, f"--twine-upload-options-str={options}")
     assert released.uploads == [(options.split(), ["pkg-0.1.1.tar.gz"])]
-    assert f"'--options-str={options}'" in stopped.value.code
+    assert "--options-str=<the options given here>" in stopped.value.code
+    said = capsys.readouterr()
+    assert "hunter2" not in stopped.value.code + said.out + said.err
+
+
+def test_keep_dist_pkgs_keeps_what_was_there(released):
+    (released.folder / "dist").mkdir()
+    (released.folder / "dist" / "pkg-0.1.0.tar.gz").touch()
+    with pytest.raises(SystemExit):
+        released(0, *GO, "--keep-dist-pkgs", "--skip-git-commit")
+    assert len(list((released.folder / "dist").iterdir())) == 2
 
 
 def test_go_called_from_python_raises(released, monkeypatch):
     monkeypatch.setattr(pack, "twine_upload_dist", lambda pkg_dir, **_: 1)
     with pytest.raises(pack.UploadFailed):
-        pack.go(str(released.folder), publish_docs_to=None, verbose=False)
+        pack.go(released.folder, publish_docs_to=None, verbose=False)
 
 
 @pytest.mark.parametrize("returncode", [0, 3])
