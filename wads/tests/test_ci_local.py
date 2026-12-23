@@ -457,6 +457,33 @@ def test_publish_refuses_before_changing_anything(repo, state, reason):
     _assert_nothing_changed(runner)
 
 
+def test_publish_refuses_when_another_release_landed_during_the_gate(repo):
+    """The tests take minutes; another machine can release the branch meanwhile."""
+
+    class Overtaken(FakeRunner):
+        def __call__(self, argv, **kwargs):
+            answer = super().__call__(argv, **kwargs)
+            if list(argv[:3]) == ["git", "rev-list", "--count"]:
+                return RunResult(0, "1" if self.ran("uv", "build") else "0")
+            return answer
+
+    runner = Overtaken(
+        *_git_state(),
+        ([*VERSION_TOOL, "gen-semver"], RunResult(0, "0.2.1\n")),
+        (["git", "log"], RunResult(0, "abc1234 Another release\n")),
+    )
+    out = io.StringIO()
+    report = run_ci_local(
+        repo, publish=True, runner=runner, environ={"PYPI_PASSWORD": TOKEN}, out=out
+    )
+    assert report.failure.name == "still up to date with origin"
+    assert not [c for c in runner.calls if c["side_effect"] in (UPLOADS, PUSHES)]
+    text = out.getvalue()
+    assert "abc1234 Another release" in text and "REFUSED to publish" in text
+    assert "Nothing was changed" not in text and "Nothing was uploaded." in text
+    assert "changed by: format (ruff), write version (pyproject.toml)" in text
+
+
 def test_publish_refuses_without_credentials(repo):
     runner = FakeRunner(*_git_state())
     out = io.StringIO()
