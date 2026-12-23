@@ -32,7 +32,8 @@ def _warnings(folder, workflow="npm-ci-monorepo.yml", **manifests):
     for where, manifest in manifests.items():
         path = folder / where.replace("__", "/") / "package.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(manifest), encoding="utf-8")
+        text = manifest if isinstance(manifest, str) else json.dumps(manifest)
+        path.write_text(text, encoding="utf-8")
     subprocess.run(["git", "add", "."], cwd=folder, check=True)
     step = _step(workflow)
     env = {**os.environ, **step["env"], "GITHUB_REPOSITORY": "o/r"}
@@ -42,6 +43,7 @@ def _warnings(folder, workflow="npm-ci-monorepo.yml", **manifests):
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
     assert done.returncode == 0, done.stderr
     return done.stdout.splitlines()
@@ -57,6 +59,8 @@ def _package(repository=None, **more):
         {"type": "git", "url": "git+https://github.com/o/r.git"},
         {"type": "git", "url": "https://github.com/o/r"},
         {"url": "git@github.com:o/r.git"},
+        {"url": "git+ssh://git@github.com/o/r.git"},
+        {"url": "https://GitHub.com/o/r/"},
         "github:o/r",
         "o/r",
     ],
@@ -71,6 +75,9 @@ def test_the_right_repository_is_silent(tmp_path, repository):
         (None, "is missing"),
         ({"url": "git+https://github.com/before/r.git"}, "before/r"),
         ({"url": "https://github.com/o/r-more"}, "o/r-more"),
+        ({"url": "https://github.com/O/r"}, "O/r"),  # npm compares the case
+        ({"url": "https://notgithub.com/o/r"}, "notgithub"),
+        ("gitlab:o/r", "gitlab"),
     ],
 )
 def test_another_repository_is_warned_about(tmp_path, repository, says):
@@ -87,8 +94,27 @@ def test_packages_at_every_depth_are_looked_at(tmp_path):
 
 
 def test_the_single_package_workflow_looks_at_its_own_package_only(tmp_path):
-    packages = {".": _package("o/r"), "examples__b": _package(None)}
-    assert _warnings(tmp_path, "npm-ci.yml", **packages) == []
+    packages = {".": _package(None), "sub": _package(None)}
+    lines = _warnings(tmp_path, "npm-ci.yml", **packages)
+    assert len(lines) == 1 and lines[0].startswith("::warning::package.json: ")
+
+
+def test_what_is_never_published_is_silent(tmp_path):
+    packages = {"test__fixtures__x": _package(None), "examples__b": _package(None)}
+    assert _warnings(tmp_path, **packages) == []
+
+
+def test_an_odd_manifest_or_path_does_not_hide_the_others(tmp_path):
+    packages = {"a": "{{x}}", "b": "null", "é": _package(None), "z": _package(None)}
+    assert len(_warnings(tmp_path, **packages)) == 2
+
+
+@pytest.mark.parametrize("workflow", ["npm-ci.yml", "npm-ci-monorepo.yml"])
+def test_the_step_cannot_fail_a_job_and_runs_where_the_package_is(workflow):
+    step = _step(workflow)
+    assert step["continue-on-error"] is True
+    assert step["working-directory"] == "${{ inputs.package-dir }}"
+    assert step["if"] == "steps.cfg.outputs.publish_enabled == 'true'"
 
 
 def test_both_workflows_run_the_same_check():
