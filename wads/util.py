@@ -9,7 +9,7 @@ from functools import partial
 import os
 import shlex
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
 standard_lib_dir = os.path.dirname(os.__file__)
 path_sep = os.path.sep
@@ -27,10 +27,84 @@ def ensure_no_slash_suffix(s: str):
 
 # What a shell takes literally: an escaped character, or a quoted part.
 _QUOTED_RE = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL)
-# Stand-ins (private-use characters) for the quoted pattern characters.
-_QUOTED_MAGIC = str.maketrans("*?[", "\ue000\ue001\ue002")
-_AS_CHARACTER = str.maketrans("\ue000\ue001\ue002", "*?[")
-_AS_GLOB = str.maketrans({"\ue000": "[*]", "\ue001": "[?]", "\ue002": "[[]"})
+# Stand-ins (private-use characters) for the characters that mean something in a pattern.
+_PATTERN_CHARACTERS = "*?[]!^-:"
+_STAND_INS = "".join(chr(0xE000 + i) for i in range(len(_PATTERN_CHARACTERS)))
+_QUOTED = str.maketrans(_PATTERN_CHARACTERS, _STAND_INS)
+_AS_CHARACTER = str.maketrans(_STAND_INS, _PATTERN_CHARACTERS)
+_AS_GLOB = _AS_CHARACTER | str.maketrans(
+    {c.translate(_QUOTED): f"[{c}]" for c in "*?["}
+)
+# ``[...]``: whether it is of all other characters, and what it holds. A "]" that comes
+# first is held, and does not end it. Else a "[" that nothing ends.
+_BRACKET_RE = re.compile(
+    r"\[(?:([!^])|(?![!^]))((?:\[:\w+:\]|[^/])(?:\[:\w+:\]|[^]/])*)\]|\["
+)
+_MEMBER_RE = re.compile(r"\[:(\w+):\]|(.)-(.)|(.)", re.DOTALL)
+# The classes of characters that a bracket can name, as ranges of ASCII.
+_CLASSES = {
+    "alnum": ("09", "AZ", "az"),
+    "alpha": ("AZ", "az"),
+    "blank": ("  ", "\t\t"),
+    "cntrl": ("\x00\x1f", "\x7f\x7f"),
+    "digit": ("09",),
+    "graph": ("!~",),
+    "lower": ("az",),
+    "print": (" ~",),
+    "punct": ("!/", ":@", "[`", "{~"),
+    "space": ("  ", "\t\r"),
+    "upper": ("AZ",),
+    "word": ("09", "AZ", "az", "__"),
+    "xdigit": ("09", "AF", "af"),
+}
+# What a range must not hold: ``fnmatch`` reads the first three by their place, and a "/"
+# would split the pattern (no file name holds it).
+_BY_PLACE = "]!-/"
+
+
+def _apart(first: str, last: str) -> Iterator[str]:
+    """The range from ``first`` to ``last`` as ranges without the characters of
+    :data:`_BY_PLACE`, and these."""
+    start, end = ord(first), ord(last)
+    for held in sorted(ord(c) for c in _BY_PLACE if start <= ord(c) <= end):
+        if start < held:
+            yield f"{chr(start)}-{chr(held - 1)}"
+        yield chr(held)
+        start = held + 1
+    if start <= end:
+        yield first if start == end == ord(first) else f"{chr(start)}-{chr(end)}"
+
+
+def _bracket_as_glob(bracket: re.Match) -> str:
+    """A shell's ``[...]`` as :mod:`fnmatch` has it, which knows neither classes, nor
+    ``^``, nor quotes: there a character is literal by its place.
+
+    >>> _BRACKET_RE.sub(_bracket_as_glob, "[^a[:digit:]!]*")
+    '[!0-9a!]*'
+    """
+    others, held = bracket.groups()
+    if held is None:
+        return "[[]"
+    ranges = []
+    for name, first, last, single in _MEMBER_RE.findall(held):
+        ranges += (
+            _CLASSES.get(name, ()) if name else [(first or single) + (last or single)]
+        )
+    members = {
+        member
+        for first, last in (r.translate(_AS_CHARACTER) for r in ranges)
+        for member in _apart(first, last)
+    } - {"/"}
+    if not members:  # an unknown class: no character is of it (no name holds a null)
+        return "?" if others else "[\0]"
+    if members == {"!"} and not others:
+        return "!"
+    # "]" is literal at the start, "!" anywhere else, "-" at the start and at the end.
+    inside = "".join(sorted(members - set(_BY_PLACE)))
+    inside = ("]" if "]" in members else "") + inside
+    dash, mark = ("-" if "-" in members else ""), ("!" if "!" in members else "")
+    inside += mark + dash if inside or others else dash + mark
+    return f"[{'!' if others else ''}{inside}]"
 
 
 def split_command(command: str, *, folder: str = ".") -> list[str]:
@@ -41,19 +115,24 @@ def split_command(command: str, *, folder: str = ".") -> list[str]:
     starts with a dot needs a pattern that does too; one that matches nothing stays as
     it is. A name that starts with ``-`` or ``:`` is given as ``./name``, so that it is
     not read as an option. On Windows patterns are left to the command, as cmd.exe does.
-    Nothing else is special: not ``~``, ``#``, ``$NAME``, ``&&``, ``|`` or ``>``.
+    Nothing else is special: not ``~``, ``#``, ``$NAME``, ``&&``, ``|`` or ``>``. So
+    ``"\\$"`` keeps its backslash, which a shell drops there. A class (``[[:alpha:]]``) is
+    of ASCII characters; a bracket that holds a class badly written (``[[:x]``, or
+    ``[a-[:digit:]]``) may match more than a shell's. In a command that holds one of the
+    characters U+E000 to U+E007 patterns are left as they are.
 
     >>> split_command("commit -m 'all of *'")
     ['commit', '-m', 'all of *']
     """
-    if os.name == "nt":
+    if os.name == "nt" or any(c in _STAND_INS for c in command):
         return shlex.split(command)
-    marked = _QUOTED_RE.sub(lambda m: m[0].translate(_QUOTED_MAGIC), command)
+    marked = _QUOTED_RE.sub(lambda m: m[0].translate(_QUOTED), command)
     arguments = []
     for word in shlex.split(marked):
         found = []
         if glob.has_magic(word):
-            found = sorted(glob.glob(word.translate(_AS_GLOB), root_dir=folder))
+            pattern = _BRACKET_RE.sub(_bracket_as_glob, word).translate(_AS_GLOB)
+            found = sorted(glob.glob(pattern, root_dir=folder))
         arguments += [f"./{name}" if name[0] in "-:" else name for name in found] or [
             word.translate(_AS_CHARACTER)
         ]

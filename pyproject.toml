@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wads"
-version = "0.2.137"
+version = "0.2.138"
 description = "Tools for packaging and publishing to pypi for those who just do not want to deal with it"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -56,6 +56,8 @@ create = [
     "requests",      # GitHub repo metadata, PyPI version checks
     "build",         # PEP 517 build (publish)
     "wheel",         # wheel building (publish)
+    # twine reads the wheel with it: older ones refuse metadata 2.5, which hatchling writes
+    "packaging>=26.0",
     "ruamel.yaml",   # round-tripping GitHub Actions YAML (CI migration tools)
     "tomlkit",       # comment-preserving pyproject edits (wads-secrets)
 ]
