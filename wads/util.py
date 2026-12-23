@@ -1,12 +1,15 @@
 """wads util"""
 
+import glob
 import re
 from itertools import chain
 import pkgutil
 from warnings import warn
 from functools import partial
 import os
+import shlex
 import subprocess
+from collections.abc import Sequence
 
 standard_lib_dir = os.path.dirname(os.__file__)
 path_sep = os.path.sep
@@ -22,12 +25,50 @@ def ensure_no_slash_suffix(s: str):
     return s.rstrip(path_sep)
 
 
-def _build_git_command(command: str = "status", work_tree=".", git_dir=None):
-    if command.startswith("git "):
+# What a shell takes literally: an escaped character, or a quoted part.
+_QUOTED_RE = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL)
+# Stand-ins (private-use characters) for the quoted pattern characters.
+_QUOTED_MAGIC = str.maketrans("*?[", "\ue000\ue001\ue002")
+_AS_CHARACTER = str.maketrans("\ue000\ue001\ue002", "*?[")
+_AS_GLOB = str.maketrans({"\ue000": "[*]", "\ue001": "[?]", "\ue002": "[[]"})
+
+
+def split_command(command: str, *, folder: str = ".") -> list[str]:
+    """Split a command into arguments at its spaces, minding quotes and file patterns.
+
+    Quotes and backslashes work as in a shell. An unquoted pattern (``*``, ``?``,
+    ``[...]``) is replaced by the names it matches in ``folder``, where a name that
+    starts with a dot needs a pattern that does too; one that matches nothing stays as
+    it is. A name that starts with ``-`` or ``:`` is given as ``./name``, so that it is
+    not read as an option. On Windows patterns are left to the command, as cmd.exe does.
+    Nothing else is special: not ``~``, ``#``, ``$NAME``, ``&&``, ``|`` or ``>``.
+
+    >>> split_command("commit -m 'all of *'")
+    ['commit', '-m', 'all of *']
+    """
+    if os.name == "nt":
+        return shlex.split(command)
+    marked = _QUOTED_RE.sub(lambda m: m[0].translate(_QUOTED_MAGIC), command)
+    arguments = []
+    for word in shlex.split(marked):
+        found = []
+        if glob.has_magic(word):
+            found = sorted(glob.glob(word.translate(_AS_GLOB), root_dir=folder))
+        arguments += [f"./{name}" if name[0] in "-:" else name for name in found] or [
+            word.translate(_AS_CHARACTER)
+        ]
+    return arguments
+
+
+def _build_git_command(
+    command: str | Sequence[str] = "status", work_tree=".", git_dir=None
+) -> list[str]:
+    arguments = split_command(command) if isinstance(command, str) else list(command)
+    if arguments[:1] == ["git"]:
         warn(
             "You don't need to start your command with 'git '. I know it's a git command. Removing that prefix"
         )
-        command = command[len("git ") :]
+        arguments = arguments[1:]
     work_tree = os.path.abspath(os.path.expanduser(work_tree))
     if git_dir is None:
         git_dir = os.path.join(work_tree, ".git")
@@ -35,13 +76,18 @@ def _build_git_command(command: str = "status", work_tree=".", git_dir=None):
     git_dir = ensure_no_slash_suffix(git_dir)
     if not git_dir.endswith(".git"):
         warn(f"git_dir doesn't end with `.git`: {git_dir}")
-    return f'git --git-dir="{git_dir}" --work-tree="{work_tree}" {command}'
+    return ["git", f"--git-dir={git_dir}", f"--work-tree={work_tree}", *arguments]
 
 
-def git(command: str = "status", work_tree=".", git_dir=None):
+def git(command: str | Sequence[str] = "status", work_tree=".", git_dir=None):
     """Launch git commands.
 
-    :param command: git command (e.g. 'status', 'branch', 'commit -m "blah"', 'push', etc.)
+    git runs with a list of arguments and no shell. A string is split by
+    :func:`split_command` (quote a Windows path, for its backslashes; an unclosed quote
+    raises ``ValueError``); pass a list when an argument is a variable.
+
+    :param command: git command (e.g. 'status', 'branch', 'commit -m "blah"', 'push', etc.),
+        or the list of its arguments (e.g. ``["commit", "-m", message]``)
     :param work_tree: The work_tree directory (i.e. where the project is)
     :param git_dir: The .git directory (usually, and by default, will be taken to be "{work_tree}/.git/"
     :return: What ever the command line returns (decoded to string)
@@ -53,8 +99,7 @@ def git(command: str = "status", work_tree=".", git_dir=None):
     git --git-dir=/path/to/my/directory/.git/ --work-tree=/path/to/my/directory/ commit -m 'something'
 
     """
-    command_str = _build_git_command(command, work_tree, git_dir)
-    r = subprocess.check_output(command_str, shell=True)
+    r = subprocess.check_output(_build_git_command(command, work_tree, git_dir))
     if isinstance(r, bytes):
         r = r.decode()
     return r.strip()
