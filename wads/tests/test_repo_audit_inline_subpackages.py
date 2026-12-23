@@ -13,7 +13,7 @@ _PYPROJECT = (
 
 
 def _findings(tmp_path, workflow_path, *, edit=lambda text: text):
-    (tmp_path / ".github" / "workflows").mkdir(parents=True)
+    (tmp_path / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
     (tmp_path / ".github" / "workflows" / "ci.yml").write_text(
         edit(Path(workflow_path).read_text())
     )
@@ -29,6 +29,17 @@ def test_an_old_inline_ci_with_subpackages_is_flagged(tmp_path):
 
     (finding,) = _findings(tmp_path, github_ci_uv_path, edit=before)
     assert finding["severity"] == "HIGH" and "rust" in finding["summary"]
+
+
+def test_an_old_inline_ci_beside_a_workflow_that_releases_them_is_fine(tmp_path):
+    def before(text):
+        return text.replace("/subpackage-release.yml@", "/other.yml@")
+
+    folder = tmp_path / ".github" / "workflows"
+    assert len(_findings(tmp_path, github_ci_uv_path, edit=before)) == 1
+    call = "uses: i2mint/wads/.github/workflows/subpackage-release.yml@master"
+    (folder / "rust.yml").write_text(f"jobs:\n  rust:\n    {call}\n")
+    assert _findings(tmp_path, github_ci_uv_path, edit=before) == []
 
 
 def test_todays_inline_ci_with_subpackages_is_fine(tmp_path):

@@ -1,7 +1,10 @@
 name: Subpackage release (maturin)
 # The releases of a repository's subpackages ([[tool.wads.ci.packages]]): which of them release
 # and at which version, their wheels, their publication.
-# Called by uv-ci.yml's `subpackage-release` job, and by nothing else.
+# Called by uv-ci.yml's `subpackage-release` job, and by the one of the inline template
+# (wads/data/github_ci_uv.yml), which people copy: a copy stays as it is and calls this file at
+# @master. So this file is never renamed, no input or secret of it is removed or made required,
+# and a key of `config` that is new here may be missing.
 #
 # Why a workflow of its own: as for native-release.yml. The versions are picked BEFORE the
 # wheels are built and used when they are published, and `concurrency` holds one job. With only

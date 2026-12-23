@@ -1,6 +1,9 @@
 name: Native release (maturin)
 # The release of a native (maturin) package: its version, its wheels, its publication.
-# Called by uv-ci.yml's `native-release` job, and by nothing else.
+# Called by uv-ci.yml's `native-release` job, and by the one of the inline template
+# (wads/data/github_ci_uv.yml), which people copy: a copy stays as it is and calls this file at
+# @master. So this file is never renamed, no input or secret of it is removed or made required,
+# and a key of `config` that is new here may be missing.
 #
 # Why a workflow of its own: the version is computed BEFORE the wheels are built, and
 # used when they are published. `concurrency` holds one job, so with three jobs in uv-ci.yml

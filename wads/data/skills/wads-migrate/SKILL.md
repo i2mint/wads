@@ -13,7 +13,7 @@ Wads manages Python project packaging and CI/CD. Projects exist in four formats:
 |---|---|---|---|
 | **Old** | no — `setup.cfg` | old template | `setup-to-pyproject` then `ci-to-uv` |
 | **2025** | yes | `github_ci_publish_2025.yml` (inline) | `ci-to-uv` |
-| **Modern uv (inline)** | yes | `github_ci_uv.yml` (inline, ~250 lines) | `ci-to-stub` |
+| **Modern uv (inline)** | yes | `github_ci_uv.yml` (inline) | `ci-to-stub` |
 | **Modern uv (stub)** ★ | yes | 5-line stub → `i2mint/wads/.github/workflows/uv-ci.yml` | done |
 
 The current default for new projects is the **stub**. The inline form is kept

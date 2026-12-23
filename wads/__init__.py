@@ -29,7 +29,8 @@ github_ci_tpl_deploy_path = rjoin(data_dir, "github_ci_tpl_deploy.yml")
 github_ci_tpl_publish_path = rjoin(data_dir, "github_ci_tpl_publish.yml")
 # New CI workflow for 2025:
 github_ci_publish_2025_path = rjoin(data_dir, "github_ci_publish_2025.yml")
-# UV-based CI workflow — inline template (full ~250 lines, self-contained):
+# UV-based CI workflow — inline template (every job written out, except
+# the native and subpackage releases, which it calls in i2mint/wads):
 github_ci_uv_path = rjoin(data_dir, "github_ci_uv.yml")
 # UV-based CI workflow — stub that calls the reusable workflow in i2mint/wads:
 # this is the SSOT default for new projects since wads 0.1.82. The inline

@@ -41,7 +41,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from wads.ci_config import releases_subpackages
+from wads.ci_config import subpackages_without_reusable_workflow
 from wads.ci_trigger import inline_trigger_gate, stub_markers
 from wads.install_system_deps import unix_only_check_warnings
 
@@ -565,13 +565,15 @@ def audit_ci(repo, rep):
         audit_inline_trigger_gate(repo, rep, text)
         audit_inline_old_shape(rep, text)
         sub_dirs = _subpackage_dirs(repo)
-        if sub_dirs and not releases_subpackages(text):
+        if sub_dirs and subpackages_without_reusable_workflow(
+            read_pyproject(repo) or {}, repo
+        ):
             rep.add(
                 "HIGH",
                 "ci",
-                f"[[tool.wads.ci.packages]] lists {', '.join(sub_dirs)} but this inline "
-                "uv CI has no subpackage jobs (it predates them): those packages are "
-                "never released. Re-copy wads/data/github_ci_uv.yml, or switch to the "
+                f"[[tool.wads.ci.packages]] lists {', '.join(sub_dirs)} but no "
+                "workflow has the subpackage jobs (this inline CI predates them): those "
+                "packages are never released. Re-copy wads/data/github_ci_uv.yml, or switch to the "
                 "stub (`wads-migrate ci-to-stub`)",
                 "wads-migrate",
             )

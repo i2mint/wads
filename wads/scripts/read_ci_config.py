@@ -313,8 +313,8 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
                 "::warning title=Subpackages not released::[[tool.wads.ci.packages]] is "
                 "set, but no workflow calls the reusable uv-ci.yml or "
                 "subpackage-release.yml (an inline copy that predates it), so nothing is "
-                "released from those directories. Convert with `wads-migrate ci-to-stub` "
-                "(see i2mint/wads#253)."
+                "released from those directories. Convert with `wads-migrate ci-to-stub`, "
+                "or copy wads/data/github_ci_uv.yml again (see i2mint/wads#253)."
             )
 
         # check.windows commands cmd.exe cannot run, e.g. `which` (i2mint/wads#192),

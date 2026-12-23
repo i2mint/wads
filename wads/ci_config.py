@@ -1607,24 +1607,15 @@ def pytest_arg_paths(data: dict, repo_dir: str | Path = ".") -> list[str]:
     return paths
 
 
-#: A ``uses:`` line calling the reusable workflow, or the one it releases subpackages with
-#: (any pin), or a hand-mirrored ``sub-plan:`` job. Matches the call, not the name: the
-#: inline template mentions ``uv-ci.yml`` in a comment.
+#: A ``uses:`` line calling the reusable workflow (any pin, or a repo's own copy), or wads'
+#: workflow it releases subpackages with, or a hand-mirrored ``sub-plan:`` job. Matches the
+#: call, not the name: the inline template mentions ``uv-ci.yml`` in a comment.
 _REUSABLE_CALL_RE = re.compile(
-    r"^[ \t-]*(?:uses:\s*\S*\.github/workflows/(?:uv-ci|subpackage-release)\.yml|sub-plan:)",
-    re.MULTILINE,
+    r"""^[ \t-]*(?:uses:\s*\S*(?:\.github/workflows/uv-ci
+        |i2mint/wads/\.github/workflows/subpackage-release)\.yml(?=[@\s'"]|$)
+        |sub-plan:)""",
+    re.MULTILINE | re.VERBOSE,
 )
-
-
-def releases_subpackages(workflow_text: str) -> bool:
-    """Whether a workflow file has the jobs that release ``[[tool.wads.ci.packages]]``.
-
-    >>> releases_subpackages('uses: i2mint/wads/.github/workflows/uv-ci.yml@master')
-    True
-    >>> releases_subpackages('# a copy of uv-ci.yml')
-    False
-    """
-    return bool(_REUSABLE_CALL_RE.search(workflow_text))
 
 
 def subpackages_without_reusable_workflow(
@@ -1660,7 +1651,7 @@ def subpackages_without_reusable_workflow(
         return False
     for workflow in workflows:
         text = workflow.read_text(encoding="utf-8", errors="ignore")
-        if releases_subpackages(text):
+        if _REUSABLE_CALL_RE.search(text):
             return False
     return True
 

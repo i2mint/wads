@@ -2,7 +2,7 @@
 
 A package built with `maturin <https://www.maturin.rs/>`_ (a Rust/PyO3 extension) needs one
 wheel per platform, built on that platform's runner, where a pure-Python package needs one
-``uv build``. The reusable workflow (``uv-ci.yml``) has a native path for it (issue #166),
+``uv build``. The reusable workflow (``uv-ci.yml``) and the inline template have a native path for it (issue #166),
 and every job on that path is gated on the setup job's ``native`` output, so pure-Python
 repos run exactly what they ran before.
 

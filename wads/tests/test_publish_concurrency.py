@@ -43,12 +43,9 @@ def test_publish_is_queued_per_repo_and_branch(workflow):
 def test_only_publish_is_serialized(workflow):
     jobs = _jobs(workflow)
     grouped = sorted(name for name, job in jobs.items() if "concurrency" in job)
-    # native-release (#166, reusable workflow only) shares publish's queue; the subpackages
+    # native-release (#166) shares publish's queue; the subpackages
     # (#220) have one of their own, so their wheels never block the root.
-    assert grouped in (
-        ["publish"],
-        ["native-release", "publish", "subpackage-release"],
-    )
+    assert grouped == ["native-release", "publish", "subpackage-release"]
     for name in grouped:
         if name == "subpackage-release":
             root = jobs["publish"]["concurrency"]

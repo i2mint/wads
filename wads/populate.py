@@ -1374,7 +1374,7 @@ def _resolve_ci_def_and_tpl_path(
                 ci_tpl_path = github_ci_tpl_deploy_path
             else:  # project_type == 'lib', etc.
                 # SSOT default: ship the 5-line stub that calls the reusable
-                # workflow in i2mint/wads. The inline ~250-line template
+                # workflow in i2mint/wads. The inline template
                 # (github_ci_uv_path) remains the escape valve for repos that
                 # need to customize CI beyond [tool.wads.ci.*].
                 print(f"project_type is {project_type}")
