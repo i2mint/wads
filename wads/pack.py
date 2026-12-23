@@ -424,11 +424,10 @@ def go(
     except UploadFailed as e:
         again = shlex.join(["pack", "twine-upload-dist", str(pkg_dir)])
         if twine_upload_options_str:  # not repeated: they can hold a password
-            again += " --options-str=<the options given here>"
+            again += " --options-str='<the options given here>'"
         raise UploadFailed(
             f"{e}. Nothing was committed, and the version in the config file is now "
             f"{version}. If dist/ holds it, upload it with: {again}\nthen commit. "
-            "(--options-str=--skip-existing passes over files that are already up.) "
             "If the index has this version, run `pack go` again for a new number"
         ) from None
 

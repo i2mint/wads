@@ -149,7 +149,7 @@ def test_go_stops_at_a_failed_upload(released, monkeypatch):
         released(3, "go", "--answer-yes-to-all-prompts")
     said = stopped.value.code
     assert "exit code: 3" in said and "in the config file is now 0.1.1." in said
-    assert "Nothing was committed" in said and "--options-str=--skip-existing" in said
+    assert "Nothing was committed" in said and "--options-str" not in said
     assert f"with: pack twine-upload-dist {released.folder}\nthen commit" in said
     assert _git(released.folder, "log", "--format=%s").splitlines() == ["first"]
     assert _state(released.folder) == (["first"], True)
@@ -176,7 +176,7 @@ def test_the_options_reach_twine_and_a_password_is_not_printed(released, capsys)
     with pytest.raises(SystemExit) as stopped:
         released(1, *GO, f"--twine-upload-options-str={options}")
     assert released.uploads == [(options.split(), ["pkg-0.1.1.tar.gz"])]
-    assert "--options-str=<the options given here>" in stopped.value.code
+    assert "--options-str='<the options given here>'" in stopped.value.code
     said = capsys.readouterr()
     assert "hunter2" not in stopped.value.code + said.out + said.err
 
