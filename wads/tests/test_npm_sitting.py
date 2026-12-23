@@ -402,6 +402,15 @@ def test_an_existing_github_release_without_a_run_is_reported(world):
         assert "exists and published nothing" in " ".join(world.text.split())
 
 
+def test_a_failed_github_release_on_an_older_commit_says_so(world):
+    world.package("a")
+    entry = _entry("a", release={"how": "github-release", "tag": "v1"})
+    world.gh_error = "HTTP 422: Release.tag_name already exists"
+    world.runs["tagged"] = [_run(conclusion="failure")]
+    _sit(world, entry)
+    assert "v1 is on an older commit than main" in " ".join(world.text.split())
+
+
 def test_a_running_github_release_keeps_its_publisher(world):
     world.package("a")
     world.trust["a"] = [{"id": "new", "file": "ci.yml", "repository": "o/r"}]
@@ -430,6 +439,30 @@ def test_a_failed_upload_leaves_its_siblings_unattached(world):
     assert _sit(world, _entry("a", dir="packages/a"), new) == 1
     assert world.calls == ["login"]
     assert "released together with n, which failed" in " ".join(world.text.split())
+
+
+def test_the_table_names_the_culprit_and_what_went_up_before_it(world):
+    for name in "abcn":
+        new = {} if name == "a" else {"npm": None, "main": "0.1.0"}
+        world.package(name, dir=f"packages/{name}", **new)
+    up = {"version": "0.1.0", "first": FIRST}
+    failing, original = [], world.ask
+
+    def ask(argv):
+        if argv[1] == "publish" and "n@" in argv[2]:
+            failing.append(argv)
+            return _done(argv, 1, "npm error code E500\nnpm error 500 Internal")
+        return original(argv)
+
+    world.ask = ask
+    _sit(
+        world,
+        *(_entry(n, dir=f"packages/{n}", **({} if n == "a" else up)) for n in "abcn"),
+    )
+    text = " ".join(world.text.split())
+    assert failing and text.count("released together with n, which failed") >= 2
+    assert "released together with a" not in text
+    assert "0.1.0-rc.0 uploaded; released together with n" in text
 
 
 def test_when_npm_keeps_one_publisher_the_working_one_is_named(world):

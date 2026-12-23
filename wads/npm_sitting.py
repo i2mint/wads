@@ -565,6 +565,7 @@ def look(
         uploaded = record.get(item.package.name).get("uploaded")
         if uploaded and not item.npm.versions:  # npm does not show it yet
             item.npm = OnNpm(versions=(uploaded,), latest=uploaded)
+            item.reason = ""
     pending = [i for i in items if not i.done]
     sources = read_sources([i.package for i in pending], run=run, now=now)
     for item in pending:
@@ -585,22 +586,14 @@ def _hold_incomplete_repositories(items: Sequence[Item]):
 
     One release publishes a whole repository, so a sibling npm refuses fails it for all.
     """
+    blockers = {}  # listed first, so that each names the culprit and not a sibling
     for item in items:
-        if not item.open or item.finished:
-            continue
-        blocker = next(
-            (
-                o
-                for o in items
-                if (o.reason or o.failed)
-                and not o.done
-                and o.package.repo == item.package.repo
-            ),
-            None,
-        )
-        if blocker:
-            why = "failed" if blocker.failed else "is not ready"
-            item.reason = f"released together with {blocker.package.name}, which {why}"
+        if (item.reason or item.failed) and not item.done:
+            why = "failed" if item.failed else "is not ready"
+            blockers.setdefault(item.package.repo, f"{item.package.name}, which {why}")
+    for item in items:
+        if item.open and not item.finished and item.package.repo in blockers:
+            item.reason = f"released together with {blockers[item.package.repo]}"
 
 
 def count_prompts(*, uploads: int, attaches: int) -> tuple[int, int]:
@@ -1059,7 +1052,7 @@ class Sitting:
             self._gh("run", "rerun", str(release["run"]), "-R", repo)
             note(sha)
         elif release["how"] == "github-release":
-            self._github_release(package, head, note=note)
+            return self._github_release(package, head, note=note)
         else:
             self._release_commit(
                 repo,
@@ -1100,6 +1093,12 @@ class Sitting:
             if by_commit:
                 return ""
             raise
+        if failed and head != sha:
+            tag = package.release.get("tag") or "its run"
+            return (
+                f"failed release restarted ({tag} is on an older commit than main: "
+                "if it fails again, the plan needs a new one)"
+            )
         if failed:
             return "failed release restarted"
         # green, or no run at all: give npm and GitHub the time to show it, then start anew
@@ -1112,7 +1111,7 @@ class Sitting:
                 fresh = compared["status"] == "ahead"
         return "release under way" if fresh else ""
 
-    def _github_release(self, package: Package, head: str, *, note: Callable):
+    def _github_release(self, package: Package, head: str, *, note: Callable) -> str:
         """Publish the plan's GitHub release on ``head``, or take up the one there is."""
         repo, tag = package.repo, package.release["tag"]
         try:
@@ -1126,11 +1125,13 @@ class Sitting:
             sha = _gh_json(self.run, f"repos/{repo}/commits/{tag}")["sha"]
             found = _gh_json(self.run, f"repos/{repo}/releases/tags/{tag}")
             since = _time(found["published_at"])
-            if not self._restart(package, sha, since=since, head=head):
+            again = self._restart(package, sha, since=since, head=head)
+            if not again:
                 raise RuntimeError(f"release {tag} exists and published nothing") from e
             note(sha, since)
-        else:
-            note(head)
+            return again
+        note(head)
+        return "release started"
 
     def _release_commit(
         self,
@@ -1296,7 +1297,11 @@ def summarize(items: Sequence[Item]) -> str:
     )
     text += _by_reason(
         "STILL TO DO, not ready this time (run the same command again later):",
-        [(i.package.name, i.reason) for i in items if i.reason],
+        [
+            (i.package.name, f"{i.outcome}; {i.reason}" if i.outcome else i.reason)
+            for i in items
+            if i.reason
+        ],
     )
     waiting = [i for i in items if i.attached_at and not i.done and not i.proven]
     if waiting:
