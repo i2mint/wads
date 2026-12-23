@@ -1694,7 +1694,7 @@ def populate_proj_from_url(
         # Only clone if the directory doesn't exist
         if not os.path.isdir(proj_path):
             _clog(f"cloning {url}...")
-            subprocess.check_output(f"git clone {url}", shell=True).decode()
+            subprocess.check_output(["git", "clone", "--", url])
         else:
             _clog(f"Directory {proj_path} already exists, skipping clone...")
 

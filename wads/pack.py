@@ -27,7 +27,7 @@ If you're crazy (or know what you're doing) just do
 import importlib
 import subprocess
 import pathlib
-from wads.util import git
+from wads.util import git, split_command
 from wads.toml_util import (
     read_pyproject_toml,
     write_pyproject_toml,
@@ -204,7 +204,7 @@ def check_in(
     :param pre_git_hooks: A sequence of git commands to run before the git commit. Defaults to ().
     """
 
-    def ggit(command: str):
+    def ggit(command: str | Sequence[str]):
         r = git(command, work_tree=work_tree, git_dir=git_dir)
         clog(verbose, r, log_func=print)
         return r
@@ -301,7 +301,7 @@ def check_in(
 
     def commit_changes():
         print_step_title("Commit changes")
-        ggit(f'commit --all --message="{commit_message}"')
+        ggit(["commit", "--all", f"--message={commit_message}"])
 
     def push_changes():
         if not confirm(
@@ -449,18 +449,19 @@ def git_commit_and_push(
         if answer and answer != "Y":
             print("Okay, I'll stop here.")
             return
-    ggit(f"add {what_to_add}")
+    pkg_root = os.path.abspath(os.path.expanduser(pkg_dir))
+    ggit(["-C", pkg_root, "add", *split_command(what_to_add, folder=pkg_root)])
 
     ggit("status")  # show status again
 
-    commit_command = f'commit -m "{version}: {commit_message}"'
+    message = f"{version}: {commit_message}"
     if not answer_yes_to_all_prompts:
-        answer = input(f"Should I {commit_command} and push? ([Y]/n)")
+        answer = input(f'Should I commit -m "{message}" and push? ([Y]/n)')
         if answer and answer != "Y":
             print("Okay, I'll stop here.")
             return
-    ggit(commit_command)
-    ggit(f"push")
+    ggit(["commit", "-m", message])
+    ggit("push")
 
 
 def generate_and_publish_docs(pkg_dir, *, publish_docs_to="github"):
