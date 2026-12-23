@@ -6,7 +6,8 @@ job-level ``concurrency`` group with ``queue: max`` on ``publish`` queues them
 (FIFO); only ``publish`` is grouped, so every merge is still validated in parallel.
 
 A native (maturin) release is three jobs, and the first computes the version, so the job
-that calls all three (``native-release``) is the one queued (issue #200).
+that calls all three (``native-release``) is the one queued (issue #200). So are the releases
+of a repository's subpackages, all in one queue (``subpackage-release``, issue #306).
 """
 
 from pathlib import Path
@@ -42,32 +43,40 @@ def test_publish_is_queued_per_repo_and_branch(workflow):
 def test_only_publish_is_serialized(workflow):
     jobs = _jobs(workflow)
     grouped = sorted(name for name, job in jobs.items() if "concurrency" in job)
-    # native-release (#166, reusable workflow only) shares publish's queue; sub-publish
-    # (#220) queues per subpackage, in a group of its own, so it never blocks the root.
+    # native-release (#166, reusable workflow only) shares publish's queue; the subpackages
+    # (#220) have one of their own, so their wheels never block the root.
     assert grouped in (
         ["publish"],
-        ["native-release", "publish", "sub-publish"],
+        ["native-release", "publish", "subpackage-release"],
     )
     for name in grouped:
-        if name == "sub-publish":
-            group = jobs[name]["concurrency"]["group"]
-            assert group.startswith(jobs["publish"]["concurrency"]["group"] + "-")
-            assert (
-                "matrix.package" in group
-                and jobs[name]["concurrency"]["queue"] == "max"
-            )
+        if name == "subpackage-release":
+            root = jobs["publish"]["concurrency"]
+            assert jobs[name]["concurrency"] == {
+                **root,
+                "group": root["group"] + "-subpackages",
+            }
         else:
             assert jobs[name]["concurrency"] == jobs["publish"]["concurrency"]
     assert "concurrency" not in yaml.safe_load((ROOT / workflow).read_text())
 
 
-def test_a_native_release_holds_the_queue_from_its_version_to_its_upload():
-    """The version is computed first, so it too must wait for the previous release (#200)."""
+@pytest.mark.parametrize(
+    "caller, first, last",
+    [
+        ("native-release", "native-version", "publish-native"),
+        ("subpackage-release", "sub-plan", "sub-publish"),
+    ],
+)
+def test_a_release_holds_the_queue_from_its_version_to_its_upload(caller, first, last):
+    """The version is picked first, so it too must wait for the previous release (#200, #306)."""
     jobs = _jobs(".github/workflows/uv-ci.yml")
-    caller = jobs["native-release"]
-    assert caller["concurrency"] == jobs["publish"]["concurrency"]
-    called = _jobs(caller["uses"].removeprefix("./"))
-    assert set(called) == {"native-version", "native-wheels", "publish-native"}
+    assert "concurrency" in jobs[caller]
+    called_file = jobs[caller]["uses"].removeprefix("./")
+    called = _jobs(called_file)
+    assert [name for name, job in called.items() if "needs" not in job] == [first]
+    assert first in called[last]["needs"]
     assert not set(called) & set(jobs)
-    # A job in the caller's own group would wait for its caller, for ever.
-    assert not any("concurrency" in job for job in called.values())
+    # In the caller's own group it, or a job of it, would wait for its caller, for ever.
+    whole = yaml.safe_load((ROOT / called_file).read_text(encoding="utf-8"))
+    assert not any("concurrency" in level for level in (whole, *called.values()))

@@ -13,6 +13,7 @@ on:
       - "actions/rust-checks/**"
       - "actions/build-native-wheel/**"
       - ".github/workflows/native-release.yml"
+      - ".github/workflows/subpackage-release.yml"
       - "wads/native_build.py"
       - "wads/subpackages.py"
       - "wads/scripts/plan_subpackages.py"

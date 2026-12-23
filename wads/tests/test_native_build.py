@@ -35,6 +35,7 @@ from wads.toml_util import tomllib
 ROOT = Path(__file__).resolve().parents[2]
 UV_CI = ROOT / ".github" / "workflows" / "uv-ci.yml"
 NATIVE_RELEASE = ROOT / ".github" / "workflows" / "native-release.yml"
+SUBPACKAGE_RELEASE = ROOT / ".github" / "workflows" / "subpackage-release.yml"
 SELFTEST = ROOT / ".github" / "workflows" / "native-selftest.yml"
 SCAFFOLD_NAME = "wads_native_scaffold"  # as in native-selftest.yml
 MATURIN = {"build-system": {"build-backend": "maturin"}}
@@ -286,31 +287,39 @@ def test_the_wheels_gate_the_native_release():
     ]
 
 
-def test_the_native_release_is_called_at_this_commit_with_setups_outputs():
-    release = _jobs()["native-release"]
+#: uv-ci.yml's jobs that call a workflow for a whole release, and what they call.
+CALLED = pytest.mark.parametrize(
+    "caller, called",
+    [("native-release", NATIVE_RELEASE), ("subpackage-release", SUBPACKAGE_RELEASE)],
+    ids=["native-release", "subpackage-release"],
+)
+
+
+@CALLED
+def test_a_release_is_called_at_this_commit_with_setups_outputs(caller, called):
+    release = _jobs()[caller]
     # Not @master: a repo that pins wads, and wads' own PRs, get the file of that commit.
-    assert release["uses"] == "./.github/workflows/native-release.yml"
+    assert release["uses"] == f"./.github/workflows/{called.name}"
     assert release["with"] == {"config": "${{ toJSON(needs.setup.outputs) }}"}
-    text = NATIVE_RELEASE.read_text(encoding="utf-8")
+    text = called.read_text(encoding="utf-8")
     read = set(re.findall(r"fromJson\(inputs\.config\)\.([\w-]+)", text))
     assert read and read <= set(_jobs()["setup"]["outputs"])
     assert "needs.setup" not in text
 
 
-def _native_release():
+@CALLED
+def test_a_called_release_declares_what_it_is_given(caller, called):
     # PyYAML reads the key `on` as True
-    return yaml.safe_load(NATIVE_RELEASE.read_text(encoding="utf-8"))
-
-
-def test_the_native_release_declares_what_it_is_given():
-    call = _native_release()[True]["workflow_call"]
-    release = _jobs()["native-release"]
+    call = yaml.safe_load(called.read_text(encoding="utf-8"))[True]["workflow_call"]
+    release = _jobs()[caller]
     assert set(call["inputs"]) == set(release["with"])
     assert (call["inputs"]["config"]["type"], call["inputs"]["config"]["required"]) == (
         "string",
         True,
     )
     assert set(call["secrets"]) == set(release["secrets"])
+    used = set(re.findall(r"secrets\.(\w+)", called.read_text(encoding="utf-8")))
+    assert used - {"GITHUB_TOKEN"} == set(call["secrets"])
     # More than a stub grants would stop every caller at parse time, native or not.
     assert release["permissions"] == {"contents": "write"}
 
@@ -386,17 +395,22 @@ def test_an_old_commit_is_refused_before_its_wheels_are_built():
     assert len(guards[0]) == 1 and guards[0] == guards[1]
 
 
-def test_the_native_release_is_not_given_every_secret():
+@CALLED
+def test_a_called_release_is_not_given_every_secret(caller, called):
     """GitHub may hold a run that hands `toJSON(secrets)` to a called workflow (#74, #101)."""
-    secrets = _jobs()["native-release"]["secrets"]
+    secrets = _jobs()[caller]["secrets"]
     assert not any("tojson" in str(value).lower() for value in secrets.values())
 
 
 @pytest.mark.parametrize("transport", ["named", "json"])
 @pytest.mark.parametrize("token_name", ["PYPI_PASSWORD", "HF_TOKEN"])
-def test_the_native_release_gets_the_pypi_token(transport, token_name):
+def test_a_called_release_gets_the_pypi_token(transport, token_name):
     """Whichever transport the stub uses, and under an alias too."""
     secrets = _jobs()["native-release"]["secrets"]
+    assert _jobs()["subpackage-release"]["secrets"] == {
+        **secrets,
+        "CARGO_REGISTRY_TOKEN": "${{ secrets.CARGO_REGISTRY_TOKEN }}",
+    }
     assert secrets == {
         "PYPI_PASSWORD": (
             "${{ secrets.PYPI_PASSWORD || secrets[fromJson("
@@ -1050,7 +1064,7 @@ def test_when_git_cannot_say_a_subpackage_releases(tmp_path):
 
 def _refuse_a_stale_plan(tmp_path, *, releases):
     """What the step of ``sub-publish`` answers for ``pkg`` planned as 0.1.1."""
-    job = yaml.safe_load(UV_CI.read_text())["jobs"]["sub-publish"]
+    job = _jobs(SUBPACKAGE_RELEASE)["sub-publish"]
     step = next(s for s in job["steps"] if s.get("name") == "Refuse a stale plan")
     output = tmp_path / "output"
     output.write_text("")
@@ -1077,7 +1091,7 @@ def test_a_stale_plan_is_refused_and_one_already_released_is_not(tmp_path):
 
 
 def test_nothing_is_published_unless_the_plan_still_holds():
-    jobs = yaml.safe_load(UV_CI.read_text())["jobs"]
+    jobs = _jobs(SUBPACKAGE_RELEASE)
     assert jobs["sub-plan"]["name"] == "Plan subpackage releases"
     steps = jobs["sub-publish"]["steps"]
     names = [s.get("name") for s in steps]
@@ -1215,8 +1229,11 @@ def test_only_the_first_plan_asks_pypi(tmp_path, flag, code):
         error = f"::error::Subpackage plan failed: {name} 0.1.0"
         assert (error in done.stderr) == bool(code)
     first, again = (
-        [s for s in _jobs()[job]["steps"] if "plan-subpackages@" in str(s.get("uses"))]
-        for job in ("sub-plan", "sub-publish")
+        [s for s in steps if "plan-subpackages@" in str(s.get("uses"))]
+        for steps in (
+            _jobs(SUBPACKAGE_RELEASE)[job]["steps"]
+            for job in ("sub-plan", "sub-publish")
+        )
     )
     assert first[0]["with"] == {"check-first-release": "true"}
     assert again and "with" not in again[0]
@@ -1267,31 +1284,51 @@ def test_a_pypi_that_does_not_answer_is_a_warning(monkeypatch, capsys, answer, w
 
 
 def test_uv_ci_subpackage_jobs_are_gated_on_the_setup_output():
-    jobs = yaml.safe_load(UV_CI.read_text())["jobs"]
-    for name in ("sub-plan",):
-        assert "needs.setup.outputs.subpackages != '[]'" in jobs[name]["if"]
+    uv_ci, jobs = _jobs(), _jobs(SUBPACKAGE_RELEASE)
+    caller = uv_ci["subpackage-release"]
+    listed = "needs.setup.outputs.subpackages"
+    assert caller["if"] == uv_ci["native-release"]["if"].replace(
+        "needs.setup.outputs.native == 'true'", f"{listed} != '[]' && {listed} != ''"
+    )
+    assert caller["needs"] == ["setup", "validation"]
     # the chain: plan -> wheels -> publish; the root jobs do not wait on any of it
     assert "sub-plan" in jobs["sub-wheels"]["needs"]
     assert {"sub-plan", "sub-wheels"} <= set(jobs["sub-publish"]["needs"])
-    for root in ("publish", "native-release"):
-        assert not {"sub-plan", "sub-wheels", "sub-publish"} & set(jobs[root]["needs"])
+    for name, job in uv_ci.items():
+        assert "subpackage-release" not in job.get("needs", ()), name
     # the root's wheel collector (wheels-*) never picks up a subpackage's wheels
-    assert "artifact-prefix: subwheels-" in UV_CI.read_text()
+    assert "artifact-prefix: subwheels-" in SUBPACKAGE_RELEASE.read_text()
+
+
+def test_sub_publish_shares_its_first_steps_and_its_token_with_publish():
+    """Written out in each file (YAML anchors do not cross files), and kept equal."""
+    shared = [
+        s
+        for s in _jobs(NATIVE_RELEASE)["publish-native"]["steps"]
+        if s.get("name", s.get("uses"))
+        in {
+            "actions/checkout@v6",
+            "Refuse a re-run of an old commit",
+            "Set up uv",
+            "Resolve PyPI token",
+        }
+    ]
+    assert len(shared) == 4
+    steps = _jobs(SUBPACKAGE_RELEASE)["sub-publish"]["steps"]
+    assert steps[:3] == shared[:3] and shared[3] in steps
 
 
 def test_sub_publish_is_idempotent_on_rerun():
     """A re-run after a partial release skips the files PyPI has and the tag already pushed (#252)."""
-    text = UV_CI.read_text()
-    sub = text[text.index("  sub-publish:") : text.index("  github-pages:")]
+    text = SUBPACKAGE_RELEASE.read_text()
+    sub = text[text.index("  sub-publish:") :]
     assert "check-url: https://pypi.org/simple/" in sub
     assert 'skip-existing: "true"' in sub
 
 
 def test_subpackage_rust_checks_gate_the_wheels(tmp_path):
     """Each releasing subpackage's Rust checks run before its wheels are built (#251)."""
-    import yaml
-
-    jobs = yaml.safe_load(UV_CI.read_text())["jobs"]
+    jobs = _jobs(SUBPACKAGE_RELEASE)
     assert "sub-rust-checks" in jobs["sub-wheels"]["needs"]
     assert "sub-rust-checks" in jobs["sub-publish"]["needs"]
     uses = [s.get("uses", "") for s in jobs["sub-rust-checks"]["steps"]]
@@ -1300,9 +1337,7 @@ def test_subpackage_rust_checks_gate_the_wheels(tmp_path):
 
 def test_subpackage_crates_jobs_run_before_its_pypi_publish():
     """A subpackage's publish_crates feed per-package crates jobs, before sub-publish (#256)."""
-    import yaml
-
-    jobs = yaml.safe_load(UV_CI.read_text())["jobs"]
+    jobs = _jobs(SUBPACKAGE_RELEASE)
     assert "sub-crates-dry-run" in jobs["sub-crates"]["needs"]
     assert "sub-rust-checks" in jobs["sub-crates"]["needs"]
     assert "sub-crates" in jobs["sub-publish"]["needs"]  # crates.io, then PyPI
@@ -1317,7 +1352,7 @@ def test_subpackage_crates_jobs_run_before_its_pypi_publish():
         )
     # the root path's crates jobs stay out of the subpackage chain
     assert not {"sub-crates", "sub-crates-dry-run"} & set(
-        jobs["native-release"]["needs"]
+        _jobs()["native-release"]["needs"]
     )
 
 
