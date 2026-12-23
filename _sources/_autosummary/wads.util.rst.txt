@@ -20,5 +20,6 @@ wads.util
       mk_import_root_replacer
       mk_replacer_from_dict
       replace_import_names
+      split_command
       standard_lib_module_names
    

@@ -345,7 +345,10 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.util.replace_import_names" title="wads.util.replace_import_names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">replace_import_names</span></code></a>(source_store, from_to_dict)</p></td>
 <td><p>Replace import names.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">standard_lib_module_names</span></code>([...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.util.split_command" title="wads.util.split_command"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_command</span></code></a>(command, *[, folder])</p></td>
+<td><p>Split a command into arguments at its spaces, minding quotes and file patterns.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">standard_lib_module_names</span></code>([...])</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -398,10 +401,14 @@ object name.</p>
 <dt class="sig sig-object py" id="wads.util.git">
 <span class="sig-prename descclassname"><span class="pre">wads.util.</span></span><span class="sig-name descname"><span class="pre">git</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">command</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'status'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">work_tree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">git_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/util.html#git"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.util.git" title="Link to this definition">¶</a></dt>
 <dd><p>Launch git commands.</p>
+<p>git runs with a list of arguments and no shell. A string is split by
+<a class="reference internal" href="#wads.util.split_command" title="wads.util.split_command"><code class="xref py py-func docutils literal notranslate"><span class="pre">split_command()</span></code></a> (quote a Windows path, for its backslashes; an unclosed quote
+raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>); pass a list when an argument is a variable.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>command</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – git command (e.g. ‘status’, ‘branch’, ‘commit -m “blah”’, ‘push’, etc.)</p></li>
+<li><p><strong>command</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sequence</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – git command (e.g. ‘status’, ‘branch’, ‘commit -m “blah”’, ‘push’, etc.),
+or the list of its arguments (e.g. <code class="docutils literal notranslate"><span class="pre">[&quot;commit&quot;,</span> <span class="pre">&quot;-m&quot;,</span> <span class="pre">message]</span></code>)</p></li>
 <li><p><strong>work_tree</strong> – The work_tree directory (i.e. where the project is)</p></li>
 <li><p><strong>git_dir</strong> – The .git directory (usually, and by default, will be taken to be “{work_tree}/.git/”</p></li>
 </ul>
@@ -575,6 +582,27 @@ So you can use this instead.</p>
 </dl>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.util.split_command">
+<span class="sig-prename descclassname"><span class="pre">wads.util.</span></span><span class="sig-name descname"><span class="pre">split_command</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">command</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">folder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/util.html#split_command"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.util.split_command" title="Link to this definition">¶</a></dt>
+<dd><p>Split a command into arguments at its spaces, minding quotes and file patterns.</p>
+<p>Quotes and backslashes work as in a shell. An unquoted pattern (<code class="docutils literal notranslate"><span class="pre">*</span></code>, <code class="docutils literal notranslate"><span class="pre">?</span></code>,
+<code class="docutils literal notranslate"><span class="pre">[...]</span></code>) is replaced by the names it matches in <code class="docutils literal notranslate"><span class="pre">folder</span></code>, where a name that
+starts with a dot needs a pattern that does too; one that matches nothing stays as
+it is. A name that starts with <code class="docutils literal notranslate"><span class="pre">-</span></code> or <code class="docutils literal notranslate"><span class="pre">:</span></code> is given as <code class="docutils literal notranslate"><span class="pre">./name</span></code>, so that it is
+not read as an option. On Windows patterns are left to the command, as cmd.exe does.
+Nothing else is special: not <code class="docutils literal notranslate"><span class="pre">~</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>, <code class="docutils literal notranslate"><span class="pre">$NAME</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;&amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">|</span></code> or <code class="docutils literal notranslate"><span class="pre">&gt;</span></code>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">split_command</span><span class="p">(</span><span class="s2">"commit -m 'all of *'"</span><span class="p">)</span>
+<span class="go">['commit', '-m', 'all of *']</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 
         </article>
@@ -636,6 +664,7 @@ So you can use this instead.</p>
 <li><a class="reference internal" href="#wads.util.mk_import_root_replacer"><code class="docutils literal notranslate"><span class="pre">mk_import_root_replacer()</span></code></a></li>
 <li><a class="reference internal" href="#wads.util.mk_replacer_from_dict"><code class="docutils literal notranslate"><span class="pre">mk_replacer_from_dict()</span></code></a></li>
 <li><a class="reference internal" href="#wads.util.replace_import_names"><code class="docutils literal notranslate"><span class="pre">replace_import_names()</span></code></a></li>
+<li><a class="reference internal" href="#wads.util.split_command"><code class="docutils literal notranslate"><span class="pre">split_command()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -647,7 +676,7 @@ So you can use this instead.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=ed3c74dc"></script>
+</div><script src="../_static/documentation_options.js?v=447c00ba"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

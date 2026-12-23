@@ -17,6 +17,7 @@ wads util
 | [`mk_import_root_replacer`](#wads.util.mk_import_root_replacer)(from_to_dict)            | Make a function that does multiple import name replacements.                         |
 | [`mk_replacer_from_dict`](#wads.util.mk_replacer_from_dict)(from_to_dict)              | Make a function that does multiple replacements (in a single pass).                  |
 | [`replace_import_names`](#wads.util.replace_import_names)(source_store, from_to_dict) | Replace import names.                                                                |
+| [`split_command`](#wads.util.split_command)(command, \*[, folder])             | Split a command into arguments at its spaces, minding quotes and file patterns.      |
 | `standard_lib_module_names`([...])                                                                |                                                                                      |
 
 ### wads.util.find_obj(\*module_and_obj_names)
@@ -63,8 +64,13 @@ See discussion: [https://github.com/i2mint/wads/discussions/10](https://github.c
 
 Launch git commands.
 
+git runs with a list of arguments and no shell. A string is split by
+[`split_command()`](#wads.util.split_command) (quote a Windows path, for its backslashes; an unclosed quote
+raises `ValueError`); pass a list when an argument is a variable.
+
 * **Parameters:**
-  * **command** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – git command (e.g. ‘status’, ‘branch’, ‘commit -m “blah”’, ‘push’, etc.)
+  * **command** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – git command (e.g. ‘status’, ‘branch’, ‘commit -m “blah”’, ‘push’, etc.),
+    or the list of its arguments (e.g. `["commit", "-m", message]`)
   * **work_tree** – The work_tree directory (i.e. where the project is)
   * **git_dir** – The .git directory (usually, and by default, will be taken to be “{work_tree}/.git/”
 * **Returns:**
@@ -214,3 +220,22 @@ For examples, see the mk_import_root_replacer helper function.
   * **replacer_factory** – makes the replacer = replacer_factory(from_to_dict)
   * **add_comment_at_the_end_of_lines_replaced** – True/False or an actual string to add at the end of replaced lines
 * **Returns:**
+
+### wads.util.split_command(command, `*`, folder='.')
+
+Split a command into arguments at its spaces, minding quotes and file patterns.
+
+Quotes and backslashes work as in a shell. An unquoted pattern (`*`, `?`,
+`[...]`) is replaced by the names it matches in `folder`, where a name that
+starts with a dot needs a pattern that does too; one that matches nothing stays as
+it is. A name that starts with `-` or `:` is given as `./name`, so that it is
+not read as an option. On Windows patterns are left to the command, as cmd.exe does.
+Nothing else is special: not `~`, `#`, `$NAME`, `&&`, `|` or `>`.
+
+```pycon
+>>> split_command("commit -m 'all of *'")
+['commit', '-m', 'all of *']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]

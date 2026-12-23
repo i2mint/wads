@@ -1,4 +1,4 @@
-> built 2026-12-23 01:31 UTC from bf352d5 (master) · wads 0.2.134. Details: build_info.json
+> built 2026-12-23 04:23 UTC from 1ab03c9 (master) · wads 0.2.135. Details: build_info.json
 
 # index.html.md
 
@@ -9967,6 +9967,7 @@ wads util
 | [`mk_import_root_replacer`](_autosummary/wads.util.html.md#wads.util.mk_import_root_replacer)(from_to_dict)            | Make a function that does multiple import name replacements.                         |
 | [`mk_replacer_from_dict`](_autosummary/wads.util.html.md#wads.util.mk_replacer_from_dict)(from_to_dict)              | Make a function that does multiple replacements (in a single pass).                  |
 | [`replace_import_names`](_autosummary/wads.util.html.md#wads.util.replace_import_names)(source_store, from_to_dict) | Replace import names.                                                                |
+| [`split_command`](_autosummary/wads.util.html.md#wads.util.split_command)(command, \*[, folder])             | Split a command into arguments at its spaces, minding quotes and file patterns.      |
 | `standard_lib_module_names`([...])                                                                |                                                                                      |
 
 ### wads.util.find_obj(\*module_and_obj_names)
@@ -10013,8 +10014,13 @@ See discussion: [https://github.com/i2mint/wads/discussions/10](https://github.c
 
 Launch git commands.
 
+git runs with a list of arguments and no shell. A string is split by
+[`split_command()`](_autosummary/wads.util.html.md#wads.util.split_command) (quote a Windows path, for its backslashes; an unclosed quote
+raises `ValueError`); pass a list when an argument is a variable.
+
 * **Parameters:**
-  * **command** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – git command (e.g. ‘status’, ‘branch’, ‘commit -m “blah”’, ‘push’, etc.)
+  * **command** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Sequence`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – git command (e.g. ‘status’, ‘branch’, ‘commit -m “blah”’, ‘push’, etc.),
+    or the list of its arguments (e.g. `["commit", "-m", message]`)
   * **work_tree** – The work_tree directory (i.e. where the project is)
   * **git_dir** – The .git directory (usually, and by default, will be taken to be “{work_tree}/.git/”
 * **Returns:**
@@ -10164,6 +10170,25 @@ For examples, see the mk_import_root_replacer helper function.
   * **replacer_factory** – makes the replacer = replacer_factory(from_to_dict)
   * **add_comment_at_the_end_of_lines_replaced** – True/False or an actual string to add at the end of replaced lines
 * **Returns:**
+
+### wads.util.split_command(command, `*`, folder='.')
+
+Split a command into arguments at its spaces, minding quotes and file patterns.
+
+Quotes and backslashes work as in a shell. An unquoted pattern (`*`, `?`,
+`[...]`) is replaced by the names it matches in `folder`, where a name that
+starts with a dot needs a pattern that does too; one that matches nothing stays as
+it is. A name that starts with `-` or `:` is given as `./name`, so that it is
+not read as an option. On Windows patterns are left to the command, as cmd.exe does.
+Nothing else is special: not `~`, `#`, `$NAME`, `&&`, `|` or `>`.
+
+```pycon
+>>> split_command("commit -m 'all of *'")
+['commit', '-m', 'all of *']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 
 # _autosummary/wads.version_sync.html.md
@@ -10721,18 +10746,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 01:31 UTC** from commit bf352d5 on branch master, for **wads 0.2.134** (from pyproject.toml).
+This documentation was built on **2026-12-23 04:23 UTC** from commit 1ab03c9 on branch master, for **wads 0.2.135** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.134) is behind the latest release on PyPI (0.2.135): `pip install wads` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | bf352d540c70994619be8c22e541333aeeda019e |
+| Commit              | 1ab03c96177b353c050ceef4d8eddef47fa9d74b |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10743,9 +10766,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51218460834                                                                   |
+| Run          | 51245719572                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | bf352d540c70994619be8c22e541333aeeda019e (in the history of the built commit) |
+| Event commit | 1ab03c96177b353c050ceef4d8eddef47fa9d74b (in the history of the built commit) |
 
 ## Tools
 
@@ -10770,13 +10793,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.2.135, newer than the documented version (0.2.134).
+Latest release: 0.2.135, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout bf352d540c70994619be8c22e541333aeeda019e
+git checkout 1ab03c96177b353c050ceef4d8eddef47fa9d74b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

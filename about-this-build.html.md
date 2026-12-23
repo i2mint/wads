@@ -1,17 +1,15 @@
 # About this build
 
-This documentation was built on **2026-12-23 01:31 UTC** from commit bf352d5 on branch master, for **wads 0.2.134** (from pyproject.toml).
+This documentation was built on **2026-12-23 04:23 UTC** from commit 1ab03c9 on branch master, for **wads 0.2.135** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.134) is behind the latest release on PyPI (0.2.135): `pip install wads` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | bf352d540c70994619be8c22e541333aeeda019e |
+| Commit              | 1ab03c96177b353c050ceef4d8eddef47fa9d74b |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,9 +20,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51218460834                                                                   |
+| Run          | 51245719572                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | bf352d540c70994619be8c22e541333aeeda019e (in the history of the built commit) |
+| Event commit | 1ab03c96177b353c050ceef4d8eddef47fa9d74b (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +47,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.2.135, newer than the documented version (0.2.134).
+Latest release: 0.2.135, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout bf352d540c70994619be8c22e541333aeeda019e
+git checkout 1ab03c96177b353c050ceef4d8eddef47fa9d74b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -2022,7 +2022,7 @@
         <span class="c1"># Only clone if the directory doesn't exist</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">proj_path</span><span class="p">):</span>
             <span class="n">_clog</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cloning </span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
-            <span class="n">subprocess</span><span class="o">.</span><span class="n">check_output</span><span class="p">(</span><span class="sa">f</span><span class="s2">"git clone </span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">shell</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+            <span class="n">subprocess</span><span class="o">.</span><span class="n">check_output</span><span class="p">([</span><span class="s2">"git"</span><span class="p">,</span> <span class="s2">"clone"</span><span class="p">,</span> <span class="s2">"--"</span><span class="p">,</span> <span class="n">url</span><span class="p">])</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">_clog</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Directory </span><span class="si">{</span><span class="n">proj_path</span><span class="si">}</span><span class="s2"> already exists, skipping clone..."</span><span class="p">)</span>
 
@@ -2181,7 +2181,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=ed3c74dc"></script>
+</div><script src="../../_static/documentation_options.js?v=447c00ba"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
