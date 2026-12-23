@@ -10,7 +10,9 @@ full history and tags. Prints nothing but GitHub Actions outputs:
   its ``version``).
 
 With ``--check-first-release`` it refuses to plan when a package has no tag yet and PyPI has the
-version it would release, or a higher one (``wads.subpackages.missing_first_tag``, i2mint/wads#256). Only the first plan of a run asks
+version it would release, or a higher one (``wads.subpackages.missing_first_tag``, i2mint/wads#256),
+or when a tagged one would release a version PyPI has already
+(``wads.subpackages.missing_release_tag``). Only the first plan of a run asks
 for it: when ``sub-publish`` plans again, a release that was cut short after its upload is on
 PyPI with no tag, and must still go through.
 
@@ -108,8 +110,9 @@ def pypi_versions(name: str, *, timeout: float = 20) -> list:
 def plan(repo: Path, *, released_versions=lambda name: []) -> tuple[list, list]:
     """``(releases, wheel_matrix)`` for the repo at ``repo``.
 
-    ``released_versions(name)`` gives the versions the index has, asked for a package with no
-    tag. Every package that must be tagged first is named in one error, and nothing is planned.
+    ``released_versions(name)`` gives the versions the index has, asked for each package that
+    would release. Every one that must be tagged first is named in one error, and nothing is
+    planned.
     """
     sub = load_wads_module("subpackages")
     packages = sub.subpackage_configs(
@@ -136,15 +139,18 @@ def plan(repo: Path, *, released_versions=lambda name: []) -> tuple[list, list]:
                 file=sys.stderr,
             )
             continue
+        released = released_versions(package.name)
         if sub.latest_tag_version(tags, package.tag_prefix) is None:
             problem = sub.missing_first_tag(
-                package,
-                committed_version=committed,
-                released=released_versions(package.name),
+                package, committed_version=committed, released=released
             )
-            if problem:
-                problems.append(problem)
-                continue
+        else:
+            problem = sub.missing_release_tag(
+                package, version=version, released=released
+            )
+        if problem:
+            problems.append(problem)
+            continue
         print(f"{package.name}: releasing {version}", file=sys.stderr)
         releases.append(
             {

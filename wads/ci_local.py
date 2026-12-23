@@ -31,7 +31,9 @@ the object the reusable workflow's setup job reads, and runs in order:
 With ``publish=True`` it does what the publish job does in place of the plain build:
 format in place, bump the version with ``isee`` (as CI does), build, ``uv publish``,
 commit, tag and push. Before any of that it refuses on a dirty tree, a branch other than
-the default, a branch behind its remote, or missing PyPI credentials.
+the default, a branch behind its remote, or missing PyPI credentials, and on a native
+(maturin) root package, whose wheels for the other platforms only CI builds. It releases the
+root package alone, and says so when the repo has ``[[tool.wads.ci.packages]]``.
 
 Known differences from CI: the developer's environment passes through to the commands
 (minus PyPI credentials, which only the upload step sees, and minus what the dev shell has
@@ -333,7 +335,7 @@ def plan_ci_local(
     """
     repo = Path(repo)
     config = config if config is not None else CIConfig.from_file(repo)
-    steps = _publish_preconditions() if publish else []
+    steps = _publish_preconditions(config) if publish else []
     if config.env_vars_required:
         steps.append(_required_env_step(config.env_vars_required))
     steps += _quality_steps(config)
@@ -925,8 +927,50 @@ def _check_pypi_token(ctx) -> Optional[str]:
     return None
 
 
-def _publish_preconditions() -> list[Step]:
-    return [
+def _native_root_step(targets: Sequence[str]) -> Step:
+    """Refuse a native root: this machine builds one of the wheels its release has."""
+
+    def check(ctx):
+        return (
+            "the package is native (maturin): a build here has the wheel of this machine "
+            f"only, and its release has {len(targets)} ({', '.join(targets)}). Release "
+            "it with CI, whose native-release jobs build them all"
+        )
+
+    return Step(
+        "pure-Python package",
+        check=check,
+        description="a native package has a wheel per platform, which only CI builds",
+    )
+
+
+def _subpackages_step(dirs: Sequence[str]) -> Step:
+    """Say which subpackages this release leaves out (it never refuses)."""
+    said = (
+        f"not released here: the subpackage(s) in {', '.join(dirs)} "
+        "([[tool.wads.ci.packages]]); CI releases them"
+    )
+
+    def check(ctx):
+        ctx.notes.append(said)
+        return None
+
+    return Step("root package only", check=check, description=said)
+
+
+def _publish_preconditions(config: CIConfig) -> list[Step]:
+    native = native_build_config(config.data)
+    dirs = [
+        str(entry.get("dir"))
+        for entry in config.ci_config.get("packages") or []
+        if isinstance(entry, Mapping)
+    ]
+    steps = []
+    if native is not None:
+        steps.append(_native_root_step([row["name"] for row in native.matrix()]))
+    if dirs:
+        steps.append(_subpackages_step(dirs))
+    return steps + [
         Step(
             "clean working tree",
             check=_check_clean_tree,

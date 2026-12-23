@@ -1164,11 +1164,34 @@ def test_the_first_plan_asks_for_the_tag_of_a_package_already_on_pypi(tmp_path):
     first, second = str(refusal.value).splitlines()
     assert "git tag pkg-rust-v0.3.0 <commit>" in first and "Re-run failed jobs" in first
     assert "git tag pkg-other-v0.3.0 <commit>" in second
-    assert asked == ["pkg-rust", "pkg-other"], "a tagged package is not looked up"
+    assert asked == ["pkg-rust", "pkg-other", "pkg-tagged"]
     # new on PyPI, or raised by hand above what it has: released as committed
     for versions in ([], ["0.0.9"]):
         releases, _ = plan(tmp_path, released_versions=released(*versions))
         assert [r["version"] for r in releases] == ["0.1.0", "0.1.0", "0.1.1"]
+
+
+def test_a_release_uploaded_and_never_tagged_is_not_planned_for_ever(tmp_path):
+    """The upload went through; the push of the version, or the tag, did not."""
+    from wads.scripts.plan_subpackages import plan
+
+    git = _subpackages_repo(tmp_path, rust="0.1.0")
+    subprocess.run([*git, "tag", "pkg-rust-v0.1.0"], check=True)
+    (tmp_path / "rust" / "lib.rs").write_text("// changed")
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "two"], check=True)
+    uploaded = ["0.1.0", "0.1.1"]
+    with pytest.raises(ValueError, match="git tag pkg-rust-v0.1.1 <commit>"):
+        plan(tmp_path, released_versions=lambda name: uploaded)
+    # the same run's later plan does not ask: its upload is finished, then tagged
+    assert [r["version"] for r in plan(tmp_path)[0]] == ["0.1.1"]
+    # the advice, once a new change is there: the version after it
+    subprocess.run([*git, "tag", "pkg-rust-v0.1.1"], check=True)
+    assert plan(tmp_path, released_versions=lambda name: uploaded) == ([], [])
+    (tmp_path / "rust" / "lib.rs").write_text("// changed again")
+    subprocess.run([*git, "commit", "-qam", "three"], check=True)
+    releases, _ = plan(tmp_path, released_versions=lambda name: uploaded)
+    assert [r["version"] for r in releases] == ["0.1.2"]
 
 
 def test_following_the_advice_lets_the_next_plan_through(tmp_path):

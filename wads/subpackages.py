@@ -24,7 +24,9 @@ Tags are ``<tag_prefix><version>``, so they do not collide with the root's bare 
 
 Migrating a package that already releases from a hand-written workflow: tag its last release
 ``<tag_prefix><version>`` first. Until then the plan refuses, with the command to run, when PyPI
-has the version it would release or a higher one (:func:`missing_first_tag`).
+has the version it would release or a higher one (:func:`missing_first_tag`). A tagged package is
+refused too when PyPI has the very version it would release: an earlier run uploaded it and stopped
+before its tag, and every later run would plan that version again (:func:`missing_release_tag`).
 
 The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the
 ``sub-rust-checks`` job, ahead of its wheels. A subpackage's own
@@ -307,6 +309,34 @@ def missing_first_tag(
         f"If an earlier run stopped during its upload, or the commit is not in this repo: "
         f"raise version in {file} above {version} and push. "
         f"If your tags have another form: set tag_prefix in [[tool.wads.ci.packages]]."
+    )
+
+
+def missing_release_tag(
+    package: SubPackage, *, version: str, released: Sequence[str]
+) -> Optional[str]:
+    """What is wrong with releasing ``version`` of ``package``, which has tags, or ``None``.
+
+    A run that uploads, and then stops before its tag, leaves ``version`` on the index with
+    nothing in the repo to say so. Every later run would plan it again, build every wheel,
+    and fail at the upload. A higher version on the index is no such sign, and is allowed.
+
+    >>> from types import SimpleNamespace as NS
+    >>> p = NS(name="p", dir="rust", tag_prefix="p-v")
+    >>> print(missing_release_tag(p, version="0.1.2", released=["0.1.1", "0.1.2"]))
+    ... # doctest: +ELLIPSIS
+    p 0.1.2 is already on PyPI, but the repo has no p-v0.1.2 tag: ...
+    >>> missing_release_tag(p, version="0.1.2", released=["0.1.1", "0.3.0"])
+    """
+    if parse_version(version) not in map(parse_version, released):
+        return None
+    tag = f"{package.tag_prefix}{version}"
+    return (
+        f"{package.name} {version} is already on PyPI, but the repo has no {tag} tag: an "
+        f"earlier run stopped after its upload. Tag the commit that version was built from, "
+        f"then choose 'Re-run failed jobs': git tag {tag} <commit> && git push origin {tag} . "
+        f"If that commit is not in this repo: raise version in {package.dir}/pyproject.toml "
+        f"above {version} and push."
     )
 
 

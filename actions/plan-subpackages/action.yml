@@ -12,7 +12,8 @@ inputs:
   check-first-release:
     description: >-
       "true": refuse when a subpackage has no tag yet and PyPI has the version it would
-      release, or a higher one, saying which tag to create (i2mint/wads#256). For the first plan of a run, not for a later check of it.
+      release, or a higher one, or when a tagged one would release a version PyPI has
+      already, saying which tag to create (i2mint/wads#256). For the first plan of a run, not for a later check of it.
     required: false
     default: "false"
 

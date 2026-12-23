@@ -273,6 +273,34 @@ def test_stub_secret_names_skip_declared_variables(tmp_path):
     assert cfg.stub_secret_names() == ["PYPI_PASSWORD", "HF_TOKEN"]
 
 
+NATIVE_WITH_CRATES = (
+    '[project]\nname = "demo-rust"\nversion = "0.1.0"\n'
+    '[build-system]\nbuild-backend = "maturin"\n'
+    '[tool.wads.ci.build.native]\npublish_crates = ["demo-core"]\n'
+)
+
+
+@pytest.mark.parametrize("where", ["root", "subpackage"])
+def test_a_stub_passes_the_crates_token_where_crates_are_published(tmp_path, where):
+    pyproject = tmp_path / "pyproject.toml"
+    if where == "root":
+        pyproject.write_text(NATIVE_WITH_CRATES)
+    else:
+        pyproject.write_text(
+            '[project]\nname = "demo"\nversion = "0.1.0"\n'
+            '[[tool.wads.ci.packages]]\ndir = "gone"\n'
+            '[[tool.wads.ci.packages]]\ndir = "rust"\n'
+        )
+        (tmp_path / "rust").mkdir()
+        (tmp_path / "rust" / "pyproject.toml").write_text(NATIVE_WITH_CRATES)
+    line = "CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}"
+    ci = _ci_file(tmp_path, "name: CI\non: [push]\njobs:\n  t:\n    runs-on: x\n")
+    stub = migrate_ci_to_stub(str(ci))
+    assert line in stub and JSON_LINE not in stub
+    pyproject.write_text('[project]\nname = "demo"\nversion = "0.1.0"\n')
+    assert line not in migrate_ci_to_stub(str(ci))
+
+
 def test_adding_a_variable_records_it(tmp_path):
     from wads.secrets_cli import add_env_var_to_pyproject
 
@@ -422,7 +450,6 @@ def test_existing_stub_secrets_reads_a_path_or_content(tmp_path):
     assert _existing_stub_secrets(None) is None
 
 
-
 def test_an_unreadable_pyproject_keeps_a_named_stubs_secrets(tmp_path, capsys):
     """Same guard as for a JSON stub: the declared names are unknown, so keep
     the ones the stub passes rather than shrink it to PYPI_PASSWORD."""
@@ -516,7 +543,9 @@ def test_an_inline_workflows_variable_is_carried_and_needs_no_transport(
 # Found by the adversarial review of #126.
 
 
-def _carry(tmp_path, ci_text, pyproject_text='[project]\nname = "demo"\nversion = "0.1.0"\n'):
+def _carry(
+    tmp_path, ci_text, pyproject_text='[project]\nname = "demo"\nversion = "0.1.0"\n'
+):
     from wads.migration import carry_ci_env_into_pyproject
 
     pyproject = tmp_path / "pyproject.toml"

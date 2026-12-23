@@ -466,6 +466,40 @@ def test_publish_refuses_without_credentials(repo):
     _assert_nothing_changed(runner)
 
 
+def test_publish_refuses_a_native_package(repo):
+    """One machine builds one wheel; the others would be missing from PyPI for good."""
+    config = CIConfig(
+        {
+            "project": {"name": "pkg"},
+            "build-system": {"build-backend": "maturin"},
+            "tool": {
+                "wads": {"ci": {"build": {"native": {"targets": ["linux-x86_64"]}}}}
+            },
+        }
+    )
+    runner, out = FakeRunner(*_git_state()), io.StringIO()
+    given = {"runner": runner, "environ": {"PYPI_PASSWORD": TOKEN}, "out": out}
+    report = run_ci_local(repo, publish=True, config=config, **given)
+    assert report.failure.name == "pure-Python package"
+    assert "REFUSED to publish" in out.getvalue() and "linux-x86_64" in out.getvalue()
+    _assert_nothing_changed(runner)
+    # without --publish it is checked and built as before
+    assert "pure-Python package" not in _names(plan_ci_local(repo, config=config))
+
+
+def test_publish_says_which_subpackages_it_leaves_to_ci(repo):
+    config = _config(packages=[{"dir": "rust"}, {"dir": "js"}])
+    plan = render_plan(plan_ci_local(repo, publish=True, config=config))
+    assert "not released here: the subpackage(s) in rust, js" in plan
+    runner = FakeRunner(
+        *_git_state(),
+        ([*VERSION_TOOL, "gen-semver"], RunResult(0, "0.2.1\n")),
+    )
+    given = {"runner": runner, "environ": {"PYPI_PASSWORD": TOKEN}}
+    report = run_ci_local(repo, publish=True, config=config, out=io.StringIO(), **given)
+    assert report.ok and any("in rust, js" in note for note in report.notes)
+
+
 def test_publish_releases_like_the_publish_job(repo):
     runner = FakeRunner(
         *_git_state(),
