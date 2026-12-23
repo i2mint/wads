@@ -38,6 +38,7 @@ from wads.toml_util import (
 )
 import json
 import re
+import shlex
 import sys
 import pkgutil
 import os
@@ -414,14 +415,21 @@ def go(
     # TODO: Would like version to be decremented if the publication attempt fails!
     version = increment_configs_version(pkg_dir, version=version)
     update_setup_cfg(pkg_dir, verbose=verbose)
+    if not keep_dist_pkgs:
+        # what a failed upload left there would be uploaded with the new version
+        delete_pkg_directories(pkg_dir, verbose)
     run_setup(pkg_dir)
     try:
         _upload_or_raise(pkg_dir, options_str=twine_upload_options_str)
     except UploadFailed as e:
+        again = ["pack", "twine-upload-dist", str(pkg_dir)]
+        if twine_upload_options_str:
+            again.append(f"--options-str={twine_upload_options_str}")
         raise UploadFailed(
-            f"{e}, and nothing was committed. The version in the config file is now "
-            f"{version}: `pack twine-upload-dist {pkg_dir}` and commit, or "
-            f"rerun `pack go` with `--version {version}`"
+            f"{e}. Nothing was committed, and the version in the config file is now "
+            f"{version}. To upload what was built again: {shlex.join(again)} (with "
+            "--skip-existing in the options if a part of it was uploaded). If the index "
+            "has this version already, run `pack go` again for a new number"
         ) from None
 
     if not keep_dist_pkgs:
@@ -837,11 +845,11 @@ def _metadata_versions_too_new(dist_dir: pathlib.Path) -> list[str]:
 
 
 class UploadFailed(RuntimeError):
-    """twine did not upload what is in ``dist/``."""
+    """twine failed: not everything in ``dist/`` was uploaded."""
 
 
 def twine_upload_dist(pkg_dir, *, options_str=None) -> int:
-    """Publish to pypi. Runs ``python -m twine upload dist/*``; returns its exit code"""
+    """Publish to pypi. Runs ``python -m twine upload dist/*``"""
     print("--------------------------- upload_output ---------------------------")
     pkg_dir = _get_pkg_dir(pkg_dir)
     original_dir = os.getcwd()
@@ -861,17 +869,14 @@ def twine_upload_dist(pkg_dir, *, options_str=None) -> int:
                 "installed here does not know, so twine refused it. Upgrade it, then "
                 f"build and upload again: {sys.executable} -m pip install -U packaging"
             )
-    return result.returncode
+    return result.returncode  # callers from Python decide what a failure means
 
 
 def _upload_or_raise(pkg_dir, *, options_str=None) -> None:
     """:func:`twine_upload_dist`, raising :class:`UploadFailed` when twine fails."""
     exit_code = twine_upload_dist(pkg_dir, options_str=options_str)
     if exit_code:
-        raise UploadFailed(
-            f"the upload failed (twine's exit code: {exit_code}). What was built is "
-            f"still in {os.path.join(_get_pkg_dir(pkg_dir), 'dist')}"
-        )
+        raise UploadFailed(f"the upload failed (twine's exit code: {exit_code})")
 
 
 # -----------------------------------------------------------------------------

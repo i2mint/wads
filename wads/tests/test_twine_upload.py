@@ -111,15 +111,16 @@ def released(tmp_path, monkeypatch):
 
     def build(pkg_dir):
         (folder / "dist").mkdir(exist_ok=True)
-        (folder / "dist" / "pkg-0.1.1.tar.gz").touch()
+        (folder / "dist" / f"pkg-{pack.get_project_version(pkg_dir)}.tar.gz").touch()
 
-    build(folder)
     monkeypatch.setattr(pack, "run_setup", build)
     real_run = subprocess.run
 
     def make(returncode, *arguments):
         def run(command, **kwargs):
             if "twine" in command:
+                files = sorted(p.name for p in (folder / "dist").glob("*"))
+                make.uploads.append((command[command.index("upload") + 1 : -1], files))
                 return subprocess.CompletedProcess(command, returncode)
             return real_run(command, **kwargs)
 
@@ -128,6 +129,7 @@ def released(tmp_path, monkeypatch):
         pack.main()
 
     make.folder = folder
+    make.uploads = []  # (options, files) of each call of twine
     return make
 
 
@@ -145,7 +147,9 @@ def test_go_stops_at_a_failed_upload(released, monkeypatch):
     monkeypatch.setattr(pack, "generate_and_publish_docs", lambda *a: docs.append(a))
     with pytest.raises(SystemExit) as stopped:
         released(3, "go", "--answer-yes-to-all-prompts")
-    assert "exit code: 3" in stopped.value.code and "0.1.1" in stopped.value.code
+    said = stopped.value.code
+    assert "exit code: 3" in said and "in the config file is now 0.1.1." in said
+    assert f"again: pack twine-upload-dist {released.folder} (" in said
     assert _git(released.folder, "log", "--format=%s").splitlines() == ["first"]
     assert _state(released.folder) == (["first"], True)
     assert not docs
@@ -157,6 +161,21 @@ def test_go_commits_after_an_upload(released):
     assert not stopped.value.code
     subjects, built = _state(released.folder)
     assert subjects == ["0.1.1:", "first"] and not built
+
+
+def test_what_a_failed_upload_left_is_not_uploaded_with_the_next_version(released):
+    for returncode in (1, 0):
+        with pytest.raises(SystemExit):
+            released(returncode, *GO)
+    assert released.uploads == [([], ["pkg-0.1.1.tar.gz"]), ([], ["pkg-0.1.2.tar.gz"])]
+
+
+def test_the_options_reach_twine_and_the_advice(released):
+    options = "--repository testpypi"
+    with pytest.raises(SystemExit) as stopped:
+        released(1, *GO, f"--twine-upload-options-str={options}")
+    assert released.uploads == [(options.split(), ["pkg-0.1.1.tar.gz"])]
+    assert f"'--options-str={options}'" in stopped.value.code
 
 
 def test_go_called_from_python_raises(released, monkeypatch):
