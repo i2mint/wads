@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T17:46:28Z",
+  "built_at": "2026-12-23T17:59:29Z",
   "package": {
     "name": "wads",
     "version": "0.2.139",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "1de83bc1145f171a108ae793ffbe220b65c8d88b",
-    "short_commit": "1de83bc",
+    "commit": "d1d896e358ab586f4bbe4bfb14045eceb0c19691",
+    "short_commit": "d1d896e",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/1de83bc1145f171a108ae793ffbe220b65c8d88b",
+    "commit_url": "https://github.com/i2mint/wads/commit/d1d896e358ab586f4bbe4bfb14045eceb0c19691",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "ce602cbaa645190a5fcfad308c2449d184ae738b",
+    "sha": "d1d896e358ab586f4bbe4bfb14045eceb0c19691",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51397388900",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/51397388900",
+    "run_id": "51399767047",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/51399767047",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +60,14 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.138",
-    "relation": "ahead",
+    "latest": "0.2.139",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 1de83bc1145f171a108ae793ffbe220b65c8d88b\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout d1d896e358ab586f4bbe4bfb14045eceb0c19691\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.2.139) is ahead of the latest release on PyPI (0.2.138): these docs describe unreleased code."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

@@ -1,4 +1,4 @@
-> built 2026-12-23 17:46 UTC from 1de83bc (master) · wads 0.2.139. Details: build_info.json
+> built 2026-12-23 17:59 UTC from d1d896e (master) · wads 0.2.139. Details: build_info.json
 
 # index.html.md
 
@@ -465,7 +465,7 @@ pytest_args = ["voxy/tests/test_elevenlabs_model.py"]   # default: the repo's py
 python_version = "3.10"                                 # default: the first python_versions entry
 ```
 
-Each entry adds one leg to the Linux validation matrix, checked as `Validation (pinned <name>)`: the normal install (with `[tool.wads.ci.install].extras`), then the project and the requirements installed **in one resolve** followed by `uv pip check`, so a pin outside your package’s declared range fails instead of being silently overridden; then pytest with the entry’s `pytest_args` (coverage as configured). Lint, format, type check, licence and metrics run on the normal legs only. A pinned leg is a leg of `validation`, so a failing one **blocks publish**, like any other validation leg: a release must pass on the oldest dependency it claims to support. An invalid entry (no `requirements`, a requirement that is not PEP 508, a bad or repeated `name`, an unquoted `python_version`) turns the setup job red rather than being skipped. Repos that declare nothing keep exactly their legs and check names (`Validation (3.10)`, …). `wads ci-local` runs the same legs. Only the reusable `uv-ci.yml` workflow (the default stub) runs them.
+Each entry adds one leg to the Linux validation matrix, checked as `Validation (pinned <name>)`: the normal install (with `[tool.wads.ci.install].extras`), then the project and the requirements installed **in one resolve** followed by `uv pip check`, so a pin outside your package’s declared range fails instead of being silently overridden; then pytest with the entry’s `pytest_args` (coverage as configured). Lint, format, type check, licence and metrics run on the normal legs only. A pinned leg is a leg of `validation`, so a failing one **blocks publish**, like any other validation leg: a release must pass on the oldest dependency it claims to support. An invalid entry (no `requirements`, a requirement that is not PEP 508, a bad or repeated `name`, an unquoted `python_version`) turns the setup job red rather than being skipped. Repos that declare nothing keep exactly their legs and check names (`Validation (3.10)`, …). `wads ci-local` runs the same legs. The reusable `uv-ci.yml` workflow (the default stub) and the inline template both run them; an inline workflow copied before the template had them does not, until it is copied again.
 
 ### Code Quality Tools
 
@@ -10833,18 +10833,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 17:46 UTC** from commit 1de83bc on branch master, for **wads 0.2.139** (from pyproject.toml).
+This documentation was built on **2026-12-23 17:59 UTC** from commit d1d896e on branch master, for **wads 0.2.139** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.139) is ahead of the latest release on PyPI (0.2.138): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 1de83bc1145f171a108ae793ffbe220b65c8d88b |
+| Commit              | d1d896e358ab586f4bbe4bfb14045eceb0c19691 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10855,9 +10853,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51397388900                                                                   |
+| Run          | 51399767047                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | ce602cbaa645190a5fcfad308c2449d184ae738b (in the history of the built commit) |
+| Event commit | d1d896e358ab586f4bbe4bfb14045eceb0c19691 (in the history of the built commit) |
 
 ## Tools
 
@@ -10882,13 +10880,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.2.138, older than the documented version (0.2.139).
+Latest release: 0.2.139, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 1de83bc1145f171a108ae793ffbe220b65c8d88b
+git checkout d1d896e358ab586f4bbe4bfb14045eceb0c19691
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
