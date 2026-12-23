@@ -11,13 +11,13 @@ for the model):
    workflow. Named-transport stubs (the default for new stubs) list each
    secret explicitly, and every listed name must be in the wads
    superset; `add` inserts the line. Stubs on the opt-in JSON transport pass
-   the whole secrets context as one `WADS_CI_SECRETS_JSON` secret, so \*no
-   per-secret stub edit is needed\* there.
+   the whole secrets context as one `WADS_CI_SECRETS_JSON` secret, so *no
+   per-secret stub edit is needed* there.
 
 `wads-secrets add` performs the needed edits in one step, and can also set
 the secret’s value on GitHub via `gh` — so a single command takes a secret
-from “not configured” to “available in CI”. For values that are \*\*not
-sensitive\*\* (a test verbosity level, a feature flag), use `--variable` to
+from “not configured” to “available in CI”. For values that are **not
+sensitive** (a test verbosity level, a feature flag), use `--variable` to
 store them as a GitHub repository *variable* instead of a secret — declared
 env vars fall back to repo variables automatically, and committed constants
 can simply live in `[tool.wads.ci.env].defaults`.

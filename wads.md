@@ -1,4 +1,4 @@
-> built 2026-12-23 15:20 UTC from c1f38a0 (master) · wads 0.2.137. Details: build_info.json
+> built 2026-12-23 17:46 UTC from 1de83bc (master) · wads 0.2.139. Details: build_info.json
 
 # index.html.md
 
@@ -1909,8 +1909,8 @@ skip the whole workflow).
 
 Commit-subject substring that suppresses publishing only.
 
-Narrower than [`publish_skip_ci_marker`](_autosummary/wads.ci_config.html.md#wads.ci_config.CIConfig.publish_skip_ci_marker): a commit whose \*subject
-line\* contains it still runs validation (and GitHub Pages) but does not
+Narrower than [`publish_skip_ci_marker`](_autosummary/wads.ci_config.html.md#wads.ci_config.CIConfig.publish_skip_ci_marker): a commit whose *subject
+line* contains it still runs validation (and GitHub Pages) but does not
 release to PyPI, so a docs- or comment-only change on the default branch
 is tested without burning a version number. Defaults to
 `"[skip publish]"`. Set via `[tool.wads.ci.publish].skip_publish_marker`.
@@ -9005,13 +9005,13 @@ for the model):
    workflow. Named-transport stubs (the default for new stubs) list each
    secret explicitly, and every listed name must be in the wads
    superset; `add` inserts the line. Stubs on the opt-in JSON transport pass
-   the whole secrets context as one `WADS_CI_SECRETS_JSON` secret, so \*no
-   per-secret stub edit is needed\* there.
+   the whole secrets context as one `WADS_CI_SECRETS_JSON` secret, so *no
+   per-secret stub edit is needed* there.
 
 `wads-secrets add` performs the needed edits in one step, and can also set
 the secret’s value on GitHub via `gh` — so a single command takes a secret
-from “not configured” to “available in CI”. For values that are \*\*not
-sensitive\*\* (a test verbosity level, a feature flag), use `--variable` to
+from “not configured” to “available in CI”. For values that are **not
+sensitive** (a test verbosity level, a feature flag), use `--variable` to
 store them as a GitHub repository *variable* instead of a secret — declared
 env vars fall back to repo variables automatically, and committed constants
 can simply live in `[tool.wads.ci.env].defaults`.
@@ -10833,16 +10833,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 15:20 UTC** from commit c1f38a0 on branch master, for **wads 0.2.137** (from pyproject.toml).
+This documentation was built on **2026-12-23 17:46 UTC** from commit 1de83bc on branch master, for **wads 0.2.139** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.2.139) is ahead of the latest release on PyPI (0.2.138): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c1f38a001482f4cd8003195284e012fcd4d50611 |
+| Commit              | 1de83bc1145f171a108ae793ffbe220b65c8d88b |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10853,15 +10855,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51366236572                                                                   |
+| Run          | 51397388900                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | c1f38a001482f4cd8003195284e012fcd4d50611 (in the history of the built commit) |
+| Event commit | ce602cbaa645190a5fcfad308c2449d184ae738b (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.28  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -10880,14 +10882,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.137, the same as the documented version.
+Latest release: 0.2.138, older than the documented version (0.2.139).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout c1f38a001482f4cd8003195284e012fcd4d50611
-pip install "epythet==0.2.28"
+git checkout 1de83bc1145f171a108ae793ffbe220b65c8d88b
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

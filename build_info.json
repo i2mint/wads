@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T15:20:56Z",
+  "built_at": "2026-12-23T17:46:28Z",
   "package": {
     "name": "wads",
-    "version": "0.2.137",
+    "version": "0.2.139",
     "display_name": "wads",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "c1f38a001482f4cd8003195284e012fcd4d50611",
-    "short_commit": "c1f38a0",
+    "commit": "1de83bc1145f171a108ae793ffbe220b65c8d88b",
+    "short_commit": "1de83bc",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/c1f38a001482f4cd8003195284e012fcd4d50611",
+    "commit_url": "https://github.com/i2mint/wads/commit/1de83bc1145f171a108ae793ffbe220b65c8d88b",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "c1f38a001482f4cd8003195284e012fcd4d50611",
+    "sha": "ce602cbaa645190a5fcfad308c2449d184ae738b",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51366236572",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/51366236572",
+    "run_id": "51397388900",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/51397388900",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.28",
+    "epythet": "0.2.32",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.137",
-    "relation": "same",
+    "latest": "0.2.138",
+    "relation": "ahead",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout c1f38a001482f4cd8003195284e012fcd4d50611\npip install \"epythet==0.2.28\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 1de83bc1145f171a108ae793ffbe220b65c8d88b\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.2.139) is ahead of the latest release on PyPI (0.2.138): these docs describe unreleased code."
+    ]
   }
 }

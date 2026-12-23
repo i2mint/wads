@@ -1010,8 +1010,8 @@ skip the whole workflow).</p>
 <dt class="sig sig-object py" id="wads.ci_config.CIConfig.publish_skip_publish_marker">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">publish_skip_publish_marker</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#wads.ci_config.CIConfig.publish_skip_publish_marker" title="Link to this definition">¶</a></dt>
 <dd><p>Commit-subject substring that suppresses publishing only.</p>
-<p>Narrower than <a class="reference internal" href="#wads.ci_config.CIConfig.publish_skip_ci_marker" title="wads.ci_config.CIConfig.publish_skip_ci_marker"><code class="xref py py-attr docutils literal notranslate"><span class="pre">publish_skip_ci_marker</span></code></a>: a commit whose *subject
-line* contains it still runs validation (and GitHub Pages) but does not
+<p>Narrower than <a class="reference internal" href="#wads.ci_config.CIConfig.publish_skip_ci_marker" title="wads.ci_config.CIConfig.publish_skip_ci_marker"><code class="xref py py-attr docutils literal notranslate"><span class="pre">publish_skip_ci_marker</span></code></a>: a commit whose <em>subject
+line</em> contains it still runs validation (and GitHub Pages) but does not
 release to PyPI, so a docs- or comment-only change on the default branch
 is tested without burning a version number. Defaults to
 <code class="docutils literal notranslate"><span class="pre">&quot;[skip</span> <span class="pre">publish]&quot;</span></code>. Set via <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.publish].skip_publish_marker</span></code>.</p>
@@ -1731,7 +1731,7 @@ indirectly still warns); with no workflow files at all there is nothing to judge
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=cd8dee37"></script>
+</div><script src="../_static/documentation_options.js?v=c6ba6b16"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

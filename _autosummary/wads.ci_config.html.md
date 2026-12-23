@@ -532,8 +532,8 @@ skip the whole workflow).
 
 Commit-subject substring that suppresses publishing only.
 
-Narrower than [`publish_skip_ci_marker`](#wads.ci_config.CIConfig.publish_skip_ci_marker): a commit whose \*subject
-line\* contains it still runs validation (and GitHub Pages) but does not
+Narrower than [`publish_skip_ci_marker`](#wads.ci_config.CIConfig.publish_skip_ci_marker): a commit whose *subject
+line* contains it still runs validation (and GitHub Pages) but does not
 release to PyPI, so a docs- or comment-only change on the default branch
 is tested without burning a version number. Defaults to
 `"[skip publish]"`. Set via `[tool.wads.ci.publish].skip_publish_marker`.
