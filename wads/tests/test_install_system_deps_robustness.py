@@ -16,25 +16,28 @@ from wads.install_system_deps import (
     with_apt_lock_timeout,
 )
 
+#: Seconds until a process that was not killed says so: the time a slow machine has to kill it.
+_SURVIVES = 6
+
 
 @pytest.mark.skipif(sys.platform == "win32", reason="process groups are POSIX")
 def test_timeout_kills_grandchildren(tmp_path):
     marker = tmp_path / "survivor"
     # the background grandchild would create the marker if it outlived the timeout
-    cmd = f"(sleep 2; touch {marker}) & sleep 30"
+    cmd = f"(sleep {_SURVIVES}; touch {marker}) & sleep 30"
     with pytest.raises(subprocess.TimeoutExpired):
         _run_shell(cmd, timeout=0.5)
-    time.sleep(2.5)
+    time.sleep(_SURVIVES + 0.5)
     assert not marker.exists()
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="process groups are POSIX")
 def test_timeout_kills_grandchildren_that_ignore_sigterm(tmp_path):
     marker = tmp_path / "survivor"
-    cmd = f"(trap '' TERM; sleep 2; touch {marker}) & sleep 30"
+    cmd = f"(trap '' TERM; sleep {_SURVIVES}; touch {marker}) & sleep 30"
     with pytest.raises(subprocess.TimeoutExpired):
         _run_shell(cmd, timeout=0.5, kill_grace=0.3)
-    time.sleep(2.5)
+    time.sleep(_SURVIVES + 0.5)
     assert not marker.exists()
 
 
@@ -47,8 +50,8 @@ def test_interrupt_kills_the_group(tmp_path, monkeypatch):
 
     monkeypatch.setattr(subprocess.Popen, "communicate", interrupted)
     with pytest.raises(KeyboardInterrupt):
-        _run_shell(f"(sleep 2; touch {marker}) & sleep 30", timeout=5)
-    time.sleep(2.5)
+        _run_shell(f"(sleep {_SURVIVES}; touch {marker}) & sleep 30", timeout=5)
+    time.sleep(_SURVIVES + 0.5)
     assert not marker.exists()
 
 
