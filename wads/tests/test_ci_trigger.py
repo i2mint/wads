@@ -499,19 +499,10 @@ def test_stub_level_input_defaults_to_config_so_pyproject_stays_the_source():
     assert on(texts[True]) == on(texts[False])
 
 
-#: The reusable workflow's publish gate hands native (maturin) repos to native-release
-#: (#166); the inline template has no native path, so it is the only allowed difference.
-NATIVE_PUBLISH_CLAUSE = " && needs.setup.outputs.native != 'true'"
-
-
 def test_the_gated_jobs_read_the_same_verdicts_in_both_workflows():
     jobs = lambda path: yaml.safe_load(path.read_text())["jobs"]
     for name in GATED_JOBS:
-        reusable = jobs(UV_CI)[name]["if"]
-        if name == "publish":
-            assert reusable.endswith(NATIVE_PUBLISH_CLAUSE)
-            reusable = reusable[: -len(NATIVE_PUBLISH_CLAUSE)]
-        assert reusable == jobs(INLINE)[name]["if"]
+        assert jobs(UV_CI)[name]["if"] == jobs(INLINE)[name]["if"]
 
 
 @pytest.mark.parametrize(

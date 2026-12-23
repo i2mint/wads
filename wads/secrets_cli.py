@@ -41,6 +41,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from wads.ci_trigger import calls_uv_ci
 from wads.ci_secrets import (
     DEFAULT_CI_SECRETS,
     JSON_TRANSPORT_SECRET,
@@ -183,7 +184,7 @@ def stub_transport_mode(ci_file) -> "str | None":
     if not ci_file.is_file():
         return None
     text = ci_file.read_text()
-    if "uv-ci.yml" not in text:
+    if not calls_uv_ci(text):
         return "inline"
     return "json" if _JSON_TRANSPORT_LINE_RE.search(text) else "named"
 
@@ -207,10 +208,11 @@ def add_secret_to_stub(ci_file, secret_name):
     if not ci_file.is_file():
         return False, "no ci.yml found (skipped transport edit)"
     text = ci_file.read_text()
-    if "uv-ci.yml" not in text:
+    if not calls_uv_ci(text):
         return False, (
             "ci.yml is not the wads reusable-workflow stub (inline workflow?); "
-            "transport not edited — env is driven by [tool.wads.ci.env]"
+            "transport not edited. An inline copy gets its env when it is rendered: "
+            "run `wads-migrate ci-to-uv` again"
         )
     if _JSON_TRANSPORT_LINE_RE.search(text):
         return False, (

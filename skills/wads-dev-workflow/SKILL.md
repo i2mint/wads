@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory() as d:
 
 ## Things that move together
 
-- **Reusable workflow vs inline template**: `.github/workflows/uv-ci.yml` and `wads/data/github_ci_uv.yml` mirror each other; change both.
+- **Reusable workflow vs inline template**: `.github/workflows/uv-ci.yml` and `wads/data/github_ci_uv.yml` mirror each other; change both. The native and subpackage releases are in workflows of their own, which both call. Copies of the inline template call those two at `@master` and are never updated: do not rename the files, remove an input or a secret, or make one required, and let a new key of `config` be missing.
 - **`publish` vs `publish-native`**: the steps of `uv-ci.yml`'s `publish` are written out in `.github/workflows/native-release.yml` (anchors do not cross files), and its first steps and the token step in `sub-publish` of `subpackage-release.yml`; change all three, `test_native_build.py` pins them equal.
 - **Secrets interface**: `on.workflow_call.secrets` in `uv-ci.yml` is pinned to `wads.ci_secrets.WORKFLOW_CALL_SECRETS` by `test_ci_secrets.py`; the named superset grows additively (adding a `required: false` name is safe; removing one breaks stubs that pass it).
 - **Stub template** `wads/data/github_ci_uv_stub.yml` is the named stub and carries `wads.ci_secrets.NAMED_TRANSPORT_COMMENT` verbatim; `stub_with_transport` rewrites that region to either transport (issues #74, #101). The populate golden equals the template byte for byte.

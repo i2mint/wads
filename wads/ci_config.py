@@ -1607,10 +1607,14 @@ def pytest_arg_paths(data: dict, repo_dir: str | Path = ".") -> list[str]:
     return paths
 
 
-#: A ``uses:`` line calling the reusable workflow (any pin), or a hand-mirrored ``sub-plan:``
-#: job. Matches the call, not the name: the inline template mentions ``uv-ci.yml`` in a comment.
+#: A ``uses:`` line calling the reusable workflow (any pin, or a repo's own copy), or wads'
+#: workflow it releases subpackages with, or a hand-mirrored ``sub-plan:`` job. Matches the
+#: call, not the name: the inline template mentions ``uv-ci.yml`` in a comment.
 _REUSABLE_CALL_RE = re.compile(
-    r"^[ \t-]*(?:uses:\s*\S*\.github/workflows/uv-ci\.yml|sub-plan:)", re.MULTILINE
+    r"""^[ \t-]*(?:uses:\s*\S*(?:\.github/workflows/uv-ci
+        |i2mint/wads/\.github/workflows/subpackage-release)\.yml(?=[@\s'"]|$)
+        |sub-plan:)""",
+    re.MULTILINE | re.VERBOSE,
 )
 
 
@@ -1619,12 +1623,12 @@ def subpackages_without_reusable_workflow(
 ) -> bool:
     """True when ``[[tool.wads.ci.packages]]`` is set but no workflow can release it.
 
-    The ``sub-plan`` / ``sub-wheels`` / ``sub-publish`` jobs exist only behind the reusable
-    workflow ``uv-ci.yml``, which calls ``subpackage-release.yml``; the inline ``github_ci_uv.yml`` has none, so a repo that copied
-    the inline workflow reads the config and releases nothing (i2mint/wads#253). A workflow
-    file under ``.github/workflows`` that calls ``uv-ci.yml`` (any pin) or defines ``sub-plan`` satisfies it
-    (an org wrapper that calls it indirectly still warns);
-    with no workflow files at all there is nothing to judge (False).
+    The ``sub-plan`` / ``sub-wheels`` / ``sub-publish`` jobs are in ``subpackage-release.yml``.
+    The reusable workflow ``uv-ci.yml`` calls it, and so does the inline ``github_ci_uv.yml``
+    since i2mint/wads#200: a repo with an older copy of the inline one reads the config and
+    releases nothing (i2mint/wads#253). A workflow file under ``.github/workflows`` that
+    calls either (any pin, the second in i2mint/wads only) or defines ``sub-plan`` satisfies it (an org wrapper that calls it
+    indirectly still warns); with no workflow files at all there is nothing to judge (False).
 
     >>> import tempfile, pathlib
     >>> d = pathlib.Path(tempfile.mkdtemp()); (d / '.github' / 'workflows').mkdir(parents=True)
@@ -1646,7 +1650,10 @@ def subpackages_without_reusable_workflow(
     if not workflows:
         return False
     for workflow in workflows:
-        text = workflow.read_text(encoding="utf-8", errors="ignore")
+        try:
+            text = workflow.read_text(encoding="utf-8", errors="ignore")
+        except OSError:  # a folder, or a link to nothing
+            continue
         if _REUSABLE_CALL_RE.search(text):
             return False
     return True

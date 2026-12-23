@@ -301,7 +301,7 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
                 f"pytest_args (see i2mint/wads#287)."
             )
 
-        # [[tool.wads.ci.packages]] needs the reusable workflow (i2mint/wads#253).
+        # [[tool.wads.ci.packages]] needs a job that releases them (i2mint/wads#253).
         try:
             inline_ci = subpackages_without_reusable_workflow(
                 config.data, _project_dir(pyproject_path)
@@ -311,10 +311,10 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         if inline_ci:
             print(
                 "::warning title=Subpackages not released::[[tool.wads.ci.packages]] is "
-                "set, but no workflow calls the reusable uv-ci.yml: the inline "
-                "github_ci_uv.yml has no subpackage jobs, so nothing is released from "
-                "those directories. Convert with `wads-migrate ci-to-stub` "
-                "(see i2mint/wads#253)."
+                "set, but no workflow calls the reusable uv-ci.yml or "
+                "subpackage-release.yml (an inline copy that predates it), so nothing is "
+                "released from those directories. Convert with `wads-migrate ci-to-stub`, "
+                "or copy wads/data/github_ci_uv.yml again (see i2mint/wads#253)."
             )
 
         # check.windows commands cmd.exe cannot run, e.g. `which` (i2mint/wads#192),

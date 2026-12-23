@@ -475,6 +475,24 @@ def classify_ci_workflow(text: Optional[str]) -> str:
     return "other"
 
 
+_UV_CI_CALL_RE = re.compile(
+    r"^[ \t-]*uses:\s*\S*\.github/workflows/uv-ci\.yml", re.MULTILINE
+)
+
+
+def calls_uv_ci(text: str) -> bool:
+    """Whether a workflow calls the reusable ``uv-ci.yml``, wads' own or a copy of it.
+
+    The inline template names that file in its comments, and calls others.
+
+    >>> calls_uv_ci("  uses: ./.github/workflows/uv-ci.yml")
+    True
+    >>> calls_uv_ci("  # as in i2mint/wads/.github/workflows/uv-ci.yml")
+    False
+    """
+    return bool(_UV_CI_CALL_RE.search(text))
+
+
 @dataclass
 class FlipResult:
     """What :func:`flip_to_on_demand` changed or, on a dry run, would change.

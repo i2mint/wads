@@ -116,7 +116,7 @@ require absolutely-no-CI-downtime can pin.
 **Escape valve.** If a repo needs to customize the workflow itself (rare —
 most customization belongs in `[tool.wads.ci.*]`), it can replace the stub with
 a copy of `wads/data/github_ci_uv.yml` inline. The repo then owns CI updates
-manually. Convert back to stub later with `wads-migrate ci-to-stub`.
+manually, except the native and subpackage releases, which it calls at `@master`. Convert back to stub later with `wads-migrate ci-to-stub`.
 
 ### Secrets / CI env vars — two layers (issues #45, #63)
 

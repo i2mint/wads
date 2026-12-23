@@ -34,6 +34,10 @@ jobs:
       test-on-windows: ${{ steps.config.outputs.test-on-windows }}
       windows-blocking: ${{ steps.config.outputs.windows-blocking }}
       job-timeout-minutes: ${{ steps.config.outputs.job-timeout-minutes }}
+      native: ${{ steps.config.outputs.native }}
+      native-targets: ${{ steps.config.outputs.native-targets }}
+      native-options: ${{ steps.config.outputs.native-options }}
+      subpackages: ${{ steps.config.outputs.subpackages }}
       version-sync: ${{ steps.config.outputs.version-sync }}
       tests-enabled: ${{ steps.config.outputs.tests-enabled }}
       build-sdist: ${{ steps.config.outputs.build-sdist }}
@@ -58,6 +62,7 @@ jobs:
       commit-subject: ${{ steps.commit.outputs.subject }}
       skip-publish: ${{ steps.gates.outputs.skip-publish }}
       skip-pages: ${{ steps.gates.outputs.skip-pages }}
+      env-aliases: ${{ steps.config.outputs.env-aliases }}
 
     steps:
       # ------------------------------------------------------------------
@@ -296,8 +301,28 @@ jobs:
         with:
           pyproject-path: .
 
+      # Native (maturin) packages only (issue #166): the install below builds the
+      # extension, so Rust and its cache come first. The cache is written only on
+      # the default branch, so a PR cannot plant what a default-branch run restores.
+      - name: Set up Rust
+        if: needs.setup.outputs.native == 'true'
+        uses: i2mint/wads/actions/setup-rust@master
+        with:
+          manifest-path: ${{ fromJson(needs.setup.outputs.native-options || '{}').manifest_path }}
+          save-cache: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+
       - name: Install Dependencies
         uses: i2mint/wads/actions/install-deps-uv@master
+
+      # fmt, clippy (warnings denied) and cargo test on the pure-Rust crates, once:
+      # the answer does not vary with the Python version.
+      - name: Rust Checks
+        if: needs.setup.outputs.native == 'true' && matrix.python-version == fromJson(needs.setup.outputs.python-versions)[0]
+        uses: i2mint/wads/actions/rust-checks@master
+        with:
+          cargo-test-args: ${{ toJSON(fromJson(needs.setup.outputs.native-options || '{}').cargo_test_args) }}
+          deny: ${{ fromJson(needs.setup.outputs.native-options || '{}').deny }}
+          manifest-path: ${{ fromJson(needs.setup.outputs.native-options || '{}').manifest_path }}
 
       - name: Format Source Code
         if: needs.setup.outputs.ruff-enabled != 'false'
@@ -450,7 +475,7 @@ jobs:
     name: Publish
     permissions:
       contents: write
-    if: "needs.setup.outputs.skip-publish == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (needs.setup.outputs.publish-enabled == 'true' || contains(needs.setup.outputs.commit-subject, needs.setup.outputs.publish-marker)) && needs.setup.outputs.deploy == 'true'"
+    if: "needs.setup.outputs.skip-publish == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (needs.setup.outputs.publish-enabled == 'true' || contains(needs.setup.outputs.commit-subject, needs.setup.outputs.publish-marker)) && needs.setup.outputs.deploy == 'true' && needs.setup.outputs.native != 'true'"
     needs: [setup, validation]
     runs-on: ubuntu-latest
     # One publish at a time per repo and branch (issue #174). Two merges seconds
@@ -580,6 +605,122 @@ jobs:
           message: "Release version ${{ env.VERSION }}"
           ref: ${{ steps.bump.outputs.commit-sha }}
           push: true
+
+  # crates.io (wads#211): [tool.wads.ci.build.native] publish_crates lists the crates, in
+  # publish order. The dry run is the gate: publish-crates waits for it, and native-release
+  # waits for publish-crates (crates.io, then PyPI). Both jobs run on every native path, so
+  # native-release never waits on a skipped job; with an empty list their steps are skipped.
+  crates-dry-run:
+    name: Crates dry run
+    permissions:
+      contents: read
+    if: "needs.setup.outputs.native == 'true'"
+    needs: [setup]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        if: join(fromJson(needs.setup.outputs.native-options || '{}').publish_crates, '') != ''
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        if: join(fromJson(needs.setup.outputs.native-options || '{}').publish_crates, '') != ''
+        uses: i2mint/wads/actions/setup-rust@master
+        with:
+          project-dir: ${{ fromJson(needs.setup.outputs.native-options).crates_dir }}
+          manifest-path: Cargo.toml
+      - name: cargo publish --dry-run
+        if: join(fromJson(needs.setup.outputs.native-options || '{}').publish_crates, '') != ''
+        uses: i2mint/wads/actions/publish-crates@master
+        with:
+          crates: ${{ toJSON(fromJson(needs.setup.outputs.native-options).publish_crates) }}
+          crates-dir: ${{ fromJson(needs.setup.outputs.native-options).crates_dir }}
+          dry-run: "true"
+
+  publish-crates:
+    name: Publish (crates.io)
+    permissions:
+      contents: read
+    if: "needs.setup.outputs.native == 'true' && needs.setup.outputs.skip-publish == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (needs.setup.outputs.publish-enabled == 'true' || contains(needs.setup.outputs.commit-subject, needs.setup.outputs.publish-marker)) && needs.setup.outputs.deploy == 'true'"
+    needs: [setup, validation, crates-dry-run]
+    runs-on: ubuntu-latest
+    # No concurrency group: a crate version already on crates.io is skipped, so a re-run is safe.
+    steps:
+      - uses: actions/checkout@v6
+        if: join(fromJson(needs.setup.outputs.native-options || '{}').publish_crates, '') != ''
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        if: join(fromJson(needs.setup.outputs.native-options || '{}').publish_crates, '') != ''
+        uses: i2mint/wads/actions/setup-rust@master
+        with:
+          project-dir: ${{ fromJson(needs.setup.outputs.native-options).crates_dir }}
+          manifest-path: Cargo.toml
+      - name: cargo publish
+        if: join(fromJson(needs.setup.outputs.native-options || '{}').publish_crates, '') != ''
+        uses: i2mint/wads/actions/publish-crates@master
+        with:
+          crates: ${{ toJSON(fromJson(needs.setup.outputs.native-options).publish_crates) }}
+          crates-dir: ${{ fromJson(needs.setup.outputs.native-options).crates_dir }}
+          registry-token: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  # A native (maturin) package's version, wheels and publication (native-release.yml), as ONE
+  # queued job: the version is computed once the previous release is out (i2mint/wads#200).
+  native-release:
+    name: Native release
+    # The most that native-release.yml's jobs ask for; only its publish job writes.
+    permissions:
+      contents: write
+    if: "needs.setup.outputs.native == 'true' && needs.setup.outputs.skip-publish == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (needs.setup.outputs.publish-enabled == 'true' || contains(needs.setup.outputs.commit-subject, needs.setup.outputs.publish-marker)) && needs.setup.outputs.deploy == 'true'"
+    # crates.io first (publish-crates succeeds, doing nothing, with no publish_crates).
+    needs: [setup, validation, publish-crates]
+    # Same queue as `publish` (a repo is one or the other). Not repeated inside the called
+    # workflow: a job there would wait for the queue its own caller holds.
+    concurrency:
+      group: wads-publish-${{ github.repository }}-${{ github.ref }}
+      queue: max
+    uses: i2mint/wads/.github/workflows/native-release.yml@master
+    with:
+      config: ${{ toJSON(needs.setup.outputs) }}
+    # By name: `inherit` is unreliable across owners, and GitHub may hold a run that hands
+    # over `toJSON(secrets)` (wads/ci_secrets.py). [tool.wads.ci.env] may name another secret
+    # as the PyPI token; it is looked up here, where all of them are.
+    secrets:
+      PYPI_PASSWORD: ${{ secrets.PYPI_PASSWORD || secrets[fromJson(needs.setup.outputs.env-aliases || '{}').PYPI_PASSWORD || 'PYPI_PASSWORD'] }}
+
+  # ------------------------------------------------------------------
+  # SUBPACKAGES (issue #220): [[tool.wads.ci.packages]] lists native (maturin) packages that
+  # live in subdirectories of a repo whose root package is released by `publish` above (the
+  # root is pure Python there). Each listed package has its own pyproject.toml, wheels,
+  # PyPI release and tag (<tag_prefix><version>); the root's jobs are untouched. The job
+  # is gated on setup's `subpackages` output, so a repo that lists none runs exactly the
+  # jobs it ran before. It calls subpackage-release.yml, as ONE queued job; the three that matter most:
+  #
+  #   sub-plan     which subpackages release now ("on-change": a person changed files
+  #                under dir since its last tag) and at which version;
+  #   sub-wheels   one abi3 wheel per release x target, through the same
+  #                build-native-wheel action as the root native path;
+  #   sub-publish  per package: sdist + its wheels, PyPI upload, commit of the bumped
+  #                pyproject.toml, tag.
+  subpackage-release:
+    name: Subpackage releases
+    # The most that subpackage-release.yml's jobs ask for; only its publish job writes.
+    permissions:
+      contents: write
+    if: "needs.setup.outputs.subpackages != '[]' && needs.setup.outputs.subpackages != '' && needs.setup.outputs.skip-publish == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (needs.setup.outputs.publish-enabled == 'true' || contains(needs.setup.outputs.commit-subject, needs.setup.outputs.publish-marker)) && needs.setup.outputs.deploy == 'true'"
+    needs: [setup, validation]
+    # One queue for all the subpackages of a repository, since one plan covers them all. Not
+    # the root's, which is therefore never blocked by a subpackage's wheels. Not repeated
+    # inside the called workflow: a job there would wait for the queue its own caller holds.
+    concurrency:
+      group: wads-publish-${{ github.repository }}-${{ github.ref }}-subpackages
+      queue: max
+    uses: i2mint/wads/.github/workflows/subpackage-release.yml@master
+    with:
+      config: ${{ toJSON(needs.setup.outputs) }}
+    # By name, for the reasons given at `native-release`.
+    secrets:
+      PYPI_PASSWORD: ${{ secrets.PYPI_PASSWORD || secrets[fromJson(needs.setup.outputs.env-aliases || '{}').PYPI_PASSWORD || 'PYPI_PASSWORD'] }}
+      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
   # Optional GitHub Pages (skipped when [tool.wads.ci.docs].enabled = false, or
   # when the subject carries the skip-ci or skip-pages marker: setup's
