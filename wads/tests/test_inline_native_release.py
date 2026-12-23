@@ -83,8 +83,6 @@ def test_the_inline_validation_builds_and_checks_the_rust_too(name):
 
     inline, after = step(github_ci_uv_path)
     reusable, _ = step(WORKFLOWS / "uv-ci.yml")
-    # The inline template has no pinned legs (#189).
-    reusable["if"] = reusable["if"].replace(" && !matrix.pinned", "")
     assert inline == reusable
     if name == "Set up Rust":
         assert "Install Dependencies" in after  # which compiles the extension
