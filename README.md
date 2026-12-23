@@ -435,9 +435,9 @@ why = "nothing to release"
 ```
 
 - **Before any 2FA prompt** it leaves out, with the reason, a package whose release could not succeed: private repository, no publish job, publishing switched off, `repository.url` naming another repository (npm wants an exact match), or a sibling in the same repository that is not ready. First uploads are built and checked (licence, private paths, keys) before the login too.
-- `release.how`: `commit` (an empty release commit on the default branch; `touch` a file when the workflow has a `paths` filter), `rerun` (a workflow run), `github-release` (a `tag`), or `later` (`by` whom).
-- A new name goes up as a release candidate, so that CI publishes the real version and that publish makes the publisher permanent. `--no-rc` uploads the real version by hand instead and attaches nothing.
-- Publishers that do not match are removed. So is a matching one that has never published: it may have expired, and npm does not say.
+- One release publishes a whole repository, so every package of a repository has the same `release`. `release.how`: `commit` (an empty release commit on the default branch; `touch` a file when the workflow has a `paths` filter), `rerun` (a workflow run), `github-release` (a `tag`), or `later` (`by` whom).
+- A new name goes up as a release candidate, so that CI publishes the real version and that publish makes the publisher permanent. `--by-hand` uploads the real version instead and attaches nothing.
+- A publisher that has published for the package from the same repository is kept. Any other is replaced, a matching one included: it may have expired, and npm does not say.
 - Stop it whenever you like: a second run skips what is done, and one failed package does not stop the others.
 
 ## CI Configuration Reference

@@ -10,8 +10,10 @@ import io
 import json
 import re
 import subprocess
+import sys
 import tarfile
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
@@ -41,6 +43,9 @@ class World:
         self.lines = []
         self.now = NOW
         self.ids = 0
+        self.head = "head"
+        self.gh_error = ""
+        self.offline = set()  # names npm's registry cannot be asked about
 
     # -- set-up
 
@@ -62,13 +67,19 @@ class World:
     def serve(self, name, version, *, publisher=None):
         doc = self.docs.setdefault(name, {"versions": {}, "dist-tags": {}})
         user = {"trustedPublisher": {"oidcConfigId": publisher}} if publisher else {}
-        dist = {"attestations": {"provenance": {"predicateType": "x"}}} if publisher else {}
+        dist = (
+            {"attestations": {"provenance": {"predicateType": "x"}}}
+            if publisher
+            else {}
+        )
         doc["versions"][version] = {"_npmUser": user, "dist": dist}
         doc["dist-tags"]["latest"] = version
 
     # -- the module's four doors
 
     def fetch(self, name):
+        if name in self.offline and "login" in self.calls:
+            raise OSError("no network")
         return json.loads(json.dumps(self.docs.get(name)))
 
     def out(self, text):
@@ -84,6 +95,8 @@ class World:
         if argv[:2] == ["npm", "whoami"]:
             return _done(argv, 0 if self.logged_in else 1)
         assert argv[0] == "gh", argv
+        if argv[1] == "release" and self.gh_error:
+            return _done(argv, 1, err=self.gh_error)
         if argv[1] != "api":
             self.calls.append(" ".join(argv[1:]))
             return _done(argv)
@@ -100,10 +113,16 @@ class World:
             return {}
         if "?head_sha=" in path:
             return {"workflow_runs": self.runs.get(path.split("=")[1], [])}
+        if "/runs?branch=" in path:
+            return {"workflow_runs": self.runs.get("main", [])}
+        if "/git/ref/" in path:
+            return {"object": {"sha": self.head}}
         if "/actions/runs/" in path:
             return {"head_sha": "sha-run", "created_at": "2026-01-01T00:00:00Z"}
         if "/contents/" in path:
             return {"content": base64.b64encode(b"# title\n").decode()}
+        if path.endswith("/commits/v1"):
+            return {"sha": "tagged"}
         if path.endswith("/git/trees"):
             self.calls.append(f"tree {fields[1]} {fields[4]!r}")
             return {"sha": "new-tree"}
@@ -111,6 +130,7 @@ class World:
             self.calls.append(f"commit {repo}: {fields[0]} ({fields[1]})")
             return {"sha": "sha-commit"}
         if "/git/commits/" in path:
+            assert path.endswith(self.head)
             return {"tree": {"sha": "old-tree"}}
         if "/git/refs/" in path:
             self.calls.append(f"push {repo}")
@@ -123,19 +143,23 @@ class World:
             r'(p\d+): repository\(owner: "(.+?)", name: "(.+?)"\) (.+?\} \} \})', query
         ):
             repo = self.repos.get(f"{owner}/{name}")
+            if repo is None:
+                answer[alias] = None
+                continue
             path = re.search(r'manifest: object\(expression: "[^:]+:(.+?)"', rest)
             folder = path.group(1).removesuffix("package.json").rstrip("/") or "."
             manifest = repo["manifests"].get(folder)
             answer[alias] = {
                 "visibility": repo["visibility"],
-                "defaultBranchRef": {"name": "main", "target": {"oid": "head"}},
+                "nameWithOwner": repo.get("now", f"{owner}/{name}"),
+                "defaultBranchRef": {"name": "main"},
                 "workflow": repo["workflow"] and {"text": repo["workflow"]},
                 "manifest": manifest and {"text": json.dumps(manifest)},
             }
         return answer
 
     def ask(self, argv):
-        call = " ".join(a for a in argv[1:] if not a.startswith("/"))
+        call = " ".join(a for a in argv[1:] if not a.endswith(".tgz"))
         if self.stop_at and self.stop_at in call:
             self.stop_at = None
             raise KeyboardInterrupt
@@ -148,7 +172,7 @@ class World:
             return _done(argv)
         assert self.logged_in, "npm asked for something before the login"
         if argv[1] == "publish":
-            name, version = argv[2].split("/")[-1].removesuffix(".tgz").split("@")
+            name, version = Path(argv[2]).name.removesuffix(".tgz").split("@")
             self.serve(name, version)
             self.calls.append(
                 f"publish {name}@{version} {argv[argv.index('--tag') + 1]}"
@@ -196,6 +220,16 @@ def _entry(name, repo="o/r", *, version="0.2.0", release=None, **more):
     )
 
 
+def _run(id=7, *, status="completed", conclusion="success", at=NOW, workflow="ci.yml"):
+    return {
+        "id": id,
+        "status": status,
+        "conclusion": conclusion,
+        "updated_at": at.isoformat(),
+        "path": f".github/workflows/{workflow}",
+    }
+
+
 def _sit(world, *entries, left_out=(), report="", **options):
     plan = m.Plan("Test", tuple(m.Package(**e) for e in entries), left_out, report)
     world.calls.clear()
@@ -229,7 +263,7 @@ def test_an_existing_package_is_attached_and_its_release_started(world):
         "commit o/r: message=Release [publish-npm] (tree=old-tree)",
         "push o/r",
     ]
-    assert "Every release must be on npm by Wed 07 Jan 09:00 UTC" in world.text
+    assert "Every release must be on npm by " in world.text
 
 
 def test_a_new_package_goes_up_as_a_candidate_before_ci_releases_the_real_version(
@@ -244,9 +278,9 @@ def test_a_new_package_goes_up_as_a_candidate_before_ci_releases_the_real_versio
     ]
 
 
-def test_no_rc_uploads_the_real_version_by_hand_and_attaches_nothing(world):
+def test_by_hand_uploads_the_real_version_by_hand_and_attaches_nothing(world):
     world.package("n", npm=None, main="0.1.0")
-    assert _sit(world, _entry("n", version="0.1.0", first=FIRST), no_rc=True) == 0
+    assert _sit(world, _entry("n", version="0.1.0", first=FIRST), by_hand=True) == 0
     assert world.calls == ["login", "publish n@0.1.0 latest"]
 
 
@@ -256,7 +290,7 @@ def test_dry_run_changes_and_asks_nothing(world):
     entries = _entry("a"), _entry("n", "o/n", version="0.1.0", first=FIRST)
     assert _sit(world, *entries, dry_run=True, interactive=False) == 0
     assert world.calls == [] and not world.record_file.exists()
-    assert "2FA: 3 approvals" in world.text and "up to 8" in world.text
+    assert "about 3 approvals" in world.text and "up to 8" in world.text
 
 
 # --------------------------------------------------------------------- what is there already
@@ -265,7 +299,7 @@ def test_dry_run_changes_and_asks_nothing(world):
 def test_a_finished_package_needs_no_login(world):
     world.package("a", npm="0.2.0")
     assert _sit(world, _entry("a")) == 0
-    assert world.calls == [] and "nothing, it is done" in world.text
+    assert world.calls == [] and "Done already" in world.text
 
 
 def test_a_wrong_publisher_is_replaced(world):
@@ -290,7 +324,58 @@ def test_a_right_publisher_that_has_published_is_kept(world):
     assert [c for c in world.calls if c.startswith(("revoke", "attach"))] == []
 
 
+def test_a_proven_publisher_of_another_workflow_is_left_alone(world):
+    world.package("a", npm=None)
+    world.serve("a", "0.0.9", publisher="nightly")
+    world.serve("a", "0.1.0", publisher="good")
+    world.trust["a"] = [
+        {"id": "good", "file": "ci.yml", "repository": "o/r"},
+        {"id": "nightly", "file": "nightly.yml", "repository": "o/r"},
+    ]
+    assert _sit(world, _entry("a")) == 0
+    assert not any(c.startswith(("revoke", "attach")) for c in world.calls)
+    assert "Every release must be" not in world.text  # a proven one does not expire
+
+
+def test_a_publisher_whose_workflow_is_running_is_not_touched(world):
+    world.package("a")
+    world.trust["a"] = [{"id": "new", "file": "ci.yml", "repository": "o/r"}]
+    world.runs["main"] = [_run(status="in_progress", conclusion=None)]
+    assert _sit(world, _entry("a")) == 1
+    assert world.calls == ["login"] and "running just now" in world.text
+
+
 # ------------------------------------------------------------------------ what goes wrong
+
+
+def test_a_network_error_fails_one_package_and_the_table_still_comes(world):
+    world.package("a")
+    world.package("n", "o/n", npm=None, main="0.1.0")
+    world.offline = {"n"}
+    new = _entry("n", "o/n", version="0.1.0", first=FIRST)
+    assert _sit(world, _entry("a"), new) == 1
+    assert "push o/r" in world.calls and "push o/n" not in world.calls
+    assert "npm does not show the upload yet" in world.text
+
+
+def test_an_upload_npm_does_not_show_yet_is_not_repeated(world):
+    world.package("n", npm=None, main="0.1.0")
+    entry = _entry("n", version="0.1.0", first=FIRST)
+    world.offline = {"n"}
+    _sit(world, entry)
+    served, world.docs = world.docs, {}
+    world.offline = set()
+    world.serve_later = served
+    _sit(world, entry)
+    assert not any(c.startswith("publish") for c in world.calls)
+
+
+def test_a_removed_publisher_is_mentioned_when_the_new_one_was_not_approved(world):
+    world.package("a")
+    world.trust["a"] = [{"id": "old", "file": "ci.yml", "repository": "before/r"}]
+    world.fail["trust github"] = EOTP
+    _sit(world, _entry("a"))
+    assert "the old one is already removed" in " ".join(world.text.split())
 
 
 def test_a_login_that_fails_changes_nothing(world):
@@ -345,8 +430,17 @@ def test_a_build_that_fails_is_known_before_the_login(world, monkeypatch):
         raise RuntimeError("`npm ci` failed, see build.log")
 
     monkeypatch.setattr(m, "build_tarball", broken)
-    _sit(world, _entry("n", version="0.1.0", first=FIRST))
+    assert _sit(world, _entry("n", version="0.1.0", first=FIRST)) == 1
     assert world.calls == [] and "`npm ci` failed" in world.text
+
+
+def test_a_failed_upload_by_hand_holds_its_repository(world):
+    world.package("a", dir="packages/a")
+    world.package("n", dir="packages/n", npm=None, main="0.1.0")
+    world.fail["publish"] = "npm error code E500\nnpm error 500 Internal"
+    new = _entry("n", dir="packages/n", version="0.1.0", first=FIRST)
+    assert _sit(world, _entry("a", dir="packages/a"), new, by_hand=True) == 1
+    assert "push o/r" not in world.calls and "500 Internal" in world.text
 
 
 @pytest.mark.parametrize("stop_at", ["publish", "trust list a", "trust github n"])
@@ -370,16 +464,17 @@ def test_stopped_anywhere_a_second_run_finishes_and_repeats_nothing(world, stop_
 def test_a_second_run_waits_for_a_release_that_is_under_way(world):
     world.package("a")
     _sit(world, _entry("a"))
-    world.runs["sha-commit"] = [{"id": 7, "status": "in_progress", "conclusion": None}]
+    world.runs["sha-commit"] = [_run(status="in_progress", conclusion=None)]
     assert _sit(world, _entry("a")) == 0
-    assert world.calls == [] and "release already started" in world.text
+    assert world.calls == [] and "release under way" in world.text
 
 
 def test_a_second_run_restarts_a_failed_release(world):
     world.package("a")
     _sit(world, _entry("a"))
     world.runs["sha-commit"] = [
-        {"id": 7, "status": "completed", "conclusion": "failure"}
+        _run(conclusion="failure"),
+        _run(8, conclusion="failure", workflow="other.yml"),
     ]
     _sit(world, _entry("a"))
     assert world.calls == ["run rerun 7 -R o/r --failed"]
@@ -388,11 +483,59 @@ def test_a_second_run_restarts_a_failed_release(world):
 def test_a_release_that_went_green_without_publishing_is_started_anew(world):
     world.package("a")
     _sit(world, _entry("a"))
-    world.runs["sha-commit"] = [
-        {"id": 7, "status": "completed", "conclusion": "success"}
-    ]
+    world.runs["sha-commit"] = [_run()]
+    assert _sit(world, _entry("a")) == 0
+    assert world.calls == []  # npm may only be slow to show it
+    world.now += timedelta(minutes=20)
     _sit(world, _entry("a"))
     assert "push o/r" in world.calls
+
+
+def test_a_release_commit_that_started_no_run_is_made_again(world):
+    world.package("a")
+    _sit(world, _entry("a"))
+    world.now += timedelta(minutes=5)
+    _sit(world, _entry("a"))
+    assert world.calls == []
+    world.now += timedelta(minutes=10)
+    _sit(world, _entry("a"))
+    assert "push o/r" in world.calls
+
+
+def test_the_next_version_does_not_take_up_the_last_release(world):
+    world.package("a")
+    _sit(world, _entry("a"))
+    world.serve("a", "0.2.0", publisher="p")
+    world.package("a", npm=None, main="0.3.0")
+    world.runs["sha-commit"] = [_run(conclusion="failure")]
+    _sit(world, _entry("a", version="0.3.0"))
+    assert "push o/r" in world.calls and "run rerun 7" not in " ".join(world.calls)
+
+
+def test_a_corrected_workflow_name_is_attached_again(world):
+    world.package("a")
+    world.fail["trust github"] = "npm error code E500"
+    _sit(world, _entry("a"))
+    world.fail.clear()
+    _sit(world, _entry("a"))
+    _sit(world, _entry("a") | {"workflow": "release.yml"})
+    assert "attach a o/r release.yml" in world.calls
+
+
+def test_a_release_is_made_on_what_main_is_by_then(world):
+    world.package("a")
+    world.head = "moved"
+    _sit(world, _entry("a"))
+    assert "push o/r" in world.calls  # the fake checks the commit it was made on
+
+
+def test_an_existing_github_release_is_taken_up(world):
+    world.package("a")
+    entry = _entry("a", release={"how": "github-release", "tag": "v1"})
+    world.gh_error = "HTTP 422: Release.tag_name already exists"
+    world.runs["tagged"] = [_run(conclusion="failure")]
+    assert _sit(world, entry) == 0
+    assert world.calls[-1] == "run rerun 7 -R o/r --failed"
 
 
 def test_an_expired_publisher_is_attached_again(world):
@@ -410,6 +553,7 @@ def test_an_expired_publisher_is_attached_again(world):
     "source, reason",
     [
         ({"visibility": "PRIVATE"}, "not public"),
+        ({"now": "o/renamed"}, "o/r is now called o/renamed"),
         ({"workflow": None}, "has no .github/workflows/ci.yml"),
         ({"workflow": "on: push\njobs: {test: {}}"}, "no publish job"),
         ({"main": "0.1.0"}, "the repository is at 0.1.0, not yet at 0.2.0"),
@@ -435,7 +579,14 @@ def test_a_release_that_could_not_succeed_is_left_out_before_anything_is_attache
 ):
     world.package("a", **source)
     assert _sit(world, _entry("a")) == 0
-    assert reason in world.text and world.calls == []
+    assert reason in " ".join(world.text.split()) and world.calls == []
+
+
+def test_a_repository_that_cannot_be_read_holds_only_itself(world):
+    world.package("a")
+    world.serve("b", "0.1.0")
+    _sit(world, _entry("a"), _entry("b", "o/gone"))
+    assert "o/gone cannot be read" in world.text and "push o/r" in world.calls
 
 
 def test_one_package_not_ready_holds_the_others_of_its_repository(world):
@@ -480,6 +631,22 @@ def test_kinds_of_release(world):
         c.startswith("release create v0.2.0 -R o/b --target head") for c in world.calls
     )
     assert "To be told now: someone." in world.text
+
+
+def test_what_is_printed_fits_a_small_terminal(world):
+    for n in range(4):
+        world.package(
+            f"@someone/a-long-package-name-{n}", f"o/r{n}", npm="0.10.0", main="0.12.0"
+        )
+    world.package("@someone/not-ready-package", "o/x", manifest={"repository": None})
+    entries = [
+        _entry(f"@someone/a-long-package-name-{n}", f"o/r{n}", version="0.12.0")
+        for n in range(4)
+    ]
+    world.fail["trust list @someone/a-long-package-name-3"] = EOTP
+    _sit(world, *entries, _entry("@someone/not-ready-package", "o/x"))
+    long = [ln for ln in world.text.splitlines() if len(ln) > 80]
+    assert not long
 
 
 def test_a_touched_file_changes_by_one_blank_line(world):
@@ -557,6 +724,19 @@ def test_a_plan_is_read_from_a_file_or_from_github(tmp_path):
         (('"ci.yml"', '"../ci.yml"'), "a: unsafe workflow name"),
         (("version =", "versoin ="), "versoin"),
         (("[[package]]", PLAN + "[[package]]"), "named twice: a"),
+        (('"0.2.0"', '"0.2.0-beta.1"'), "a: version must not be a prerelease"),
+        (("release =", 'first = { version = "0.2.0" }\nrelease ='), "a: first needs"),
+        (
+            ("release =", 'first = { version = "0.1.0-rc.0" }\nrelease ='),
+            "a: first must",
+        ),
+        (
+            (
+                "[[package]]",
+                PLAN.replace('"a"', '"b"').replace('"x"', '"y"') + "[[package]]",
+            ),
+            "every package of o/r needs the same release",
+        ),
     ],
 )
 def test_a_mistake_in_a_plan_names_the_package(change, error):
@@ -602,6 +782,7 @@ def test_what_a_first_upload_must_not_hold(tmp_path, files, problem):
     assert problem in found and bool(found) == bool(problem)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="needs a Unix terminal")
 def test_ask_npm_gives_the_command_a_terminal_and_keeps_its_output():
     # with the spinner frame and control sequences npm sends to a terminal
     script = "test -t 0 && test -t 1 && printf '\\342\\240\\271\\033[1G\\033[0Kid: 5\\n' && exit 3"

@@ -25,8 +25,8 @@ list`` does not say whether a publisher has expired.
 
 ``--dry-run`` stops after step 1 and asks for nothing. ``--check`` shows what npm serves now
 (version and provenance) and exits 0 once every release is out. A new package goes up first as a release candidate, so
-that CI publishes the real version and that publish keeps the publisher; ``--no-rc``
-uploads the real version by hand instead and attaches nothing.
+that CI publishes the real version and that publish keeps the publisher; ``--by-hand``
+uploads the real version instead and attaches nothing (new packages only).
 
 The plan::
 
@@ -58,6 +58,7 @@ package that is not on npm yet.
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import math
 import os
@@ -67,13 +68,15 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Optional, Sequence
@@ -104,6 +107,10 @@ SECONDS_PER_CALL, SECONDS_PER_PROMPT, SECONDS_PER_BUILD = 5, 20, 30
 TRUST_PAUSE = 2
 #: After this many unanswered 2FA prompts in a row, stop asking: nobody is there.
 MAX_UNANSWERED = 2
+#: How long a release may take to show: a run after its commit, a version after its run.
+RUN_APPEARS, VERSION_APPEARS = timedelta(minutes=10), timedelta(minutes=15)
+#: Columns of a small terminal, which everything printed fits in.
+WIDTH = 78
 MIN_NPM = (11, 15)  # the first with `npm trust`
 RELEASE_KINDS = {
     "commit": "subject",
@@ -118,6 +125,8 @@ _PRIVATE_TEXT_RE = re.compile(
 )
 
 Ask = Callable[[Sequence[str]], "subprocess.CompletedProcess"]
+#: What a network, a tool or its answer can throw: it fails one package, never the sitting.
+TROUBLE = (RuntimeError, OSError, ValueError, LookupError, http.client.HTTPException)
 
 
 # --------------------------------------------------------------------------------------
@@ -171,8 +180,11 @@ def parse_plan(text: str) -> Plan:
                 f"{name}: release needs how = one of {', '.join(RELEASE_KINDS)}, with "
                 f"its field ({', '.join(RELEASE_KINDS.values())})"
             )
-        if package.first is not None and not package.first.get("version"):
-            raise ValueError(f"{name}: first needs a version")
+        if "-" in package.version:
+            raise ValueError(f"{name}: version must not be a prerelease")
+        problem = _first_problem(package)
+        if problem:
+            raise ValueError(f"{name}: {problem}")
         problem = check_publisher(package.publisher).problem
         if problem:
             raise ValueError(f"{name}: {problem}")
@@ -180,12 +192,30 @@ def parse_plan(text: str) -> Plan:
     doubled = [n for n, k in Counter(p.name for p in packages).items() if k > 1]
     if doubled:
         raise ValueError(f"named twice: {', '.join(doubled)}")
+    releases = {}
+    for p in packages:
+        if releases.setdefault(p.repo, p.release) != p.release:
+            raise ValueError(
+                f"{p.name}: every package of {p.repo} needs the same release"
+            )
     return Plan(
         title=data.get("title", "npm sitting"),
         packages=tuple(packages),
         left_out=tuple(data.get("left_out", [])),
         report=data.get("report", ""),
     )
+
+
+def _first_problem(package: Package) -> str:
+    """Why the plan's first upload cannot be followed by CI's release, else ``""``."""
+    if package.first is None:
+        return ""
+    first = package.first.get("version", "")
+    if version_key(first) >= version_key(package.version) or not first:
+        return "first needs a version before the released one (0.1.0-rc.0 for 0.1.0)"
+    if "-" in first and first.split("-")[0] != package.version:
+        return f"first must be a candidate of {package.version}"
+    return ""
 
 
 def read_plan(source: str, *, run=subprocess_run) -> Plan:
@@ -272,7 +302,7 @@ class Source:
     """What a package's release will be made from, read from GitHub."""
 
     visibility: str = ""
-    head: str = ""
+    name: str = ""  # what the repository is called now
     branch: str = ""
     workflow: Optional[str] = None
     manifest: Optional[dict] = None
@@ -312,13 +342,18 @@ def read_sources(
         ref = refs[p.name]
         parts.append(
             f"p{i}: repository(owner: {json.dumps(owner)}, name: {json.dumps(repo)}) "
-            "{ visibility defaultBranchRef { name target { oid } } "
+            "{ visibility nameWithOwner defaultBranchRef { name } "
             f"workflow: object(expression: {json.dumps(f'{ref}:{WORKFLOWS_DIR}/{p.workflow}')}) "
             "{ ... on Blob { text } } "
             f"manifest: object(expression: {json.dumps(f'{ref}:{manifest}')}) "
             "{ ... on Blob { text } } }"
         )
-    data = _gh_json(run, "graphql", "-f", "query={ " + " ".join(parts) + " }")["data"]
+    # gh fails when one repository cannot be read, and still prints the others
+    answer = run(["gh", "api", "graphql", "-f", "query={ " + " ".join(parts) + " }"])
+    try:
+        data = json.loads(answer.stdout)["data"]
+    except (ValueError, LookupError):
+        raise RuntimeError(f"GitHub cannot be read: {answer.stderr.strip()}") from None
     sources = {}
     for i, p in enumerate(packages):
         found = data.get(f"p{i}") or {}
@@ -326,7 +361,7 @@ def read_sources(
         text = (found.get("manifest") or {}).get("text")
         sources[p.name] = Source(
             visibility=found.get("visibility", ""),
-            head=(branch.get("target") or {}).get("oid", ""),
+            name=found.get("nameWithOwner", ""),
             branch=branch.get("name", ""),
             workflow=(found.get("workflow") or {}).get("text"),
             manifest=json.loads(text) if text else None,
@@ -374,6 +409,10 @@ def not_ready(package: Package, source: Source) -> str:
     """
     if source.problem:
         return source.problem
+    if not source.name:
+        return f"{package.repo} cannot be read on GitHub"
+    if source.name != package.repo:
+        return f"{package.repo} is now called {source.name}"
     if source.visibility != "PUBLIC":
         return f"{package.repo} is not public"
     if source.workflow is None:
@@ -418,12 +457,22 @@ class Record:
     def __init__(self, path: Path):
         self.path = path
         try:
-            self.data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            self.data = {}
+            data = {}
+        self.data = data if isinstance(data, dict) else {}
 
     def get(self, name: str) -> dict:
         return self.data.get(name, {})
+
+    def attached_at(self, publisher: Publisher, *, now: datetime) -> Optional[datetime]:
+        """When this very publisher was attached, if it still lives."""
+        found = self.get(publisher.package)
+        if found.get("publisher") != asdict(publisher):
+            return None
+        at = _time(found["attached_at"])
+        lives = found.get("proven") or timedelta(0) <= now - at < PUBLISHER_LIFETIME
+        return at if lives else None
 
     def update(self, name: str, **values):
         self.data[name] = {**self.get(name), **values}
@@ -447,8 +496,9 @@ class Item:
     npm: OnNpm
     source: Source = field(default_factory=Source)
     reason: str = ""  # why it is not ready
-    attached_at: Optional[datetime] = None  # by an earlier run, still alive
-    by_hand: bool = False  # --no-rc: the real version by hand, no publisher
+    attached_at: Optional[datetime] = None  # still alive
+    proven: bool = False  # its publisher has published before: it does not expire
+    by_hand: bool = False  # --by-hand: the real version by hand, no publisher
     tarball: Optional[Path] = None
     outcome: str = ""
     failed: bool = False
@@ -469,9 +519,7 @@ class Item:
 
     @property
     def upload_version(self) -> str:
-        first = self.package.first or {}
-        version = first.get("version", "")
-        return version.split("-")[0] if self.by_hand else version
+        return self.version if self.by_hand else (self.package.first or {})["version"]
 
     @property
     def needs_publisher(self) -> bool:
@@ -486,6 +534,12 @@ class Item:
         return not (self.done or self.reason or self.failed)
 
 
+def _on_npm(plan: Plan, fetch) -> list[Item]:
+    with ThreadPoolExecutor(8) as pool:
+        documents = list(pool.map(fetch, [p.name for p in plan.packages]))
+    return [Item(p, OnNpm.of(d)) for p, d in zip(plan.packages, documents)]
+
+
 def look(
     plan: Plan,
     *,
@@ -493,22 +547,25 @@ def look(
     fetch=fetch_package,
     record: Record,
     now: datetime,
-    no_rc: bool = False,
+    by_hand: bool = False,
 ) -> list[Item]:
     """An :class:`Item` per package of the plan; nothing here needs an npm login."""
-    items = [Item(p, OnNpm.of(fetch(p.name))) for p in plan.packages]
+    items = _on_npm(plan, fetch)
+    for item in items:
+        uploaded = record.get(item.package.name).get("uploaded")
+        if uploaded and not item.npm.versions:  # npm does not show it yet
+            item.npm = OnNpm(versions=(uploaded,), latest=uploaded)
     pending = [i for i in items if not i.done]
     sources = read_sources([i.package for i in pending], run=run, now=now)
     for item in pending:
         package = item.package
         item.source = sources[package.name]
-        item.by_hand = no_rc and package.is_candidate and not item.npm.versions
+        item.by_hand = by_hand and package.is_candidate and not item.npm.versions
         item.reason = not_ready(package, item.source)
         if not item.reason and not item.npm.versions and not package.first:
             item.reason = "not on npm, and the plan has no first upload for it"
-        attached = record.get(package.name).get("attached_at")
-        if attached and now - _time(attached) < PUBLISHER_LIFETIME:
-            item.attached_at = _time(attached)
+        item.attached_at = record.attached_at(package.publisher, now=now)
+        item.proven = bool(record.get(package.name).get("proven"))
     _hold_incomplete_repositories(items)
     return items
 
@@ -519,13 +576,15 @@ def _hold_incomplete_repositories(items: Sequence[Item]):
     One release publishes a whole repository, so a sibling npm refuses fails it for all.
     """
     for item in items:
-        if item.done or item.reason:
+        if not item.open:
             continue
         blocker = next(
             (
                 o
                 for o in items
-                if o.reason and not o.done and o.package.repo == item.package.repo
+                if (o.reason or o.failed)
+                and not o.done
+                and o.package.repo == item.package.repo
             ),
             None,
         )
@@ -716,6 +775,7 @@ def npm_problem(result: "subprocess.CompletedProcess") -> str:
     if "E403" in text:
         return "npm says this account may not change the package"
     lines = [ln.strip() for ln in text.splitlines() if "npm error" in ln]
+    lines = [ln for ln in lines if not ln.startswith("npm error code")]
     return lines[0].removeprefix("npm error").strip() if lines else "npm failed"
 
 
@@ -800,34 +860,49 @@ class Sitting:
             folder.mkdir()
             try:
                 item.tarball = build_tarball(item.package, item.upload_version, folder)
-            except (RuntimeError, OSError, ValueError) as e:
-                item.reason = str(e)
+            except TROUBLE as e:
+                item.fail(f"not built: {e}")
                 self.keep_workdir = True  # its log is in there
         _hold_incomplete_repositories(self.items)
 
     def upload(self):
         for item in [i for i in self.items if i.open and i.needs_upload]:
-            name, version = item.package.name, item.upload_version
-            self.out(f"\n{name}: uploading {version}")
-            tag = "next" if "-" in version else "latest"
-            problem, _ = self.npm(
-                "publish", str(item.tarball), "--access", "public", "--tag", tag,
-                "--ignore-scripts",
-            )  # fmt: skip
-            if problem:
-                item.fail(f"not uploaded: {problem}")
-                continue
-            item.npm = replace(item.npm, versions=(version,))
-            item.outcome = f"{version} uploaded"
-            if item.by_hand:
-                item.outcome += " by hand, no publisher"
-                item.finished = True
+            self._try(item, self._upload_one)
+
+    def _try(self, item: Item, step: Callable):
+        """Run one step of one package: what goes wrong stays with that package."""
+        try:
+            step(item)
+        except NobodyThere:
+            item.fail("2FA was not approved in time")
+            raise
+        except TROUBLE as e:
+            item.fail(f"{type(e).__name__}: {e}")
+
+    def _upload_one(self, item: Item):
+        name, version = item.package.name, item.upload_version
+        self.out(f"\n{name}: uploading {version}")
+        tag = "next" if "-" in version else "latest"
+        problem, text = self.npm(
+            "publish", str(item.tarball), "--access", "public", "--tag", tag,
+            "--ignore-scripts", "--provenance=false",
+        )  # fmt: skip
+        if problem and "previously published" not in text:
+            item.fail(f"not uploaded: {problem}")
+            return
+        self.record.update(name, uploaded=version)
+        item.npm = OnNpm(versions=(version,))
+        item.outcome = f"{version} uploaded"
+        item.finished = item.by_hand
 
     def _wait_for(self, name: str, *, tries: int = 30, pause: int = 10) -> bool:
         """Whether npm shows a real version of a package it was just given."""
         for attempt in range(tries):
-            if OnNpm.of(self.fetch(name)).versions:
-                return True
+            try:
+                if OnNpm.of(self.fetch(name)).versions:
+                    return True
+            except TROUBLE:
+                pass  # the network: ask again
             if not attempt:
                 self.out(f"{name}: waiting for npm to show it, about two minutes")
             self.sleep(pause)
@@ -839,10 +914,7 @@ class Sitting:
         # new names last: npm needs a moment before it knows them
         for n, item in enumerate(sorted(todo, key=lambda i: bool(i.package.first)), 1):
             self.out(f"\n[{n}/{len(todo)}] {item.package.name}: its trusted publisher")
-            if item.package.first and not self._wait_for(item.package.name):
-                item.fail("npm does not show the upload yet: run this again")
-                continue
-            self._attach_one(item)
+            self._try(item, self._attach_one)
 
     def _trust(self, *args: str) -> tuple[str, str]:
         self.sleep(TRUST_PAUSE)
@@ -850,112 +922,181 @@ class Sitting:
 
     def _attach_one(self, item: Item):
         name, publisher = item.package.name, item.package.publisher
+        if item.package.first and not self._wait_for(name):
+            item.fail("npm does not show the upload yet")
+            return
         problem, text = self._trust("list", name)
         if problem:
             item.fail(f"publishers not read: {problem}")
             return
-        kept = False
-        for entry in parse_trust_list(text):
-            right = matches(entry, publisher)
-            # one that has published never expires; any other may have, and npm does not say
-            if right and entry.get("id") in item.npm.publisher_ids and not kept:
-                kept = True
-                continue
-            where = f"{entry.get('repository')} {entry.get('file')}"
-            why = "may have expired" if right else "does not match"
-            self.out(f"{name}: removing the publisher {where} ({why})")
+        listed = parse_trust_list(text)
+        proven = [
+            e for e in listed
+            if e.get("id") in item.npm.publisher_ids
+            and e.get("repository") == publisher.repo
+        ]  # fmt: skip
+        item.proven = any(matches(e, publisher) for e in proven)
+        old = [e for e in listed if e not in proven]
+        if not item.proven:
+            if any(matches(e, publisher) for e in old) and self._is_running(item):
+                item.fail("its workflow is running just now, perhaps to release it")
+                return
+            if not self._replace(item, old):
+                return
+        item.attached_at = self.clock()
+        item.outcome = "attached"
+        self.record.update(
+            name,
+            publisher=asdict(publisher),
+            attached_at=item.attached_at.isoformat(),
+            proven=item.proven,
+        )
+
+    def _replace(self, item: Item, old: Sequence[dict]) -> bool:
+        """Remove the publishers in ``old``, attach the right one; whether it worked."""
+        name, publisher = item.package.name, item.package.publisher
+        removed = ""
+        for entry in old:
+            # npm does not say which ones have expired; this one never published
+            why = "may have expired" if matches(entry, publisher) else "does not match"
+            self.out(
+                f"{name}: removing a publisher that {why}:\n"
+                f"  {entry.get('repository')} {entry.get('file')}"
+            )
             problem, _ = self._trust("revoke", name, "--id", entry.get("id", ""))
             if problem:
                 item.fail(f"old publisher not removed: {problem}")
-                return
-        if not kept:
-            problem, _ = self._trust(*trust_command(publisher)[2:])
-            if problem:
-                item.fail(f"publisher not attached: {problem}")
-                return
-        item.attached_at = self.clock()
-        item.outcome = "publisher attached"
-        self.record.update(name, attached_at=item.attached_at.isoformat())
+                return False
+            removed = " (the old one is already removed)"
+        item.outcome = f"no publisher now{removed}" if removed else ""
+        problem, _ = self._trust(*trust_command(publisher)[2:])
+        if problem:
+            item.fail(f"publisher not attached: {problem}{removed}")
+        return not problem
+
+    def _is_running(self, item: Item) -> bool:
+        """Whether the package's workflow is at work on the default branch now."""
+        package = item.package
+        runs = _gh_json(
+            self.run,
+            f"repos/{package.repo}/actions/workflows/{package.workflow}/runs"
+            f"?branch={item.source.branch}&per_page=10",
+        )["workflow_runs"]
+        return any(r["status"] != "completed" for r in runs)
 
     def release(self):
         """Start each repository's release once, if all of its packages are attached."""
         by_repo: dict[str, list[Item]] = {}
         for item in self.items:
-            if not item.done and not item.reason and not item.by_hand:
+            if not item.done and not item.reason:
                 by_repo.setdefault(item.package.repo, []).append(item)
         for repo, group in by_repo.items():
-            if any(i.failed or i.attached_at is None for i in group):
-                for item in group:
+            waiting = [i for i in group if not i.by_hand]
+            if any(
+                i.failed or (i.attached_at is None and not i.by_hand) for i in group
+            ):
+                for item in waiting:
                     if item.attached_at and not item.failed:
-                        item.outcome = "publisher attached, release not started"
+                        item.fail(
+                            "attached, but not released: see the others of its repository"
+                        )
                 continue
-            how = group[0].package.release["how"]
-            if how == "later":
-                for item in group:
-                    item.outcome = f"attached, {item.package.release['by']} releases it"
-                    item.finished = True
+            if not waiting:
                 continue
             try:
-                started = self._start(group[0])
-            except RuntimeError as e:
-                for item in group:
+                started = self._start(repo, waiting)
+            except TROUBLE as e:
+                for item in waiting:
                     item.fail(f"attached, but the release did not start: {e}")
                 continue
-            for item in group:
-                item.outcome = f"attached, {started}"
-                item.finished = True
+            for item in waiting:
+                item.outcome, item.finished = f"attached, {started}", True
 
-    def _start(self, item: Item) -> str:
-        """Start the release of ``item``'s repository; what happened, in words."""
-        package, source = item.package, item.source
-        release, repo = package.release, package.repo
-        again = self._restart(repo, self.record.get(repo).get("sha"))
-        if again:
-            return again
+    def _start(self, repo: str, group: Sequence[Item]) -> str:
+        """Start the release of ``group``, all of one repository; what happened, in words."""
+        package, source = group[0].package, group[0].source
+        release = package.release
+        if release["how"] == "later":
+            return f"{release['by']} to release"
+        versions = sorted(f"{i.package.name}@{i.version}" for i in group)
+        before = self.record.get(repo)
+        if before.get("versions") == versions:
+            again = self._restart(
+                package, before["sha"], since=_time(before["started"])
+            )
+            if again:
+                return again
+        # read now, not at the start: others may have pushed in the meantime
+        head = _gh_json(self.run, f"repos/{repo}/git/ref/heads/{source.branch}")
+        head = head["object"]["sha"]
         if release["how"] == "rerun":
+            path = f"repos/{repo}/actions/runs/{release['run']}"
+            sha = _gh_json(self.run, path)["head_sha"]
             self._gh("run", "rerun", str(release["run"]), "-R", repo)
-            sha = _gh_json(self.run, f"repos/{repo}/actions/runs/{release['run']}")[
-                "head_sha"
-            ]
         elif release["how"] == "github-release":
-            self._gh(
-                "release", "create", release["tag"], "-R", repo, "--target", source.head,
-                "--title", release["tag"], "--generate-notes",
-            )  # fmt: skip
-            sha = source.head
+            sha = self._github_release(package, head)
         else:
             sha = self._release_commit(
-                repo, source, release["subject"], touch=release.get("touch")
+                repo,
+                source.branch,
+                head,
+                release["subject"],
+                touch=release.get("touch"),
             )
-        self.record.update(repo, started=self.clock().isoformat(), sha=sha)
-        return f"release of {item.version} started"
+        now = self.clock().isoformat()
+        self.record.update(repo, started=now, sha=sha, versions=versions)
+        return "release started"
 
-    def _restart(self, repo: str, sha: Optional[str]) -> str:
+    def _restart(self, package: Package, sha: str, *, since: datetime) -> str:
         """Take up the release an earlier run started; ``""`` when a new one is needed."""
-        if not sha:
-            return ""
+        repo, now = package.repo, self.clock()
         runs = _gh_json(self.run, f"repos/{repo}/actions/runs?head_sha={sha}")
-        runs = runs["workflow_runs"]
-        failed = [r for r in runs if r["conclusion"] == "failure"]
+        runs = [
+            r for r in runs["workflow_runs"]
+            if r["path"].split("@")[0] == f"{WORKFLOWS_DIR}/{package.workflow}"
+        ]  # fmt: skip
+        if any(r["status"] != "completed" for r in runs):
+            return "release under way"
+        failed = [
+            r for r in runs if r["conclusion"] in ("failure", "cancelled", "timed_out")
+        ]
         for r in failed:
             self._gh("run", "rerun", str(r["id"]), "-R", repo, "--failed")
         if failed:
-            return "failed release started again"
-        # all green and still not on npm: it published nothing, so start another
-        waiting = not runs or any(r["status"] != "completed" for r in runs)
-        return "release already started" if waiting else ""
+            return "failed release restarted"
+        # green, or no run at all: give npm and GitHub the time to show it, then start anew
+        ended = max((_time(r["updated_at"]) for r in runs), default=None)
+        fresh = now - ended < VERSION_APPEARS if ended else now - since < RUN_APPEARS
+        return "release under way" if fresh else ""
+
+    def _github_release(self, package: Package, head: str) -> str:
+        """Publish the plan's GitHub release on ``head``; the commit it is on."""
+        repo, tag = package.repo, package.release["tag"]
+        try:
+            self._gh(
+                "release", "create", tag, "-R", repo, "--target", head,
+                "--title", tag, "--generate-notes",
+            )  # fmt: skip
+        except RuntimeError as e:
+            if "already exists" not in str(e):
+                raise
+            sha = _gh_json(self.run, f"repos/{repo}/commits/{tag}")["sha"]
+            if not self._restart(package, sha, since=self.clock()):
+                raise RuntimeError(f"release {tag} exists and published nothing") from e
+            return sha
+        return head
 
     def _release_commit(
-        self, repo: str, source: Source, subject: str, *, touch: Optional[str] = None
+        self, repo: str, branch: str, head: str, subject: str, *, touch: Optional[str]
     ) -> str:
         """A commit on the default branch whose subject arms the publish job; its sha."""
         commits = f"repos/{repo}/git/commits"
-        tree = _gh_json(self.run, f"{commits}/{source.head}")["tree"]["sha"]
+        tree = _gh_json(self.run, f"{commits}/{head}")["tree"]["sha"]
         if touch:
-            found = _gh_json(
-                self.run, f"repos/{repo}/contents/{touch}?ref={source.head}"
-            )
+            found = _gh_json(self.run, f"repos/{repo}/contents/{touch}?ref={head}")
             text = base64.b64decode(found["content"]).decode("utf-8")
+            if not text:  # GitHub leaves out what is too large
+                raise RuntimeError(f"{touch} cannot be read")
             # back and forth, so that releases do not pile up blank lines
             text = text[:-1] if text.endswith("\n\n") else text + "\n"
             tree = _gh_json(
@@ -965,11 +1106,11 @@ class Sitting:
             )["sha"]  # fmt: skip
         commit = _gh_json(
             self.run, commits, "-f", f"message={subject}",
-            "-f", f"tree={tree}", "-f", f"parents[]={source.head}",
+            "-f", f"tree={tree}", "-f", f"parents[]={head}",
         )["sha"]  # fmt: skip
         # not forced: refused if somebody pushed meanwhile, and then a second run does it
         _gh_json(
-            self.run, "-X", "PATCH", f"repos/{repo}/git/refs/heads/{source.branch}",
+            self.run, "-X", "PATCH", f"repos/{repo}/git/refs/heads/{branch}",
             "-f", f"sha={commit}",
         )  # fmt: skip
         return commit
@@ -977,9 +1118,7 @@ class Sitting:
     def _gh(self, *args: str):
         result = self.run(["gh", *args])
         if result.returncode:
-            raise RuntimeError(
-                (result.stderr or result.stdout).strip().splitlines()[-1]
-            )
+            raise RuntimeError(" ".join((result.stderr or result.stdout).split()))
 
 
 # --------------------------------------------------------------------------------------
@@ -994,11 +1133,27 @@ def _table(rows: Sequence[Sequence[str]]) -> str:
     )
 
 
+def _wrapped(text: str, indent: str = "") -> str:
+    return textwrap.fill(
+        text, WIDTH, initial_indent=indent, subsequent_indent=indent,
+        break_long_words=False, break_on_hyphens=False,
+    )  # fmt: skip
+
+
+def _by_reason(title: str, pairs: Sequence[tuple[str, str]]) -> list[str]:
+    """``title``, then each reason once with the packages it holds for."""
+    if not pairs:
+        return []
+    names: dict[str, list[str]] = {}
+    for name, reason in pairs:
+        names.setdefault(reason, []).append(name)
+    lines = ["", title]
+    for reason, those in names.items():
+        lines += [_wrapped(", ".join(those), "  "), _wrapped(reason, "      ")]
+    return lines
+
+
 def _plan_of(item: Item) -> str:
-    if item.done:
-        return "nothing, it is done"
-    if item.reason:
-        return f"left out: {item.reason}"
     steps = []
     if item.needs_upload:
         steps.append(f"upload {item.upload_version}")
@@ -1006,62 +1161,102 @@ def _plan_of(item: Item) -> str:
         steps.append("attach")
     if not item.by_hand:
         release = item.package.release
-        who = f"{release['by']} releases" if release["how"] == "later" else "release"
-        steps.append(f"{who} {item.version}")
+        later = release["how"] == "later"
+        steps.append(f"{release['by']} to release" if later else "release")
     return ", ".join(steps)
 
 
 def describe(plan: Plan, items: Sequence[Item]) -> str:
     """What will happen, what is left out, and what it costs the owner."""
-    rows = [("package", "on npm", "will do")]
-    rows += [(i.package.name, i.npm.latest or "-", _plan_of(i)) for i in items]
-    text = [plan.title, "", _table(rows)]
-    if plan.left_out:
-        text += ["", "Left out:"]
-        text += [f"  {o['name']}: {o['why']}" for o in plan.left_out]
     todo = [i for i in items if i.open]
+    done = [i.package.name for i in items if i.done]
+    text = [plan.title, ""]
+    if todo:
+        rows = [("package", "npm has", "gets", "steps")]
+        rows += [
+            (i.package.name, i.npm.latest or "-", i.version, _plan_of(i)) for i in todo
+        ]
+        text.append(_table(rows))
+    if done:
+        text += ["", "Done already:", _wrapped(", ".join(done), "  ")]
+    text += _by_reason(
+        "Not ready, so left out this time (a later run looks again):",
+        [(i.package.name, i.reason) for i in items if i.reason],
+    )
+    text += _by_reason(
+        "Not in this sitting:", [(o["name"], o["why"]) for o in plan.left_out]
+    )
+    text.append("")
     uploads = sum(i.needs_upload for i in todo)
     attaches = sum(i.needs_publisher for i in todo)
     fewest, most = count_prompts(uploads=uploads, attaches=attaches)
+    if not most:
+        return "\n".join([*text, "Nothing here needs an npm login."])
     minutes = estimate_minutes(uploads=uploads, attaches=attaches)
-    text += [""]
-    if most:
-        text += [
-            f"2FA: {fewest} approvals, the login included, if you tick npm's "
-            '"skip for the next 5 minutes" box each time; '
-            f"up to {most} if you do not.",
-            f"Time: about {minutes} minutes. You can stop with Ctrl-C at any point: "
-            "a second run goes on from there.",
-            "Which publishers are attached now cannot be seen without a login: "
-            "each one is shown before it is changed.",
-        ]
-    else:
-        text += ["Nothing here needs an npm login."]
-    return "\n".join(text)
+    says = [
+        f"2FA: about {fewest} approvals, the login included, if you tick npm's "
+        f'"skip for the next 5 minutes" box each time; up to {most} if you do not.',
+        f"Time: about {minutes} minutes. Ctrl-C stops it at any point, and the same "
+        "command goes on from there.",
+    ]
+    if uploads:
+        says.append(f"Uploads: {uploads} new names. An upload is public for good.")
+    commits = {i.package.repo for i in todo if i.package.release["how"] == "commit"}
+    if commits:
+        says.append(
+            f"Releases: a release commit on the main branch of {len(commits)} repositories."
+        )
+    says.append(
+        "Publishers attached now can only be seen after the login. One that names "
+        "another repository, or never published, is replaced; each is printed."
+    )
+    return "\n".join([*text, *map(_wrapped, says)])
 
 
 def summarize(items: Sequence[Item]) -> str:
     """The end table, and the time by which the releases must be out."""
-    rows = [("package", "was", "will be", "what happened")]
-    for i in items:
-        happened = "done" if i.done and not i.outcome else i.outcome
-        happened = happened or (f"left out: {i.reason}" if i.reason else "not reached")
-        rows.append((i.package.name, i.npm.latest or "-", i.version, happened))
-    text = _table(rows)
-    waiting = [i.attached_at for i in items if i.attached_at and not i.done]
+    good = [i for i in items if i.finished or i.done]
+    text = []
+    if good:
+        rows = [("package", "npm had", "gets", "what happened")]
+        rows += [
+            (
+                i.package.name,
+                i.npm.latest or "-",
+                i.version,
+                i.outcome or "done already",
+            )
+            for i in good
+        ]
+        text.append(_table(rows))
+    text += _by_reason(
+        "NOT FINISHED (run the same command again):",
+        [
+            (i.package.name, i.outcome or "not reached")
+            for i in items
+            if i.failed or (i.open and not i.finished)
+        ],
+    )
+    text += _by_reason(
+        "Not ready, so left out this time:",
+        [(i.package.name, i.reason) for i in items if i.reason],
+    )
+    waiting = [i for i in items if i.attached_at and not i.done and not i.proven]
     if waiting:
-        deadline = (min(waiting) + PUBLISHER_LIFETIME).astimezone(timezone.utc)
-        text += (
-            f"\n\nEvery release must be on npm by {deadline:%a %d %b %H:%M} UTC, "
+        deadline = min(i.attached_at for i in waiting) + PUBLISHER_LIFETIME
+        says = (
+            f"Every release must be on npm by {deadline.astimezone():%a %d %b %H:%M %Z}, "
             "or its publisher expires and has to be attached again."
         )
-        later = sorted(
-            {i.package.release["by"] for i in items
-             if i.attached_at and not i.done and i.package.release["how"] == "later"}
-        )  # fmt: skip
-        if later:
-            text += f"\nTo be told now: {', '.join(later)}."
-    return text
+        text += ["", _wrapped(says)]
+    later = {
+        i.package.release["by"]
+        for i in items
+        if i.finished and not i.done and i.package.release["how"] == "later"
+    }
+    if later:
+        text.append(f"To be told now: {', '.join(sorted(later))}.")
+    return "\n".join(text)
 
 
 def _report(plan: Plan, text: str, *, run, out):
@@ -1075,7 +1270,7 @@ def _report(plan: Plan, text: str, *, run, out):
             raise RuntimeError(f"{repo} is public")
         body = f"The npm sitting has ended.\n\n```text\n{text}\n```"
         _gh_json(run, f"repos/{repo}/issues/{number}/comments", "-f", f"body={body}")
-    except RuntimeError as e:
+    except TROUBLE as e:
         out(f"(not posted on {plan.report}: {e})")
     else:
         out(f"Posted on {plan.report}.")
@@ -1096,7 +1291,7 @@ def run_npm_sitting(
     *,
     dry_run: bool = False,
     check: bool = False,
-    no_rc: bool = False,
+    by_hand: bool = False,
     run=subprocess_run,
     ask: Ask = ask_npm,
     fetch=fetch_package,
@@ -1109,16 +1304,18 @@ def run_npm_sitting(
     """:func:`npm_sitting` with everything that touches the world injectable; exit status."""
     record = record or Record(record_path(plan))
     if check:
-        found = [(p, OnNpm.of(fetch(p.name))) for p in plan.packages]
+        found = _on_npm(plan, fetch)
         rows = [("package", "npm serves", "provenance", "waits for")]
         rows += [
-            (p.name, npm.latest or "-", "yes" if npm.provenance else "no",
-             "" if Item(p, npm).done else p.version)
-            for p, npm in found
+            (i.package.name, i.npm.latest or "-", "yes" if i.npm.provenance else "no",
+             "" if i.done else i.package.version)
+            for i in found
         ]  # fmt: skip
         out(_table(rows))
-        return 0 if all(Item(p, npm).done for p, npm in found) else 1
-    items = look(plan, run=run, fetch=fetch, record=record, now=clock(), no_rc=no_rc)
+        return 0 if all(i.done for i in found) else 1
+    items = look(
+        plan, run=run, fetch=fetch, record=record, now=clock(), by_hand=by_hand
+    )
     out(describe(plan, items))
     if dry_run:
         out("\nDry run: nothing was changed and nothing was asked.")
@@ -1139,17 +1336,14 @@ def run_npm_sitting(
         sitting.prepare(workdir)
         if any(i.open and (i.needs_upload or i.needs_publisher) for i in items):
             sitting.login()
+        try:
             sitting.upload()
             sitting.attach()
-        sitting.release()
-    except KeyboardInterrupt:
-        out("\nStopped. Run the same command again to go on from here.")
-    except NobodyThere:
-        out(
-            "\nTwo approvals in a row were not given, so this stops asking. "
-            "Run the same command again to go on from here."
-        )
+        except NobodyThere:
+            out("\nTwo approvals in a row were not given, so this stops asking.")
         sitting.release()  # needs no approval, and the two days are running
+    except KeyboardInterrupt:
+        out("\nStopped. The same command goes on from here.")
     finally:
         if not sitting.keep_workdir:
             shutil.rmtree(workdir, ignore_errors=True)
@@ -1160,21 +1354,23 @@ def run_npm_sitting(
 
 
 def npm_sitting(
-    plan: str, *, dry_run: bool = False, check: bool = False, no_rc: bool = False
+    plan: str, *, dry_run: bool = False, check: bool = False, by_hand: bool = False
 ):
     """Do what npm needs its account owner for, in one sitting: first uploads and publishers.
 
     ``plan`` is a TOML file, or ``owner/repo:path`` to read it from GitHub. ``--dry-run``
     shows what would happen and how many 2FA approvals it takes, and asks for nothing.
     ``--check`` shows what npm serves now and exits 0 once every release is out.
-    ``--no-rc`` uploads new packages at their real version by hand and attaches no
-    publisher to them.
+    ``--by-hand`` uploads packages that are not on npm yet at their real version and
+    attaches no publisher to them.
     """
+    if os.name == "nt" and not (dry_run or check):
+        raise SystemExit("npm-sitting needs a macOS or Linux terminal")
     try:
         status = run_npm_sitting(
-            read_plan(plan), dry_run=dry_run, check=check, no_rc=no_rc
+            read_plan(plan), dry_run=dry_run, check=check, by_hand=by_hand
         )
-    except (ValueError, OSError, RuntimeError) as e:
+    except TROUBLE as e:
         raise SystemExit(f"npm-sitting: {e}") from None
     if status:
         raise SystemExit(status)
