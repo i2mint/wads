@@ -317,7 +317,8 @@ def above_released(version: str, released: Sequence[str]) -> str:
 
     For a package with tags. A run that stopped during its upload, or after it and before
     its tag, leaves ``version`` on the index with nothing in the repo to say so: every later
-    run would plan it again, with other files, and fail at the upload.
+    run would plan it again, with other files, and fail at the upload. When no tag can ever be
+    pushed (branch or tag protection), each run releases one more version.
 
     >>> above_released("0.1.2", ["0.1.1", "0.3.0"])
     '0.1.2'

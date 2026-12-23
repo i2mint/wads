@@ -151,7 +151,9 @@ def plan(repo: Path, *, released_versions=lambda name: []) -> tuple[list, list]:
             print(
                 f"::notice::{package.name} {version} is on PyPI, but the repo has no "
                 f"{package.tag_prefix}{version} tag: an earlier run stopped during or "
-                f"after its upload. Releasing {free} instead.",
+                f"after its upload. Releasing {free} instead. If this repeats, the job "
+                "cannot push its version commit or its tag: see to that first, since every "
+                "run uploads a new version.",
                 file=sys.stderr,
             )
             version = free

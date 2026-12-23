@@ -718,11 +718,13 @@ class CIConfig:
 
         if publishes(self.data):
             return True
-        try:
-            dirs = self.subpackage_dirs if self._root is not None else []
-        except CIConfigError:
+        packages = self.ci_config.get("packages")
+        if self._root is None or not isinstance(packages, list):
             return False
-        for dir_ in dirs:
+        for entry in packages:
+            dir_ = entry.get("dir") if isinstance(entry, Mapping) else None
+            if not isinstance(dir_, str):
+                continue
             try:
                 text = (self._root / dir_ / "pyproject.toml").read_text(
                     encoding="utf-8"
