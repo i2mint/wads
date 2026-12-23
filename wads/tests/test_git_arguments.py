@@ -241,6 +241,7 @@ PATTERNS = """
 ['!'a]*  [a"-"c]*  [a-c]*  ["]"a]*  []a]*  [!]a]*  [^a]*  [!a]*  [!'!']*  ['!']*  ['!-']*
 ['^']*  [\\^a]*  [a^]*  [[:digit:]]*  [![:digit:]]*  [^[:alpha:][:punct:]]*  [[:punct:]]*
 [[:upper:]-]*  [[:digit:]"!"]*  [[:nothing:]]*  [a-]*  [-a]*  [!-]*  ["["]*  [[]*  ['*']*
+['!'-9]*  ['!'!]*  ['!'-]*  []\\]]*  ['-'.-]*  [!]*  [^]*  [![:nothing:]]*  [z-a]*  [+-0]*  [[-^]*
 '['a]*  [a']'  [ab  *']'*  "-"*  [':'a]*  [[':digit:']]*  a[/]*  *[[:space:]]*
 """.split()
 
@@ -249,7 +250,7 @@ PATTERNS = """
 @pytest.mark.skipif(shutil.which("bash") is None, reason="compared with bash")
 @pytest.mark.parametrize("pattern", PATTERNS)
 def test_a_pattern_selects_what_it_does_in_a_shell(tmp_path, pattern):
-    for name in "a b c z B 5 ! ^ - ] [ * : d: a] a-c _ é".split():
+    for name in "a b c z B 5 ! ^ - ] [ * : d: a] a-c _ é []".split():
         (tmp_path / f"{name}1").write_text("")
     (tmp_path / "x y").write_text("")
     script = f"printf '%s\\0' {pattern}"

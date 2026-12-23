@@ -3,7 +3,9 @@
 Nothing is uploaded: the process that would run twine is a fake.
 """
 
+import pathlib
 import subprocess
+import sys
 import zipfile
 
 import pytest
@@ -46,3 +48,33 @@ def test_another_failure_or_none_says_nothing_of_it(
 ):
     pack.twine_upload_dist(built(metadata_version, returncode))
     assert "packaging" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "entries",
+    [
+        None,
+        {},
+        {"pkg-1.dist-info/METADATA": "Name: pkg\n"},
+        {"pkg-1.dist-info/METADATA": "", "pkg/_vendor/x-1.dist-info/METADATA": ""},
+    ],
+    ids=["no archive", "no metadata", "no version", "one bundled"],
+)
+def test_a_wheel_that_says_nothing_hides_no_failure(built, capsys, entries):
+    folder = pathlib.Path(built("9.9", 1))
+    odd = folder / "dist" / "odd-1-py3-none-any.whl"
+    if entries is None:
+        odd.write_bytes(b"cut short")
+    else:
+        with zipfile.ZipFile(odd, "w") as archive:
+            for name, text in entries.items():
+                archive.writestr(name, text)
+    pack.twine_upload_dist(str(folder))
+    said = capsys.readouterr().out
+    assert said.count("metadata version") == said.count("metadata version 9.9") == 1
+
+
+def test_a_packaging_without_metadata_hides_no_failure(built, capsys, monkeypatch):
+    monkeypatch.setitem(sys.modules, "packaging.metadata", None)
+    pack.twine_upload_dist(built("9.9", 1))
+    assert "metadata version" not in capsys.readouterr().out

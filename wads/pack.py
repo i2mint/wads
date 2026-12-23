@@ -796,22 +796,34 @@ def run_setup(pkg_dir):
 
 
 def _metadata_versions_too_new(dist_dir: pathlib.Path) -> list[str]:
-    """The metadata versions of the wheels in ``dist_dir`` that ``packaging`` refuses."""
-    from packaging.metadata import Metadata, parse_email
+    """The metadata versions of the wheels in ``dist_dir`` that ``packaging`` refuses.
+
+    Asked after an upload that failed: what cannot be read says nothing here.
+    """
+    try:
+        from packaging.metadata import Metadata, parse_email
+    except ImportError:  # packaging before 23.2
+        return []
 
     refused = {}
     for wheel in sorted(dist_dir.glob("*.whl")):
-        with zipfile.ZipFile(wheel) as archive:
-            [name] = [
-                n for n in archive.namelist() if n.endswith(".dist-info/METADATA")
-            ]
-            text = archive.read(name)
+        try:
+            with zipfile.ZipFile(wheel) as archive:
+                [name] = [
+                    n
+                    for n in archive.namelist()
+                    if re.fullmatch(r"[^/]+\.dist-info/METADATA", n)
+                ]
+                text = archive.read(name)
+        except (OSError, ValueError, zipfile.BadZipFile):
+            continue
+        version = parse_email(text)[0].get("metadata_version")
         try:
             Metadata.from_email(text)
         except Exception as error:  # a group of them: one for each field
             fields = [getattr(e, "field", "") for e in getattr(error, "exceptions", ())]
-            if "metadata-version" in fields:
-                refused[parse_email(text)[0].get("metadata_version")] = None
+            if version and "metadata-version" in fields:
+                refused[version] = None
     return list(refused)
 
 
@@ -834,7 +846,7 @@ def twine_upload_dist(pkg_dir, *, options_str=None):
             print(
                 f"The build wrote metadata version {version}, which the `packaging` "
                 "installed here does not know, so twine refused it. Upgrade it, then "
-                f"upload again: {sys.executable} -m pip install -U packaging"
+                f"build and upload again: {sys.executable} -m pip install -U packaging"
             )
     # print(f"{upload_output.decode()}\n")
 
