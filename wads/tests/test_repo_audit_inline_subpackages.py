@@ -38,6 +38,11 @@ def test_an_old_inline_ci_beside_a_workflow_that_releases_them_is_fine(tmp_path)
     folder = tmp_path / ".github" / "workflows"
     assert len(_findings(tmp_path, github_ci_uv_path, edit=before)) == 1
     call = "uses: i2mint/wads/.github/workflows/subpackage-release.yml@master"
+    (folder / "a_folder.yml").mkdir()  # which nothing can read
+    (folder / "rust.yml").write_text(
+        f"jobs:\n  rust:\n    {call}\n".replace("i2mint", "me")
+    )
+    assert len(_findings(tmp_path, github_ci_uv_path, edit=before)) == 1
     (folder / "rust.yml").write_text(f"jobs:\n  rust:\n    {call}\n")
     assert _findings(tmp_path, github_ci_uv_path, edit=before) == []
 

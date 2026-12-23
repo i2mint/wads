@@ -1627,7 +1627,7 @@ def subpackages_without_reusable_workflow(
     The reusable workflow ``uv-ci.yml`` calls it, and so does the inline ``github_ci_uv.yml``
     since i2mint/wads#200: a repo with an older copy of the inline one reads the config and
     releases nothing (i2mint/wads#253). A workflow file under ``.github/workflows`` that
-    calls either (any pin) or defines ``sub-plan`` satisfies it (an org wrapper that calls it
+    calls either (any pin, the second in i2mint/wads only) or defines ``sub-plan`` satisfies it (an org wrapper that calls it
     indirectly still warns); with no workflow files at all there is nothing to judge (False).
 
     >>> import tempfile, pathlib
@@ -1650,7 +1650,10 @@ def subpackages_without_reusable_workflow(
     if not workflows:
         return False
     for workflow in workflows:
-        text = workflow.read_text(encoding="utf-8", errors="ignore")
+        try:
+            text = workflow.read_text(encoding="utf-8", errors="ignore")
+        except OSError:  # a folder, or a link to nothing
+            continue
         if _REUSABLE_CALL_RE.search(text):
             return False
     return True

@@ -211,7 +211,8 @@ def add_secret_to_stub(ci_file, secret_name):
     if not calls_uv_ci(text):
         return False, (
             "ci.yml is not the wads reusable-workflow stub (inline workflow?); "
-            "transport not edited — env is driven by [tool.wads.ci.env]"
+            "transport not edited. An inline copy gets its env when it is rendered: "
+            "run `wads-migrate ci-to-uv` again"
         )
     if _JSON_TRANSPORT_LINE_RE.search(text):
         return False, (
