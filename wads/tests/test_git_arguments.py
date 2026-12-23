@@ -140,6 +140,36 @@ def test_an_unquoted_pattern_is_what_it_matches(tmp_path):
 
 
 @expands_patterns
+@pytest.mark.parametrize(
+    "command",
+    [
+        "'[id]'*",
+        '"[id]"*.js',
+        r"\**.txt",
+        '"*"[!a]*',
+        "a'*'b *.css",
+        "'?'* [ab]*",
+        r"'a b'* a\ b* \[id\]*",
+        "--x='*' .h* 'none'*",
+    ],
+)
+def test_quoted_and_unquoted_parts_of_a_word_match_as_in_a_shell(tmp_path, command):
+    names = "d data.js index.js [id].js [id].css *a.txt *.txt b.txt a*b ?q aq .hid"
+    for name in [*names.split(), "a b.md"]:
+        (tmp_path / name).write_text("")
+    shell = subprocess.run(
+        f"printf '%s\\n' {command}",
+        shell=True,
+        cwd=tmp_path,
+        env={"LC_ALL": "C", "PATH": os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert split_command(command, folder=str(tmp_path)) == shell.stdout.splitlines()
+
+
+@expands_patterns
 def test_a_star_in_a_string_leaves_dotfiles_out(repo):
     (repo / ".hidden").write_text("h")
     (repo / "new.txt").write_text("n")

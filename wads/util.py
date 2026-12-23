@@ -27,28 +27,36 @@ def ensure_no_slash_suffix(s: str):
 
 # What a shell takes literally: an escaped character, or a quoted part.
 _QUOTED_RE = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL)
+# Stand-ins (private-use characters) for the quoted pattern characters.
+_QUOTED_MAGIC = str.maketrans("*?[", "\ue000\ue001\ue002")
+_AS_CHARACTER = str.maketrans("\ue000\ue001\ue002", "*?[")
+_AS_GLOB = str.maketrans({"\ue000": "[*]", "\ue001": "[?]", "\ue002": "[[]"})
 
 
 def split_command(command: str, *, folder: str = ".") -> list[str]:
-    """Split a command into arguments as a shell would, file name patterns included.
+    """Split a command into arguments at its spaces, minding quotes and file patterns.
 
-    An unquoted pattern is replaced by the names it matches in ``folder``, without those
-    that start with a dot; one that matches nothing stays as it is. On Windows patterns
-    are left to the command, as cmd.exe does. Nothing else of a shell's syntax counts.
+    Quotes and backslashes work as in a shell. An unquoted pattern (``*``, ``?``,
+    ``[...]``) is replaced by the names it matches in ``folder``, where a name that
+    starts with a dot needs a pattern that does too; one that matches nothing stays as
+    it is. A name that starts with ``-`` or ``:`` is given as ``./name``, so that it is
+    not read as an option. On Windows patterns are left to the command, as cmd.exe does.
+    Nothing else is special: not ``~``, ``#``, ``$NAME``, ``&&``, ``|`` or ``>``.
 
     >>> split_command("commit -m 'all of *'")
     ['commit', '-m', 'all of *']
     """
-    words = shlex.split(command)
     if os.name == "nt":
-        return words
-    masked = _QUOTED_RE.sub(lambda m: re.sub(r"[*?\[]", "_", m[0]), command)
+        return shlex.split(command)
+    marked = _QUOTED_RE.sub(lambda m: m[0].translate(_QUOTED_MAGIC), command)
     arguments = []
-    for word, unquoted in zip(words, shlex.split(masked)):
-        is_pattern = glob.has_magic(unquoted)
-        found = sorted(glob.glob(word, root_dir=folder)) if is_pattern else []
-        # './' so that a file whose name looks like an option is still a file
-        arguments += [f"./{x}" if x[0] in "-:" else x for x in found] or [word]
+    for word in shlex.split(marked):
+        found = []
+        if glob.has_magic(word):
+            found = sorted(glob.glob(word.translate(_AS_GLOB), root_dir=folder))
+        arguments += [f"./{name}" if name[0] in "-:" else name for name in found] or [
+            word.translate(_AS_CHARACTER)
+        ]
     return arguments
 
 
@@ -74,9 +82,9 @@ def _build_git_command(
 def git(command: str | Sequence[str] = "status", work_tree=".", git_dir=None):
     """Launch git commands.
 
-    git runs with a list of arguments and no shell: ``$NAME``, ``&&``, ``|`` and ``>``
-    have no special meaning. A string is split by :func:`split_command` (mind the
-    backslashes of a Windows path: quote it); pass a list when an argument is a variable.
+    git runs with a list of arguments and no shell. A string is split by
+    :func:`split_command` (quote a Windows path, for its backslashes; an unclosed quote
+    raises ``ValueError``); pass a list when an argument is a variable.
 
     :param command: git command (e.g. 'status', 'branch', 'commit -m "blah"', 'push', etc.),
         or the list of its arguments (e.g. ``["commit", "-m", message]``)
