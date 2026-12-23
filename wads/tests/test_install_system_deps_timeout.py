@@ -120,8 +120,18 @@ def test_declared_timeout_wins_over_default_install_timeout(tmp_path, monkeypatc
     assert recorder.timeouts == {42}
 
 
-def test_timeout_message_names_the_command_that_stalled():
-    """A multi-command install must say WHICH command hit the wall."""
+def test_timeout_message_names_the_command_that_stalled(monkeypatch):
+    """A multi-command install must say WHICH command hit the wall.
+
+    No shell runs: how long one takes to start must not pick the command that stalls.
+    """
+
+    def second_one_stalls(cmd, *, timeout):
+        if cmd == "sleep 5":
+            raise subprocess.TimeoutExpired(cmd, timeout)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr("wads.install_system_deps._run_shell", second_one_stalls)
     success, error = install_dependency(
         "demo", ["echo first", "sleep 5"], timeout=0.5, retries=0
     )
