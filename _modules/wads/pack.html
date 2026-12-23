@@ -334,6 +334,7 @@
 <span class="p">)</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shlex</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pkgutil</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
@@ -349,7 +350,7 @@
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Generator</span><span class="p">,</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">configparser</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConfigParser</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span><span class="p">,</span> <span class="n">wraps</span>
 
 <span class="c1"># NOTE: `cw` is imported lazily, inside the two functions that need it, and NOT</span>
 <span class="c1"># here. `wads/__init__.py` imports `wads.populate`, which imports this module, so</span>
@@ -707,6 +708,8 @@
 <span class="w">    </span><span class="sd">"""Update version, package and deploy:</span>
 <span class="sd">    Runs in a sequence: increment_configs_version, update_setup_cfg, run_setup, twine_upload_dist</span>
 
+<span class="sd">    Raises UploadFailed when the upload fails: ``dist/`` is kept, nothing is committed.</span>
+
 <span class="sd">    :param version: The desired version (if not given, will increment the current version</span>
 <span class="sd">    :param verbose: Whether to print stuff or not</span>
 <span class="sd">    :param skip_git_commit: Whether to skip the git commit and push step</span>
@@ -722,8 +725,22 @@
     <span class="c1"># TODO: Would like version to be decremented if the publication attempt fails!</span>
     <span class="n">version</span> <span class="o">=</span> <span class="n">increment_configs_version</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">)</span>
     <span class="n">update_setup_cfg</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">keep_dist_pkgs</span><span class="p">:</span>
+        <span class="c1"># what a failed upload left there would be uploaded with the new version</span>
+        <span class="n">delete_pkg_directories</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="n">verbose</span><span class="p">)</span>
     <span class="n">run_setup</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">)</span>
-    <span class="n">twine_upload_dist</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="n">options_str</span><span class="o">=</span><span class="n">twine_upload_options_str</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">_upload_or_raise</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="n">options_str</span><span class="o">=</span><span class="n">twine_upload_options_str</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">UploadFailed</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">quoted</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">list2cmdline</span> <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"nt"</span> <span class="k">else</span> <span class="n">shlex</span><span class="o">.</span><span class="n">join</span>
+        <span class="n">again</span> <span class="o">=</span> <span class="n">quoted</span><span class="p">([</span><span class="s2">"pack"</span><span class="p">,</span> <span class="s2">"twine-upload-dist"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">)])</span>
+        <span class="k">if</span> <span class="n">twine_upload_options_str</span><span class="p">:</span>  <span class="c1"># not repeated: they can hold a password</span>
+            <span class="n">again</span> <span class="o">+=</span> <span class="s2">" --options-str='&lt;the options given here&gt;'"</span>
+        <span class="k">raise</span> <span class="n">UploadFailed</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">. Nothing was committed, and the version in the config file is now "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">. If dist/ holds it, upload it with: </span><span class="si">{</span><span class="n">again</span><span class="si">}</span><span class="se">\n</span><span class="s2">then commit. "</span>
+            <span class="s2">"If the index has this version, run `pack go` again for a new number"</span>
+        <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">keep_dist_pkgs</span><span class="p">:</span>
         <span class="n">delete_pkg_directories</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="n">verbose</span><span class="p">)</span>
@@ -1162,9 +1179,16 @@
     <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">refused</span><span class="p">)</span>
 
 
+<div class="viewcode-block" id="UploadFailed">
+<a class="viewcode-back" href="../../_autosummary/wads.pack.html#wads.pack.UploadFailed">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">UploadFailed</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""twine failed: not everything in ``dist/`` was uploaded."""</span></div>
+
+
+
 <div class="viewcode-block" id="twine_upload_dist">
 <a class="viewcode-back" href="../../_autosummary/wads.pack.html#wads.pack.twine_upload_dist">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">twine_upload_dist</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">options_str</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">twine_upload_dist</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">options_str</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Publish to pypi. Runs ``python -m twine upload dist/*``"""</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"--------------------------- upload_output ---------------------------"</span><span class="p">)</span>
     <span class="n">pkg_dir</span> <span class="o">=</span> <span class="n">_get_pkg_dir</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">)</span>
@@ -1184,9 +1208,16 @@
                 <span class="sa">f</span><span class="s2">"The build wrote metadata version </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">, which the `packaging` "</span>
                 <span class="s2">"installed here does not know, so twine refused it. Upgrade it, then "</span>
                 <span class="sa">f</span><span class="s2">"build and upload again: </span><span class="si">{</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="si">}</span><span class="s2"> -m pip install -U packaging"</span>
-            <span class="p">)</span></div>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span>  <span class="c1"># callers from Python decide what a failure means</span></div>
 
-    <span class="c1"># print(f"{upload_output.decode()}\n")</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_upload_or_raise</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">options_str</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">""":func:`twine_upload_dist`, raising :class:`UploadFailed` when twine fails."""</span>
+    <span class="n">exit_code</span> <span class="o">=</span> <span class="n">twine_upload_dist</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="n">options_str</span><span class="o">=</span><span class="n">options_str</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">exit_code</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">UploadFailed</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the upload failed (twine's exit code: </span><span class="si">{</span><span class="n">exit_code</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
 
 
 <span class="c1"># -----------------------------------------------------------------------------</span>
@@ -2038,7 +2069,13 @@
 <span class="w">    </span><span class="sd">"""Entry point of the ``pack`` console script."""</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">cw</span>
 
-    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="n">cw</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="n">COMMANDS</span><span class="p">))</span></div>
+    <span class="c1"># On the command line the exit code is the answer, so there a failed upload raises.</span>
+    <span class="n">upload_command</span> <span class="o">=</span> <span class="n">wraps</span><span class="p">(</span><span class="n">twine_upload_dist</span><span class="p">)(</span><span class="n">_upload_or_raise</span><span class="p">)</span>
+    <span class="n">commands</span> <span class="o">=</span> <span class="p">[</span><span class="n">upload_command</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">is</span> <span class="n">twine_upload_dist</span> <span class="k">else</span> <span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">COMMANDS</span><span class="p">]</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="n">cw</span><span class="o">.</span><span class="n">dispatch</span><span class="p">(</span><span class="n">commands</span><span class="p">))</span>
+    <span class="k">except</span> <span class="n">UploadFailed</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"pack: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
 
 
 
@@ -2072,7 +2109,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=c6ba6b16"></script>
+</div><script src="../../_static/documentation_options.js?v=47674b2c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

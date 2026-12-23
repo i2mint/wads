@@ -1,4 +1,4 @@
-> built 2026-12-23 17:59 UTC from d1d896e (master) · wads 0.2.139. Details: build_info.json
+> built 2026-12-23 18:06 UTC from cf82b95 (master) · wads 0.2.141. Details: build_info.json
 
 # index.html.md
 
@@ -6713,9 +6713,20 @@ python pack.py go
 | `versions_from_tags`(pkg_spec[, ...])                                                               |                                                                                                                                   |
 | `write_configs`(pkg_dir, configs[, preproc, ...])                                                   |                                                                                                                                   |
 
+### Exceptions
+
+| [`UploadFailed`](_autosummary/wads.pack.html.md#wads.pack.UploadFailed)   | twine failed: not everything in `dist/` was uploaded.   |
+|-----------------------------------------------------------------|---------------------------------------------------------|
+
 ### wads.pack.COMMANDS *= [<function generate_and_publish_docs>, <function current_configs>, <function increment_configs_version>, <function current_configs_version>, <function twine_upload_dist>, <function read_and_resolve_setup_configs>, <function update_setup_cfg>, <function go>, <function goo>, <function check_in>, <function get_name_from_configs>, <function run_setup>, <function current_pypi_version>, <function extract_pkg_dir_and_name>, <function git_commit_and_push>, <function process_missing_module_docstrings>]*
 
 The commands `pack` exposes, in the order they appear in `pack --help`.
+
+### *exception* wads.pack.UploadFailed
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+twine failed: not everything in `dist/` was uploaded.
 
 ### wads.pack.check_in(commit_message, `*`, work_tree='.', git_dir=None, auto_choose_default_action=False, bypass_docstring_validation=False, bypass_tests=False, bypass_code_formatting=False, verbose=False, pre_git_hooks=())
 
@@ -6834,6 +6845,8 @@ Optionally validates some naming rules.
 
 Update version, package and deploy:
 Runs in a sequence: increment_configs_version, update_setup_cfg, run_setup, twine_upload_dist
+
+Raises UploadFailed when the upload fails: `dist/` is kept, nothing is committed.
 
 * **Parameters:**
   * **version** – The desired version (if not given, will increment the current version
@@ -6987,6 +7000,9 @@ Filter out and return version strings in (versioning) descending order.
 ### wads.pack.twine_upload_dist(pkg_dir, `*`, options_str=None)
 
 Publish to pypi. Runs `python -m twine upload dist/*`
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 ### wads.pack.update_setup_cfg(pkg_dir, `*`, new_deploy=False, version=None, verbose=True)
 
@@ -10833,7 +10849,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 17:59 UTC** from commit d1d896e on branch master, for **wads 0.2.139** (from pyproject.toml).
+This documentation was built on **2026-12-23 18:06 UTC** from commit cf82b95 on branch master, for **wads 0.2.141** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10842,7 +10858,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d1d896e358ab586f4bbe4bfb14045eceb0c19691 |
+| Commit              | cf82b95d6c52d8f36723163f55f5bb82d20bd2e9 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10853,9 +10869,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51399767047                                                                   |
+| Run          | 51401285466                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | d1d896e358ab586f4bbe4bfb14045eceb0c19691 (in the history of the built commit) |
+| Event commit | a8f6f026123d16fcc30c43e9f76a286418f0b3a4 (in the history of the built commit) |
 
 ## Tools
 
@@ -10880,13 +10896,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.139, the same as the documented version.
+Latest release: 0.2.141, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout d1d896e358ab586f4bbe4bfb14045eceb0c19691
+git checkout cf82b95d6c52d8f36723163f55f5bb82d20bd2e9
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

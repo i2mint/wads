@@ -71,9 +71,20 @@ python pack.py go
 | `versions_from_tags`(pkg_spec[, ...])                                                               |                                                                                                                                   |
 | `write_configs`(pkg_dir, configs[, preproc, ...])                                                   |                                                                                                                                   |
 
+### Exceptions
+
+| [`UploadFailed`](#wads.pack.UploadFailed)   | twine failed: not everything in `dist/` was uploaded.   |
+|-----------------------------------------------------------------|---------------------------------------------------------|
+
 ### wads.pack.COMMANDS *= [<function generate_and_publish_docs>, <function current_configs>, <function increment_configs_version>, <function current_configs_version>, <function twine_upload_dist>, <function read_and_resolve_setup_configs>, <function update_setup_cfg>, <function go>, <function goo>, <function check_in>, <function get_name_from_configs>, <function run_setup>, <function current_pypi_version>, <function extract_pkg_dir_and_name>, <function git_commit_and_push>, <function process_missing_module_docstrings>]*
 
 The commands `pack` exposes, in the order they appear in `pack --help`.
+
+### *exception* wads.pack.UploadFailed
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+twine failed: not everything in `dist/` was uploaded.
 
 ### wads.pack.check_in(commit_message, `*`, work_tree='.', git_dir=None, auto_choose_default_action=False, bypass_docstring_validation=False, bypass_tests=False, bypass_code_formatting=False, verbose=False, pre_git_hooks=())
 
@@ -192,6 +203,8 @@ Optionally validates some naming rules.
 
 Update version, package and deploy:
 Runs in a sequence: increment_configs_version, update_setup_cfg, run_setup, twine_upload_dist
+
+Raises UploadFailed when the upload fails: `dist/` is kept, nothing is committed.
 
 * **Parameters:**
   * **version** – The desired version (if not given, will increment the current version
@@ -345,6 +358,9 @@ Filter out and return version strings in (versioning) descending order.
 ### wads.pack.twine_upload_dist(pkg_dir, `*`, options_str=None)
 
 Publish to pypi. Runs `python -m twine upload dist/*`
+
+* **Return type:**
+  [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
 ### wads.pack.update_setup_cfg(pkg_dir, `*`, new_deploy=False, version=None, verbose=True)
 

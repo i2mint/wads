@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-23 17:59 UTC** from commit d1d896e on branch master, for **wads 0.2.139** (from pyproject.toml).
+This documentation was built on **2026-12-23 18:06 UTC** from commit cf82b95 on branch master, for **wads 0.2.141** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d1d896e358ab586f4bbe4bfb14045eceb0c19691 |
+| Commit              | cf82b95d6c52d8f36723163f55f5bb82d20bd2e9 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51399767047                                                                   |
+| Run          | 51401285466                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | d1d896e358ab586f4bbe4bfb14045eceb0c19691 (in the history of the built commit) |
+| Event commit | a8f6f026123d16fcc30c43e9f76a286418f0b3a4 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.139, the same as the documented version.
+Latest release: 0.2.141, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout d1d896e358ab586f4bbe4bfb14045eceb0c19691
+git checkout cf82b95d6c52d8f36723163f55f5bb82d20bd2e9
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
