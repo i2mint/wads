@@ -15,9 +15,7 @@ import wads
 REUSABLE = Path(wads.__file__).parent.parent / ".github" / "workflows" / "uv-ci.yml"
 INLINE = Path(wads.data_dir) / "github_ci_uv.yml"
 
-#: What the inline template does not have: the pinned-dependency legs (i2mint/wads#189).
-NOT_INLINE = {"pinned-runs"}
-#: What it does otherwise: ``wads-migrate`` writes the variables of
+#: What the inline template does otherwise: ``wads-migrate`` writes the variables of
 #: ``[tool.wads.ci.env]`` into the file itself, where the reusable workflow reads them in
 #: each run (``env-aliases`` too, but for the PyPI token, which both look up).
 WRITTEN_INTO_THE_FILE = {"env-required", "env-test", "env-extra", "env-defaults"}
@@ -51,7 +49,7 @@ def test_each_job_reads_the_same_settings():
     reusable = {
         pair
         for pair in _read_by_job(REUSABLE) - ALIASES_OF_THE_TESTS
-        if pair[1] not in WRITTEN_INTO_THE_FILE | NOT_INLINE
+        if pair[1] not in WRITTEN_INTO_THE_FILE
     }
     assert _read_by_job(INLINE) == reusable
 
@@ -59,9 +57,7 @@ def test_each_job_reads_the_same_settings():
 def test_setup_passes_on_the_same_settings():
     outputs = {path: _jobs(path)["setup"]["outputs"] for path in (REUSABLE, INLINE)}
     expected = {
-        k: v
-        for k, v in outputs[REUSABLE].items()
-        if k not in WRITTEN_INTO_THE_FILE | NOT_INLINE
+        k: v for k, v in outputs[REUSABLE].items() if k not in WRITTEN_INTO_THE_FILE
     }
     assert outputs[INLINE] == expected
 
@@ -69,20 +65,15 @@ def test_setup_passes_on_the_same_settings():
 @pytest.mark.parametrize(
     "job", ["setup", "validation", "windows-validation", "publish", "github-pages"]
 )
-def test_the_jobs_have_the_same_steps_and_permissions(job):
-    of_the_secrets = {"Export CI Environment", "Resolve PyPI token"}
-    of_the_pinned_legs = {"Install Pinned Requirements"}
-
+def test_the_jobs_have_the_same_steps_permissions_and_matrix(job):
     def shape(path):
         body = _jobs(path)[job]
+        secrets = {"Export CI Environment", "Resolve PyPI token"}
         steps = [
-            (
-                step.get("name") or step.get("uses"),
-                (step.get("if") or "").replace(" && !matrix.pinned", ""),
-            )
+            (step.get("name") or step.get("uses"), step.get("if"))
             for step in body["steps"]
-            if step.get("name") not in of_the_secrets | of_the_pinned_legs
+            if step.get("name") not in secrets
         ]
-        return steps, body.get("permissions")
+        return steps, body.get("permissions"), body.get("strategy"), body.get("name")
 
     assert shape(INLINE) == shape(REUSABLE)
