@@ -676,6 +676,28 @@ class CIConfig:
         return list(_dedupe_preserving_order(names))
 
     @property
+    def subpackage_dirs(self) -> list[str]:
+        """The ``dir`` of each ``[[tool.wads.ci.packages]]`` entry.
+
+        >>> CIConfig({"tool": {"wads": {"ci": {"packages": ["rust"]}}}}).subpackage_dirs
+        Traceback (most recent call last):
+        ...
+        wads.ci_config.CIConfigError: [[tool.wads.ci.packages]] entries are tables with a dir, got 'rust'
+        """
+        packages = self.ci_config.get("packages") or []
+        for entry in packages if isinstance(packages, list) else [packages]:
+            if not (isinstance(entry, Mapping) and isinstance(entry.get("dir"), str)):
+                raise CIConfigError(
+                    f"[[tool.wads.ci.packages]] entries are tables with a dir, got {entry!r}"
+                )
+        if not isinstance(packages, list):
+            raise CIConfigError(
+                "[tool.wads.ci.packages] must be an array of tables "
+                "([[tool.wads.ci.packages]])"
+            )
+        return [entry["dir"] for entry in packages]
+
+    @property
     def publishes_crates(self) -> bool:
         """Whether the package, or one of its subpackages, uploads to crates.io.
 
@@ -696,13 +718,11 @@ class CIConfig:
 
         if publishes(self.data):
             return True
-        packages = self.ci_config.get("packages")
-        if self._root is None or not isinstance(packages, list):
+        try:
+            dirs = self.subpackage_dirs if self._root is not None else []
+        except CIConfigError:
             return False
-        for entry in packages:
-            dir_ = entry.get("dir") if isinstance(entry, Mapping) else None
-            if not isinstance(dir_, str):
-                continue
+        for dir_ in dirs:
             try:
                 text = (self._root / dir_ / "pyproject.toml").read_text(
                     encoding="utf-8"

@@ -11,8 +11,8 @@ full history and tags. Prints nothing but GitHub Actions outputs:
 
 With ``--check-first-release`` it refuses to plan when a package has no tag yet and PyPI has the
 version it would release, or a higher one (``wads.subpackages.missing_first_tag``, i2mint/wads#256),
-or when a tagged one would release a version PyPI has already
-(``wads.subpackages.missing_release_tag``). Only the first plan of a run asks
+and a tagged package steps over a version PyPI has already
+(``wads.subpackages.above_released``). Only the first plan of a run asks
 for it: when ``sub-publish`` plans again, a release that was cut short after its upload is on
 PyPI with no tag, and must still go through.
 
@@ -111,8 +111,8 @@ def plan(repo: Path, *, released_versions=lambda name: []) -> tuple[list, list]:
     """``(releases, wheel_matrix)`` for the repo at ``repo``.
 
     ``released_versions(name)`` gives the versions the index has, asked for each package that
-    would release. Every one that must be tagged first is named in one error, and nothing is
-    planned.
+    would release. Every one with no tag that must be tagged first is named in one error, and
+    nothing is planned.
     """
     sub = load_wads_module("subpackages")
     packages = sub.subpackage_configs(
@@ -144,13 +144,17 @@ def plan(repo: Path, *, released_versions=lambda name: []) -> tuple[list, list]:
             problem = sub.missing_first_tag(
                 package, committed_version=committed, released=released
             )
-        else:
-            problem = sub.missing_release_tag(
-                package, version=version, released=released
+            if problem:
+                problems.append(problem)
+                continue
+        elif (free := sub.above_released(version, released)) != version:
+            print(
+                f"::notice::{package.name} {version} is on PyPI, but the repo has no "
+                f"{package.tag_prefix}{version} tag: an earlier run stopped during or "
+                f"after its upload. Releasing {free} instead.",
+                file=sys.stderr,
             )
-        if problem:
-            problems.append(problem)
-            continue
+            version = free
         print(f"{package.name}: releasing {version}", file=sys.stderr)
         releases.append(
             {

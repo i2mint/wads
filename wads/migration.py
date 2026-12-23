@@ -1052,6 +1052,7 @@ def migrate_ci_to_stub(
     trigger_mode: Optional[str] = None,
     run_ci_marker: Optional[str] = None,
     paths: Optional[list] = None,
+    secret_names: Optional[list] = None,
 ) -> str:
     """Return the SSOT stub CI workflow that calls i2mint/wads's reusable uv-ci.
 
@@ -1099,6 +1100,8 @@ def migrate_ci_to_stub(
         paths: The ``paths:`` filter that keeps the repo's npm components out of
             the Python CI (i2mint/wads#209); ``None`` derives it from the repo
             holding ``old_ci`` (none when ``old_ci`` is not a file).
+        secret_names: The secrets the repo needs (:meth:`CIConfig.stub_secret_names`);
+            ``None`` reads them from the repo holding ``old_ci``.
 
     Returns:
         The stub workflow content as a string.
@@ -1126,7 +1129,7 @@ def migrate_ci_to_stub(
         stub_with_transport,
     )
 
-    names = _stub_secret_names_for(old_ci)
+    names = secret_names or _stub_secret_names_for(old_ci)
     if names is None:
         # A pyproject is there but unreadable: its declared secrets are unknown.
         # Re-deriving them would silently drop some; keep what the stub passes.

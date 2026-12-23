@@ -282,6 +282,8 @@ NATIVE_WITH_CRATES = (
 
 @pytest.mark.parametrize("where", ["root", "subpackage"])
 def test_a_stub_passes_the_crates_token_where_crates_are_published(tmp_path, where):
+    from wads.ci_trigger import flip_to_on_demand
+
     pyproject = tmp_path / "pyproject.toml"
     if where == "root":
         pyproject.write_text(NATIVE_WITH_CRATES)
@@ -297,6 +299,10 @@ def test_a_stub_passes_the_crates_token_where_crates_are_published(tmp_path, whe
     ci = _ci_file(tmp_path, "name: CI\non: [push]\njobs:\n  t:\n    runs-on: x\n")
     stub = migrate_ci_to_stub(str(ci))
     assert line in stub and JSON_LINE not in stub
+    # the on-demand flip renders in a copy that has no subpackage
+    ci.write_text(migrate_ci_to_stub(str(ci)))
+    assert flip_to_on_demand(tmp_path).status == "changed"
+    assert line in ci.read_text()
     pyproject.write_text('[project]\nname = "demo"\nversion = "0.1.0"\n')
     assert line not in migrate_ci_to_stub(str(ci))
 

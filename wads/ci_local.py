@@ -32,7 +32,8 @@ With ``publish=True`` it does what the publish job does in place of the plain bu
 format in place, bump the version with ``isee`` (as CI does), build, ``uv publish``,
 commit, tag and push. Before any of that it refuses on a dirty tree, a branch other than
 the default, a branch behind its remote, or missing PyPI credentials, and on a native
-(maturin) root package, whose wheels for the other platforms only CI builds. It releases the
+(maturin) root package, whose wheels for the other platforms only CI builds (unless
+``[tool.wads.ci.build] native = false`` opts out of that path). It releases the
 root package alone, and says so when the repo has ``[[tool.wads.ci.packages]]``.
 
 Known differences from CI: the developer's environment passes through to the commands
@@ -929,26 +930,20 @@ def _check_pypi_token(ctx) -> Optional[str]:
 
 def _native_root_step(targets: Sequence[str]) -> Step:
     """Refuse a native root: this machine builds one of the wheels its release has."""
-
-    def check(ctx):
-        return (
-            "the package is native (maturin): a build here has the wheel of this machine "
-            f"only, and its release has {len(targets)} ({', '.join(targets)}). Release "
-            "it with CI, whose native-release jobs build them all"
-        )
-
-    return Step(
-        "pure-Python package",
-        check=check,
-        description="a native package has a wheel per platform, which only CI builds",
+    why = (
+        "refused: the package is native (maturin). A build here has the wheel of this "
+        f"machine only, and a release has {len(targets)} ({', '.join(targets)}). "
+        "Release it with CI, which builds them all"
     )
+    return Step("not a native package", check=lambda ctx: why, description=why)
 
 
 def _subpackages_step(dirs: Sequence[str]) -> Step:
     """Say which subpackages this release leaves out (it never refuses)."""
     said = (
         f"not released here: the subpackage(s) in {', '.join(dirs)} "
-        "([[tool.wads.ci.packages]]); CI releases them"
+        "([[tool.wads.ci.packages]]). The next release that CI runs takes them; the "
+        "commit pushed here starts none"
     )
 
     def check(ctx):
@@ -960,15 +955,10 @@ def _subpackages_step(dirs: Sequence[str]) -> Step:
 
 def _publish_preconditions(config: CIConfig) -> list[Step]:
     native = native_build_config(config.data)
-    dirs = [
-        str(entry.get("dir"))
-        for entry in config.ci_config.get("packages") or []
-        if isinstance(entry, Mapping)
-    ]
     steps = []
     if native is not None:
         steps.append(_native_root_step([row["name"] for row in native.matrix()]))
-    if dirs:
+    if dirs := config.subpackage_dirs:
         steps.append(_subpackages_step(dirs))
     return steps + [
         Step(
@@ -1384,7 +1374,8 @@ def ci_local(
     install/lint/test/build (per npm-ci*.yml stub; --no-npm skips them), and build. With
     --publish, the
     publish job instead: format, bump version, build, upload to PyPI, commit, tag and push,
-    refusing on a dirty tree, off the default branch, or without PyPI credentials. With
+    refusing on a native (maturin) package, whose wheels CI builds, on a dirty tree, off
+    the default branch, or without PyPI credentials. With
     --dry-run, print the plan and run nothing. ``--level validate|deploy`` names the same
     choice as CI's on-demand ladder (``deploy`` is ``--publish``).
     """
