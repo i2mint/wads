@@ -20,6 +20,7 @@ def built(tmp_path, monkeypatch):
     def build(metadata_version, returncode):
         for name in ("dist", "pkg"):
             (folder / name).mkdir(parents=True)
+        (folder / "pkg" / "__init__.py").touch()
         with zipfile.ZipFile(folder / "dist" / "pkg-1-py3-none-any.whl", "w") as z:
             text = f"Metadata-Version: {metadata_version}\nName: pkg\nVersion: 1\n"
             z.writestr("pkg-1.dist-info/METADATA", text)

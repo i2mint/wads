@@ -1377,8 +1377,9 @@ def render_plan(steps: Sequence[Step]) -> str:
             [step.side_effect] if step.side_effect else []
         )
         suffix = f"  [{', '.join(tags)}]" if tags else ""
-        first = f"{step.guard.display()}, then " if step.guard else ""
-        lines.append(f"  {number:>2}. {step.name}: {first}{step.display()}{suffix}")
+        lines.append(f"  {number:>2}. {step.name}: {step.display()}{suffix}")
+        if step.guard:
+            lines.append(f"      just before it, {step.guard.display()}")
     return "\n".join(lines)
 
 
