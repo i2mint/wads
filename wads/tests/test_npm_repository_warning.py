@@ -78,6 +78,7 @@ def test_the_right_repository_is_silent(tmp_path, repository):
         ({"url": "https://github.com/O/r"}, "O/r"),  # npm compares the case
         ({"url": "https://notgithub.com/o/r"}, "notgithub"),
         ("gitlab:o/r", "gitlab"),
+        ({"type": "git"}, 'is {"type":"git"}'),
     ],
 )
 def test_another_repository_is_warned_about(tmp_path, repository, says):

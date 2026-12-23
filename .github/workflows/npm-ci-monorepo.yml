@@ -155,8 +155,8 @@ jobs:
               let p;
               try { p = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { continue; }
               if (!p || p.private || !p.name || !p.version) continue;
-              const url = String((p.repository && p.repository.url) || p.repository || '');
-              const found = github.exec(url);
+              const url = (p.repository && p.repository.url) || p.repository || '';
+              const found = github.exec(String(url));
               if (found && found[1] === wanted) continue;
               const has = url ? 'is ' + JSON.stringify(url) : 'is missing';
               console.log('::warning::' + JSON.stringify(file).slice(1, -1) + ': repository ' + has + '; npm trusted publishing needs git+https://github.com/' + wanted + '.git');
