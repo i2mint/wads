@@ -230,7 +230,11 @@ Quotes and backslashes work as in a shell. An unquoted pattern (`*`, `?`,
 starts with a dot needs a pattern that does too; one that matches nothing stays as
 it is. A name that starts with `-` or `:` is given as `./name`, so that it is
 not read as an option. On Windows patterns are left to the command, as cmd.exe does.
-Nothing else is special: not `~`, `#`, `$NAME`, `&&`, `|` or `>`.
+Nothing else is special: not `~`, `#`, `$NAME`, `&&`, `|` or `>`. So
+`"\$"` keeps its backslash, which a shell drops there. A class (`[[:alpha:]]`) is
+of ASCII characters; a bracket that holds a class badly written (`[[:x]`, or
+`[a-[:digit:]]`) may match more than a shell’s. In a command that holds one of the
+characters U+E000 to U+E007 patterns are left as they are.
 
 ```pycon
 >>> split_command("commit -m 'all of *'")

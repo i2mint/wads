@@ -493,7 +493,8 @@
 <span class="sd">    an error message, or ``None`` when it passes. ``cwd`` is the directory the command</span>
 <span class="sd">    runs in, relative to the repo (default: the repo); it may hold placeholders.</span>
 <span class="sd">    ``requires`` names tools that must be on the steps' ``PATH``: without one, the step</span>
-<span class="sd">    fails with an install hint, without running.</span>
+<span class="sd">    fails with an install hint, without running. ``guard`` is a check that is made just</span>
+<span class="sd">    before the step, and reported beside it: when it fails, the step does not run.</span>
 <span class="sd">    """</span>
 
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
@@ -506,6 +507,7 @@
     <span class="n">env</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">()</span>
     <span class="n">cwd</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
     <span class="n">requires</span><span class="p">:</span> <span class="nb">tuple</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="n">guard</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="s2">"Step"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">display</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">check</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -1127,6 +1129,13 @@
             <span class="p">(</span><span class="s2">"uv"</span><span class="p">,</span> <span class="s2">"publish"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">DIST_DIR</span><span class="si">}</span><span class="s2">/*"</span><span class="p">),</span>
             <span class="n">side_effect</span><span class="o">=</span><span class="n">UPLOADS</span><span class="p">,</span>
             <span class="n">env</span><span class="o">=</span><span class="p">((</span><span class="s2">"UV_PUBLISH_TOKEN"</span><span class="p">,</span> <span class="s2">"&lt;&lt;pypi_token&gt;&gt;"</span><span class="p">),),</span>
+            <span class="c1"># Asked before the gate too, which can take long enough for another machine to</span>
+            <span class="c1"># release the same branch: this run would then upload that code a second time.</span>
+            <span class="n">guard</span><span class="o">=</span><span class="n">Step</span><span class="p">(</span>
+                <span class="s2">"still up to date with origin"</span><span class="p">,</span>
+                <span class="n">check</span><span class="o">=</span><span class="n">_check_not_behind</span><span class="p">,</span>
+                <span class="n">description</span><span class="o">=</span><span class="s2">"after another `git fetch`, HEAD is still not behind origin"</span><span class="p">,</span>
+            <span class="p">),</span>
         <span class="p">),</span>
         <span class="n">Step</span><span class="p">(</span>
             <span class="s2">"commit release"</span><span class="p">,</span>
@@ -1223,6 +1232,10 @@
     <span class="k">return</span> <span class="kc">None</span>
 
 
+<span class="c1">#: How many of the commits that are only on the remote a refusal names.</span>
+<span class="n">_COMMITS_NAMED</span> <span class="o">=</span> <span class="mi">5</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_not_behind</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
     <span class="n">default</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="s2">"default_branch"</span><span class="p">]</span>
     <span class="n">code</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_git_output</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="s2">"fetch"</span><span class="p">,</span> <span class="s2">"--quiet"</span><span class="p">,</span> <span class="s2">"origin"</span><span class="p">,</span> <span class="n">default</span><span class="p">)</span>
@@ -1232,7 +1245,10 @@
     <span class="k">if</span> <span class="n">code</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">behind</span><span class="o">.</span><span class="n">isdigit</span><span class="p">():</span>
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"could not compare HEAD with origin/</span><span class="si">{</span><span class="n">default</span><span class="si">}</span><span class="s2">"</span>
     <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">behind</span><span class="p">):</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"HEAD is </span><span class="si">{</span><span class="n">behind</span><span class="si">}</span><span class="s2"> commit(s) behind origin/</span><span class="si">{</span><span class="n">default</span><span class="si">}</span><span class="s2">; pull first"</span>
+        <span class="n">newest</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"log"</span><span class="p">,</span> <span class="s2">"--oneline"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"--max-count=</span><span class="si">{</span><span class="n">_COMMITS_NAMED</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">new</span> <span class="o">=</span> <span class="n">_git_output</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="o">*</span><span class="n">newest</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"HEAD..origin/</span><span class="si">{</span><span class="n">default</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">named</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">      </span><span class="si">{</span><span class="n">line</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">new</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"HEAD is </span><span class="si">{</span><span class="n">behind</span><span class="si">}</span><span class="s2"> commit(s) behind origin/</span><span class="si">{</span><span class="n">default</span><span class="si">}</span><span class="s2">; pull first</span><span class="si">{</span><span class="n">named</span><span class="si">}</span><span class="s2">"</span>
     <span class="k">return</span> <span class="kc">None</span>
 
 
@@ -1454,7 +1470,7 @@
                     <span class="s2">"as the CI publish job would have."</span>
                 <span class="p">)</span>
             <span class="k">return</span> <span class="s2">"Result: PASSED. CI would have reported this run green."</span>
-        <span class="k">if</span> <span class="n">failure</span><span class="o">.</span><span class="n">check</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">publish</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">failure</span><span class="o">.</span><span class="n">check</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">publish</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wrote</span><span class="p">():</span>
             <span class="k">return</span> <span class="sa">f</span><span class="s2">"Result: REFUSED to publish (</span><span class="si">{</span><span class="n">failure</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">). Nothing was changed."</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">publish</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">(</span>
@@ -1462,6 +1478,14 @@
                 <span class="s2">"and publish would not have run."</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_publish_failure_lines</span><span class="p">(</span><span class="n">failure</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_wrote</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The names of the steps that changed the working tree or the repository."""</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="n">step</span><span class="o">.</span><span class="n">name</span>
+            <span class="k">for</span> <span class="n">step</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">outcomes</span>
+            <span class="k">if</span> <span class="n">step</span><span class="o">.</span><span class="n">side_effect</span> <span class="o">==</span> <span class="n">WRITES</span> <span class="ow">and</span> <span class="n">status</span> <span class="o">==</span> <span class="n">PASSED</span>
+        <span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_publish_failure_lines</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">failure</span><span class="p">:</span> <span class="n">Step</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""What a failed publish left behind, and how to recover, from the steps that passed."""</span>
@@ -1490,7 +1514,9 @@
                 <span class="p">)</span>
             <span class="k">return</span> <span class="n">lines</span>
         <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="sa">f</span><span class="s2">"Result: FAILED at </span><span class="si">{</span><span class="n">failure</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">. CI would have reported this run red."</span>
+            <span class="sa">f</span><span class="s2">"Result: REFUSED to publish (</span><span class="si">{</span><span class="n">failure</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">)."</span>
+            <span class="k">if</span> <span class="n">failure</span><span class="o">.</span><span class="n">check</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="k">else</span> <span class="sa">f</span><span class="s2">"Result: FAILED at </span><span class="si">{</span><span class="n">failure</span><span class="o">.</span><span class="n">name</span><span class="si">!r}</span><span class="s2">. CI would have reported this run red."</span>
         <span class="p">]</span>
         <span class="k">if</span> <span class="n">failure</span> <span class="ow">is</span> <span class="n">upload</span><span class="p">:</span>
             <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
@@ -1499,12 +1525,7 @@
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Nothing was uploaded."</span><span class="p">)</span>
-        <span class="n">wrote</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">step</span><span class="o">.</span><span class="n">name</span>
-            <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span>
-            <span class="k">if</span> <span class="n">step</span><span class="o">.</span><span class="n">side_effect</span> <span class="o">==</span> <span class="n">WRITES</span> <span class="ow">and</span> <span class="nb">id</span><span class="p">(</span><span class="n">step</span><span class="p">)</span> <span class="ow">in</span> <span class="n">passed</span>
-        <span class="p">]</span>
-        <span class="k">if</span> <span class="n">wrote</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">wrote</span> <span class="o">:=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wrote</span><span class="p">():</span>
             <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"The working tree was changed by: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">wrote</span><span class="p">)</span><span class="si">}</span><span class="s2">. Undo with "</span>
                 <span class="s2">"`git checkout -- .` before re-running (--publish refuses a dirty tree)."</span>
@@ -1640,7 +1661,7 @@
     <span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">stopped</span> <span class="o">=</span> <span class="kc">False</span>
-        <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="p">(</span><span class="n">s</span> <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">steps</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="p">(</span><span class="n">step</span><span class="o">.</span><span class="n">guard</span><span class="p">,</span> <span class="n">step</span><span class="p">)</span> <span class="k">if</span> <span class="n">s</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">stopped</span><span class="p">:</span>
                 <span class="n">report</span><span class="o">.</span><span class="n">outcomes</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">step</span><span class="p">,</span> <span class="n">SKIPPED</span><span class="p">,</span> <span class="s2">"not reached"</span><span class="p">))</span>
                 <span class="k">continue</span>
@@ -1691,6 +1712,8 @@
         <span class="p">)</span>
         <span class="n">suffix</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"  [</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span><span class="si">}</span><span class="s2">]"</span> <span class="k">if</span> <span class="n">tags</span> <span class="k">else</span> <span class="s2">""</span>
         <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">number</span><span class="si">:</span><span class="s2">&gt;2</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">step</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">step</span><span class="o">.</span><span class="n">display</span><span class="p">()</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">step</span><span class="o">.</span><span class="n">guard</span><span class="p">:</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"      just before it, </span><span class="si">{</span><span class="n">step</span><span class="o">.</span><span class="n">guard</span><span class="o">.</span><span class="n">display</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span></div>
 
 
@@ -1762,7 +1785,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=64cd9a51"></script>
+</div><script src="../../_static/documentation_options.js?v=cd8dee37"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

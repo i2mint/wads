@@ -1,4 +1,4 @@
-> built 2026-12-23 09:29 UTC from 9c85a2a (master) · wads 0.2.136. Details: build_info.json
+> built 2026-12-23 15:20 UTC from c1f38a0 (master) · wads 0.2.137. Details: build_info.json
 
 # index.html.md
 
@@ -22,7 +22,7 @@ gh skill install i2mint/wads wads-repo-doctor       # one skill, from GitHub
 
 `wads-install-skills --list` prints the available names. In a clone of this repo, `.claude/skills/` links every skill for Claude Code, plus the maintainer skill `wads-dev-workflow` (in `skills/`), which covers changing wads itself.
 
-**Project instructions.** [`.claude/CLAUDE.md`](.claude/CLAUDE.md) explains the architecture (pyproject as the single source of truth, the reusable workflow, the two-layer secrets model), the config sections, and the conventions.
+**Project instructions.** [`.claude/CLAUDE.md`]() explains the architecture (pyproject as the single source of truth, the reusable workflow, the two-layer secrets model), the config sections, and the conventions.
 
 **What an agent can do with wads:**
 
@@ -391,7 +391,7 @@ wads ci-local --publish   # instead of the plain build: format, bump version (is
 
 In a polyglot repo, every `.github/workflows` stub that calls a wads `npm-ci*.yml` workflow (as `populate --frontend` writes them) also gets what that workflow’s validate job runs in its `package-dir`: the install (`npm ci` with a lockfile, else `npm install`; `pnpm install`, frozen with a lockfile), then `lintCommand`, `testCommand`, `buildCommand`. They run in a copy of the repo inside the temporary directory, so your tree is never touched. A missing bash, node or package manager fails the run with an install hint; `--no-npm` leaves the npm half out, and `--publish` does too, as CI’s PyPI publish does not wait on npm CI.
 
-`--publish` refuses up front on a native (maturin) package (unless `native = false`), whose wheels for the other platforms only CI builds, on a dirty tree, off the default branch, behind origin, or without a PyPI token (`$PYPI_PASSWORD`, then `$UV_PUBLISH_TOKEN`, then `~/.pypirc` `[pypi]` with `username = __token__`). `wads ci-local` needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and git on `PATH`, and does not install `[tool.wads.ops.*]` system packages. Your shell environment reaches the steps, except PyPI credentials (only the upload sees them) the machine’s install pins (`UV_CONSTRAINT`, `UV_BUILD_CONSTRAINT`, `UV_OVERRIDE`, `PIP_CONSTRAINT`), and `PYTHONSAFEPATH` / `PYTHONPATH`, none of which hosted CI has; so fleet packages resolve from PyPI as they do in CI, ci-local works from a git worktree, and `python -m pytest` puts the repo on `sys.path` as in CI. Each leg’s tests run with its venv activated (`VIRTUAL_ENV`, its `bin` first on `PATH`), as `run-tests-uv` does.
+`--publish` refuses up front on a native (maturin) package (unless `native = false`), whose wheels for the other platforms only CI builds, on a dirty tree, off the default branch, behind origin, or without a PyPI token (`$PYPI_PASSWORD`, then `$UV_PUBLISH_TOKEN`, then `~/.pypirc` `[pypi]` with `username = __token__`). It fetches again right before the upload and stops, with the new commits named, when the branch moved on origin during the gate. `wads ci-local` needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and git on `PATH`, and does not install `[tool.wads.ops.*]` system packages. Your shell environment reaches the steps, except PyPI credentials (only the upload sees them) the machine’s install pins (`UV_CONSTRAINT`, `UV_BUILD_CONSTRAINT`, `UV_OVERRIDE`, `PIP_CONSTRAINT`), and `PYTHONSAFEPATH` / `PYTHONPATH`, none of which hosted CI has; so fleet packages resolve from PyPI as they do in CI, ci-local works from a git worktree, and `python -m pytest` puts the repo on `sys.path` as in CI. Each leg’s tests run with its venv activated (`VIRTUAL_ENV`, its `bin` first on `PATH`), as `run-tests-uv` does.
 
 To go back, set `mode = "auto"` and run `wads-migrate ci-to-stub`. Workflow files other than `ci.yml` (cron jobs, Pages, npm) are not governed by the trigger; `ci-on-demand` lists any that still run unasked.
 
@@ -553,7 +553,30 @@ cargo_test_args = ["-p", "mypkg-core"]   # default: derived from cargo metadata;
 
 `maturin_args` reach maturin joined by spaces, so an argument that holds a space is split and one that holds a quote loses it: use the keys of [`[tool.maturin]`](https://www.maturin.rs/config) (`features`, `config`, `rustc-args`…) instead. `linux-aarch64` builds on GitHub’s arm runner, which private repositories have too, metered like any other runner; to do without it, leave it out of `targets`, or try a cross-build (not covered by the self-test): `{ name = "linux-aarch64", runner = "ubuntu-latest", target = "aarch64", manylinux = "auto", smoke = false }`.
 
+**Crates on crates.io.** `publish_crates` names the crates to upload, in publish order:
+
+```toml
+[tool.wads.ci.build.native]
+publish_crates = ["mypkg-core"]   # default: none
+crates_dir = "rust"               # the Cargo workspace; default: the manifest's dir
+```
+
+Every run then does a `cargo publish --dry-run`. A release uploads the crates before the wheels go to PyPI, with the `CARGO_REGISTRY_TOKEN` secret, and skips a crate version that crates.io already has. A crate keeps the version of its own `Cargo.toml`: raise it by hand.
+
 Commit `Cargo.lock` (the default `--locked` refuses a build without it) and enable pyo3’s `abi3-py3X` feature (a non-abi3 wheel is refused). The Cargo workspace is found from `[tool.maturin].manifest-path`, so it may live below the repo root. If you release by hand while the wheels are building, `publish-native` refuses (the wheels carry the old number): re-run **all** jobs, not only the failed one. A setting that does not parse fails the setup job. A pure-Python repo runs exactly the jobs it ran before. The `native-selftest` workflow scaffolds a package with `populate --native maturin` and builds it through the same actions on every target whenever the native path or its templates change.
+
+#### A second package in the same repository
+
+A repository can hold a maturin package in a subdirectory, beside its root package, and release each on its own:
+
+```toml
+[[tool.wads.ci.packages]]
+dir = "rust"                    # holds a pyproject.toml; required
+release = "on-change"           # default; or "always": at every release run
+tag_prefix = "mypkg-rust-v"     # tags are <tag_prefix><version>; default: "<name>-v"
+```
+
+The `pyproject.toml` in that directory configures it as it would a root package (`[tool.wads.ci.build.native]`, `[tool.maturin]`). With `on-change` it is released when a commit since its last tag changed files under `dir`, at the next patch version or at the version in its `pyproject.toml` when that one is higher. If the package is on PyPI already, tag its last release `<tag_prefix><version>` first: the release refuses otherwise, and prints the command. An inline workflow copied before the template had this job releases nothing, and CI warns about it.
 
 ### Licence Perimeter (`wads-licence-check`)
 
@@ -723,14 +746,14 @@ note = "On Alpine: apk add unixodbc unixodbc-dev"
 alternatives = ["iodbc"]
 ```
 
-See [misc/docs/SYSTEM_DEPENDENCIES.md](misc/docs/SYSTEM_DEPENDENCIES.md) for comprehensive examples.
+See [misc/docs/SYSTEM_DEPENDENCIES.md]() for comprehensive examples.
 
 ## Documentation
 
-- **[System Dependencies Guide](misc/docs/SYSTEM_DEPENDENCIES.md)** - `[tool.wads.ops.*]` format and examples
-- **[Migration Guide](misc/docs/MIGRATION.md)** - Migrate from setup.cfg to pyproject.toml
-- **[Utilities Reference](misc/docs/UTILITIES.md)** - CLI tools (`wads-ci-debug`, `wads-migrate`)
-- **[.claude/CLAUDE.md](.claude/CLAUDE.md)** - AI agent guide for working with this project
+- **[System Dependencies Guide]()** - `[tool.wads.ops.*]` format and examples
+- **[Migration Guide]()** - Migrate from setup.cfg to pyproject.toml
+- **[Utilities Reference]()** - CLI tools (`wads-ci-debug`, `wads-migrate`)
+- **[.claude/CLAUDE.md]()** - AI agent guide for working with this project
 
 ## Troubleshooting
 
@@ -789,7 +812,7 @@ CI tests Python 3.10 and 3.12; run 3.11 as well before merging, because a datacl
 
 **Build the docs** with `pip install -e ".[docs]"` and then `epythet build`.
 
-**Why it is built this way.** wads is a foundation package. Its reusable workflow and actions run from `@master` in every wads-managed repo, and every merge to `master` publishes a release to PyPI. So changes to `.github/workflows/uv-ci.yml`, `actions/*` or the stub template are fleet-wide changes: they come with tests (the push-back script, for example, is exercised against real throwaway git repos), and the populate output is pinned by golden files. [`.claude/CLAUDE.md`](.claude/CLAUDE.md) has the design rationale, and the `wads-dev-workflow` skill has the maintainer checklist.
+**Why it is built this way.** wads is a foundation package. Its reusable workflow and actions run from `@master` in every wads-managed repo, and every merge to `master` publishes a release to PyPI. So changes to `.github/workflows/uv-ci.yml`, `actions/*` or the stub template are fleet-wide changes: they come with tests (the push-back script, for example, is exercised against real throwaway git repos), and the populate output is pinned by golden files. [`.claude/CLAUDE.md`]() has the design rationale, and the `wads-dev-workflow` skill has the maintainer checklist.
 
 **Contributing and questions.** Open an issue or a pull request at [github.com/i2mint/wads](https://github.com/i2mint/wads/issues).
 
@@ -2495,7 +2518,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What a runner reports back: the exit code, and stdout when it was captured.
 
-### *class* wads.ci_local.Step(name, argv=(), check=None, description='', blocking=True, side_effect='', capture='', env=(), cwd='', requires=())
+### *class* wads.ci_local.Step(name, argv=(), check=None, description='', blocking=True, side_effect='', capture='', env=(), cwd='', requires=(), guard=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -2509,7 +2532,8 @@ receives the command’s last stdout line. A `check` takes the run context and r
 an error message, or `None` when it passes. `cwd` is the directory the command
 runs in, relative to the repo (default: the repo); it may hold placeholders.
 `requires` names tools that must be on the steps’ `PATH`: without one, the step
-fails with an install hint, without running.
+fails with an install hint, without running. `guard` is a check that is made just
+before the step, and reported beside it: when it fails, the step does not run.
 
 ### wads.ci_local.WORKDIR_BYTES_PER_PYTHON *= 1000000000*
 
@@ -10239,7 +10263,11 @@ Quotes and backslashes work as in a shell. An unquoted pattern (`*`, `?`,
 starts with a dot needs a pattern that does too; one that matches nothing stays as
 it is. A name that starts with `-` or `:` is given as `./name`, so that it is
 not read as an option. On Windows patterns are left to the command, as cmd.exe does.
-Nothing else is special: not `~`, `#`, `$NAME`, `&&`, `|` or `>`.
+Nothing else is special: not `~`, `#`, `$NAME`, `&&`, `|` or `>`. So
+`"\$"` keeps its backslash, which a shell drops there. A class (`[[:alpha:]]`) is
+of ASCII characters; a bracket that holds a class badly written (`[[:x]`, or
+`[a-[:digit:]]`) may match more than a shell’s. In a command that holds one of the
+characters U+E000 to U+E007 patterns are left as they are.
 
 ```pycon
 >>> split_command("commit -m 'all of *'")
@@ -10805,7 +10833,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 09:29 UTC** from commit 9c85a2a on branch master, for **wads 0.2.136** (from pyproject.toml).
+This documentation was built on **2026-12-23 15:20 UTC** from commit c1f38a0 on branch master, for **wads 0.2.137** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -10814,7 +10842,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 9c85a2a0480297753fda1633117488e744045f65 |
+| Commit              | c1f38a001482f4cd8003195284e012fcd4d50611 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -10825,15 +10853,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51297481489                                                                   |
+| Run          | 51366236572                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 9c85a2a0480297753fda1633117488e744045f65 (in the history of the built commit) |
+| Event commit | c1f38a001482f4cd8003195284e012fcd4d50611 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.28  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -10852,14 +10880,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.136, the same as the documented version.
+Latest release: 0.2.137, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 9c85a2a0480297753fda1633117488e744045f65
-pip install "epythet==0.2.26"
+git checkout c1f38a001482f4cd8003195284e012fcd4d50611
+pip install "epythet==0.2.28"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-23 09:29 UTC** from commit 9c85a2a on branch master, for **wads 0.2.136** (from pyproject.toml).
+This documentation was built on **2026-12-23 15:20 UTC** from commit c1f38a0 on branch master, for **wads 0.2.137** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 9c85a2a0480297753fda1633117488e744045f65 |
+| Commit              | c1f38a001482f4cd8003195284e012fcd4d50611 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +20,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51297481489                                                                   |
+| Run          | 51366236572                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 9c85a2a0480297753fda1633117488e744045f65 (in the history of the built commit) |
+| Event commit | c1f38a001482f4cd8003195284e012fcd4d50611 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.28  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -47,14 +47,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.136, the same as the documented version.
+Latest release: 0.2.137, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 9c85a2a0480297753fda1633117488e744045f65
-pip install "epythet==0.2.26"
+git checkout c1f38a001482f4cd8003195284e012fcd4d50611
+pip install "epythet==0.2.28"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

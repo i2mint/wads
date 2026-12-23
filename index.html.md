@@ -18,7 +18,7 @@ gh skill install i2mint/wads wads-repo-doctor       # one skill, from GitHub
 
 `wads-install-skills --list` prints the available names. In a clone of this repo, `.claude/skills/` links every skill for Claude Code, plus the maintainer skill `wads-dev-workflow` (in `skills/`), which covers changing wads itself.
 
-**Project instructions.** [`.claude/CLAUDE.md`](.claude/CLAUDE.md) explains the architecture (pyproject as the single source of truth, the reusable workflow, the two-layer secrets model), the config sections, and the conventions.
+**Project instructions.** [`.claude/CLAUDE.md`]() explains the architecture (pyproject as the single source of truth, the reusable workflow, the two-layer secrets model), the config sections, and the conventions.
 
 **What an agent can do with wads:**
 
@@ -387,7 +387,7 @@ wads ci-local --publish   # instead of the plain build: format, bump version (is
 
 In a polyglot repo, every `.github/workflows` stub that calls a wads `npm-ci*.yml` workflow (as `populate --frontend` writes them) also gets what that workflow’s validate job runs in its `package-dir`: the install (`npm ci` with a lockfile, else `npm install`; `pnpm install`, frozen with a lockfile), then `lintCommand`, `testCommand`, `buildCommand`. They run in a copy of the repo inside the temporary directory, so your tree is never touched. A missing bash, node or package manager fails the run with an install hint; `--no-npm` leaves the npm half out, and `--publish` does too, as CI’s PyPI publish does not wait on npm CI.
 
-`--publish` refuses up front on a native (maturin) package (unless `native = false`), whose wheels for the other platforms only CI builds, on a dirty tree, off the default branch, behind origin, or without a PyPI token (`$PYPI_PASSWORD`, then `$UV_PUBLISH_TOKEN`, then `~/.pypirc` `[pypi]` with `username = __token__`). `wads ci-local` needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and git on `PATH`, and does not install `[tool.wads.ops.*]` system packages. Your shell environment reaches the steps, except PyPI credentials (only the upload sees them) the machine’s install pins (`UV_CONSTRAINT`, `UV_BUILD_CONSTRAINT`, `UV_OVERRIDE`, `PIP_CONSTRAINT`), and `PYTHONSAFEPATH` / `PYTHONPATH`, none of which hosted CI has; so fleet packages resolve from PyPI as they do in CI, ci-local works from a git worktree, and `python -m pytest` puts the repo on `sys.path` as in CI. Each leg’s tests run with its venv activated (`VIRTUAL_ENV`, its `bin` first on `PATH`), as `run-tests-uv` does.
+`--publish` refuses up front on a native (maturin) package (unless `native = false`), whose wheels for the other platforms only CI builds, on a dirty tree, off the default branch, behind origin, or without a PyPI token (`$PYPI_PASSWORD`, then `$UV_PUBLISH_TOKEN`, then `~/.pypirc` `[pypi]` with `username = __token__`). It fetches again right before the upload and stops, with the new commits named, when the branch moved on origin during the gate. `wads ci-local` needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and git on `PATH`, and does not install `[tool.wads.ops.*]` system packages. Your shell environment reaches the steps, except PyPI credentials (only the upload sees them) the machine’s install pins (`UV_CONSTRAINT`, `UV_BUILD_CONSTRAINT`, `UV_OVERRIDE`, `PIP_CONSTRAINT`), and `PYTHONSAFEPATH` / `PYTHONPATH`, none of which hosted CI has; so fleet packages resolve from PyPI as they do in CI, ci-local works from a git worktree, and `python -m pytest` puts the repo on `sys.path` as in CI. Each leg’s tests run with its venv activated (`VIRTUAL_ENV`, its `bin` first on `PATH`), as `run-tests-uv` does.
 
 To go back, set `mode = "auto"` and run `wads-migrate ci-to-stub`. Workflow files other than `ci.yml` (cron jobs, Pages, npm) are not governed by the trigger; `ci-on-demand` lists any that still run unasked.
 
@@ -549,7 +549,30 @@ cargo_test_args = ["-p", "mypkg-core"]   # default: derived from cargo metadata;
 
 `maturin_args` reach maturin joined by spaces, so an argument that holds a space is split and one that holds a quote loses it: use the keys of [`[tool.maturin]`](https://www.maturin.rs/config) (`features`, `config`, `rustc-args`…) instead. `linux-aarch64` builds on GitHub’s arm runner, which private repositories have too, metered like any other runner; to do without it, leave it out of `targets`, or try a cross-build (not covered by the self-test): `{ name = "linux-aarch64", runner = "ubuntu-latest", target = "aarch64", manylinux = "auto", smoke = false }`.
 
+**Crates on crates.io.** `publish_crates` names the crates to upload, in publish order:
+
+```toml
+[tool.wads.ci.build.native]
+publish_crates = ["mypkg-core"]   # default: none
+crates_dir = "rust"               # the Cargo workspace; default: the manifest's dir
+```
+
+Every run then does a `cargo publish --dry-run`. A release uploads the crates before the wheels go to PyPI, with the `CARGO_REGISTRY_TOKEN` secret, and skips a crate version that crates.io already has. A crate keeps the version of its own `Cargo.toml`: raise it by hand.
+
 Commit `Cargo.lock` (the default `--locked` refuses a build without it) and enable pyo3’s `abi3-py3X` feature (a non-abi3 wheel is refused). The Cargo workspace is found from `[tool.maturin].manifest-path`, so it may live below the repo root. If you release by hand while the wheels are building, `publish-native` refuses (the wheels carry the old number): re-run **all** jobs, not only the failed one. A setting that does not parse fails the setup job. A pure-Python repo runs exactly the jobs it ran before. The `native-selftest` workflow scaffolds a package with `populate --native maturin` and builds it through the same actions on every target whenever the native path or its templates change.
+
+#### A second package in the same repository
+
+A repository can hold a maturin package in a subdirectory, beside its root package, and release each on its own:
+
+```toml
+[[tool.wads.ci.packages]]
+dir = "rust"                    # holds a pyproject.toml; required
+release = "on-change"           # default; or "always": at every release run
+tag_prefix = "mypkg-rust-v"     # tags are <tag_prefix><version>; default: "<name>-v"
+```
+
+The `pyproject.toml` in that directory configures it as it would a root package (`[tool.wads.ci.build.native]`, `[tool.maturin]`). With `on-change` it is released when a commit since its last tag changed files under `dir`, at the next patch version or at the version in its `pyproject.toml` when that one is higher. If the package is on PyPI already, tag its last release `<tag_prefix><version>` first: the release refuses otherwise, and prints the command. An inline workflow copied before the template had this job releases nothing, and CI warns about it.
 
 ### Licence Perimeter (`wads-licence-check`)
 
@@ -719,14 +742,14 @@ note = "On Alpine: apk add unixodbc unixodbc-dev"
 alternatives = ["iodbc"]
 ```
 
-See [misc/docs/SYSTEM_DEPENDENCIES.md](misc/docs/SYSTEM_DEPENDENCIES.md) for comprehensive examples.
+See [misc/docs/SYSTEM_DEPENDENCIES.md]() for comprehensive examples.
 
 ## Documentation
 
-- **[System Dependencies Guide](misc/docs/SYSTEM_DEPENDENCIES.md)** - `[tool.wads.ops.*]` format and examples
-- **[Migration Guide](misc/docs/MIGRATION.md)** - Migrate from setup.cfg to pyproject.toml
-- **[Utilities Reference](misc/docs/UTILITIES.md)** - CLI tools (`wads-ci-debug`, `wads-migrate`)
-- **[.claude/CLAUDE.md](.claude/CLAUDE.md)** - AI agent guide for working with this project
+- **[System Dependencies Guide]()** - `[tool.wads.ops.*]` format and examples
+- **[Migration Guide]()** - Migrate from setup.cfg to pyproject.toml
+- **[Utilities Reference]()** - CLI tools (`wads-ci-debug`, `wads-migrate`)
+- **[.claude/CLAUDE.md]()** - AI agent guide for working with this project
 
 ## Troubleshooting
 
@@ -785,7 +808,7 @@ CI tests Python 3.10 and 3.12; run 3.11 as well before merging, because a datacl
 
 **Build the docs** with `pip install -e ".[docs]"` and then `epythet build`.
 
-**Why it is built this way.** wads is a foundation package. Its reusable workflow and actions run from `@master` in every wads-managed repo, and every merge to `master` publishes a release to PyPI. So changes to `.github/workflows/uv-ci.yml`, `actions/*` or the stub template are fleet-wide changes: they come with tests (the push-back script, for example, is exercised against real throwaway git repos), and the populate output is pinned by golden files. [`.claude/CLAUDE.md`](.claude/CLAUDE.md) has the design rationale, and the `wads-dev-workflow` skill has the maintainer checklist.
+**Why it is built this way.** wads is a foundation package. Its reusable workflow and actions run from `@master` in every wads-managed repo, and every merge to `master` publishes a release to PyPI. So changes to `.github/workflows/uv-ci.yml`, `actions/*` or the stub template are fleet-wide changes: they come with tests (the push-back script, for example, is exercised against real throwaway git repos), and the populate output is pinned by golden files. [`.claude/CLAUDE.md`]() has the design rationale, and the `wads-dev-workflow` skill has the maintainer checklist.
 
 **Contributing and questions.** Open an issue or a pull request at [github.com/i2mint/wads](https://github.com/i2mint/wads/issues).
 

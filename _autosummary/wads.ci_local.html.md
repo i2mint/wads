@@ -144,7 +144,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 What a runner reports back: the exit code, and stdout when it was captured.
 
-### *class* wads.ci_local.Step(name, argv=(), check=None, description='', blocking=True, side_effect='', capture='', env=(), cwd='', requires=())
+### *class* wads.ci_local.Step(name, argv=(), check=None, description='', blocking=True, side_effect='', capture='', env=(), cwd='', requires=(), guard=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -158,7 +158,8 @@ receives the command’s last stdout line. A `check` takes the run context and r
 an error message, or `None` when it passes. `cwd` is the directory the command
 runs in, relative to the repo (default: the repo); it may hold placeholders.
 `requires` names tools that must be on the steps’ `PATH`: without one, the step
-fails with an install hint, without running.
+fails with an install hint, without running. `guard` is a check that is made just
+before the step, and reported beside it: when it fails, the step does not run.
 
 ### wads.ci_local.WORKDIR_BYTES_PER_PYTHON *= 1000000000*
 

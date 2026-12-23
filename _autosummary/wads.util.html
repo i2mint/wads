@@ -591,7 +591,11 @@ So you can use this instead.</p>
 starts with a dot needs a pattern that does too; one that matches nothing stays as
 it is. A name that starts with <code class="docutils literal notranslate"><span class="pre">-</span></code> or <code class="docutils literal notranslate"><span class="pre">:</span></code> is given as <code class="docutils literal notranslate"><span class="pre">./name</span></code>, so that it is
 not read as an option. On Windows patterns are left to the command, as cmd.exe does.
-Nothing else is special: not <code class="docutils literal notranslate"><span class="pre">~</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>, <code class="docutils literal notranslate"><span class="pre">$NAME</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;&amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">|</span></code> or <code class="docutils literal notranslate"><span class="pre">&gt;</span></code>.</p>
+Nothing else is special: not <code class="docutils literal notranslate"><span class="pre">~</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>, <code class="docutils literal notranslate"><span class="pre">$NAME</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;&amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">|</span></code> or <code class="docutils literal notranslate"><span class="pre">&gt;</span></code>. So
+<code class="docutils literal notranslate"><span class="pre">&quot;\$&quot;</span></code> keeps its backslash, which a shell drops there. A class (<code class="docutils literal notranslate"><span class="pre">[[:alpha:]]</span></code>) is
+of ASCII characters; a bracket that holds a class badly written (<code class="docutils literal notranslate"><span class="pre">[[:x]</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">[a-[:digit:]]</span></code>) may match more than a shell’s. In a command that holds one of the
+characters U+E000 to U+E007 patterns are left as they are.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">split_command</span><span class="p">(</span><span class="s2">"commit -m 'all of *'"</span><span class="p">)</span>
 <span class="go">['commit', '-m', 'all of *']</span>
 </pre></div>
@@ -676,7 +680,7 @@ Nothing else is special: not <code class="docutils literal notranslate"><span cl
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=64cd9a51"></script>
+</div><script src="../_static/documentation_options.js?v=cd8dee37"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
