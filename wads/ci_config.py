@@ -374,6 +374,7 @@ class CIConfig:
                 and measures coverage on that directory.
         """
         self.data = pyproject_data
+        self._root = None if root is None else Path(root)
         self.ci_config = _table_at(pyproject_data, "tool", "wads", "ci")
         for section in CI_TABLE_SECTIONS:
             _table_at(self.ci_config, section, path="tool.wads.ci")
@@ -657,7 +658,9 @@ class CIConfig:
         the publish job) plus the backing secret of every env var the repo
         declares in ``[tool.wads.ci.env]`` (required/test/extra), resolved
         through ``secret_aliases``, except those listed in ``variables``, which
-        are repository variables and need no transport. Order-preserving,
+        are repository variables and need no transport. ``CARGO_REGISTRY_TOKEN``
+        too when the package, or one of its ``[[tool.wads.ci.packages]]``, sets
+        ``publish_crates``: without it those jobs have no token. Order-preserving,
         de-duplicated.
         """
         from wads.ci_secrets import _dedupe_preserving_order
@@ -665,10 +668,72 @@ class CIConfig:
         aliases = self.env_secret_aliases
         variables = set(self.env_vars_variables)
         names = list(always)
+        if self.publishes_crates:
+            names.append("CARGO_REGISTRY_TOKEN")
         for var in self.env_vars_all:
             if var not in variables:
                 names.append(aliases.get(var, var))
         return list(_dedupe_preserving_order(names))
+
+    @property
+    def subpackage_dirs(self) -> list[str]:
+        """The ``dir`` of each ``[[tool.wads.ci.packages]]`` entry.
+
+        >>> CIConfig({"tool": {"wads": {"ci": {"packages": ["rust"]}}}}).subpackage_dirs
+        Traceback (most recent call last):
+        ...
+        wads.ci_config.CIConfigError: [[tool.wads.ci.packages]] entries are tables with a dir, got 'rust'
+        """
+        packages = self.ci_config.get("packages") or []
+        for entry in packages if isinstance(packages, list) else [packages]:
+            if not (isinstance(entry, Mapping) and isinstance(entry.get("dir"), str)):
+                raise CIConfigError(
+                    f"[[tool.wads.ci.packages]] entries are tables with a dir, got {entry!r}"
+                )
+        if not isinstance(packages, list):
+            raise CIConfigError(
+                "[tool.wads.ci.packages] must be an array of tables "
+                "([[tool.wads.ci.packages]])"
+            )
+        return [entry["dir"] for entry in packages]
+
+    @property
+    def publishes_crates(self) -> bool:
+        """Whether the package, or one of its subpackages, uploads to crates.io.
+
+        Read without checking the rest of the native settings: the CI jobs do that. A
+        subpackage whose ``pyproject.toml`` cannot be read counts for nothing.
+
+        >>> native = {"build": {"native": {"publish_crates": ["pkg-core"]}}}
+        >>> CIConfig({"tool": {"wads": {"ci": native}}}).publishes_crates
+        True
+        >>> CIConfig({}).publishes_crates
+        False
+        """
+
+        def publishes(data) -> bool:
+            for key in ("tool", "wads", "ci", "build", "native", "publish_crates"):
+                data = data.get(key) if isinstance(data, Mapping) else None
+            return bool(data)
+
+        if publishes(self.data):
+            return True
+        packages = self.ci_config.get("packages")
+        if self._root is None or not isinstance(packages, list):
+            return False
+        for entry in packages:
+            dir_ = entry.get("dir") if isinstance(entry, Mapping) else None
+            if not isinstance(dir_, str):
+                continue
+            try:
+                text = (self._root / dir_ / "pyproject.toml").read_text(
+                    encoding="utf-8"
+                )
+                if publishes(tomllib.loads(text)):
+                    return True
+            except (OSError, ValueError):
+                continue
+        return False
 
     def generate_stub_secrets_block(self) -> str:
         """Render the caller-stub ``secrets:`` pass-through for this repo."""

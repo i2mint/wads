@@ -140,7 +140,7 @@ What it does per `ci.yml` shape: **stub** → re-rendered, keeping its pin (a JS
 
 `ci-to-stub` and `fleet-stub` read `[tool.wads.ci.trigger]`, so a refresh sweep never reverts an on-demand repo. `ci-to-stub` keeps the existing stub's pin and `with:` inputs unless `--pin` is given, writes the named secrets transport (converting a JSON stub) unless `--transport json` is given or a declared name is outside the superset, and warns about anything else it drops. The flip instead refuses a stub with other customizations (extra jobs, custom triggers), or a pyproject layout tomlkit cannot edit safely, and prints the hand edit. The levels are a ladder: `[run ci]` validates and (while `run_ci_publishes = true`, the default) releases; `[run deploy]` (`deploy_marker`) validates then releases; with `run_ci_publishes = false` `[run ci]` only validates. A manual `workflow_dispatch` takes a `level` input (`config`, `validate`, `deploy`; `config` follows `run_ci_publishes`). A stub rendered before `deploy_marker` existed does not pre-filter `[run deploy]`: re-render with `ci-to-stub`. The `[publish]` marker needs `[run ci]` or `[run deploy]` in the same subject (`[run deploy]` when `run_ci_publishes = false`). To go back: set `mode = "auto"`, then `wads-migrate ci-to-stub`.
 
-`wads ci-local --publish` is the local release path for on-demand repos: format, bump version with isee (as CI), build, `uv publish`, commit, tag, push. It refuses on a dirty tree, off the default branch, behind origin, or without a token (`$PYPI_PASSWORD` → `$UV_PUBLISH_TOKEN` → `~/.pypirc`). `wads ci-local --dry-run` prints the plan.
+`wads ci-local --publish` is the local release path for on-demand repos: format, bump version with isee (as CI), build, `uv publish`, commit, tag, push. It releases the root package only: a native (maturin) root is refused (unless `[tool.wads.ci.build] native = false`), since only CI builds its wheels for every platform, and `[[tool.wads.ci.packages]]` subpackages are left, with a note, to the next release CI runs. It also refuses on a dirty tree, off the default branch, behind origin, or without a token (`$PYPI_PASSWORD` → `$UV_PUBLISH_TOKEN` → `~/.pypirc`). `wads ci-local --dry-run` prints the plan.
 
 ## New Project
 
@@ -255,7 +255,8 @@ Secrets reach a stub repo's CI through two coordinated layers:
 
 1. **Transport** — the stub's `secrets:` block *passes* secrets to the
    reusable workflow. The default is the **named transport**: each secret by
-   name (`PYPI_PASSWORD` plus the `[tool.wads.ci.env]`-declared ones), limited
+   name (`PYPI_PASSWORD` plus the `[tool.wads.ci.env]`-declared ones, and
+   `CARGO_REGISTRY_TOKEN` where `publish_crates` is set), limited
    to the superset declared in the wads-side `uv-ci.yml`
    (`on.workflow_call.secrets`, generated from
    `wads.ci_secrets.DEFAULT_CI_SECRETS`) — a stub naming anything outside it

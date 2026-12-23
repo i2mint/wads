@@ -1088,6 +1088,14 @@ def test_a_stale_plan_is_refused_and_one_already_released_is_not(tmp_path):
     assert "Re-run the job 'Plan subpackage releases'" in said
     code, said, output = _refuse_a_stale_plan(tmp_path, releases=[])
     assert (code, output) == (0, "") and "Nothing to publish" in said
+    # The first plan stepped over a 0.1.0 that is on PyPI with no tag.
+    below = {**this, "version": "0.1.0"}
+    assert _refuse_a_stale_plan(tmp_path, releases=[below])[2] == "publish=true\n"
+    # Numbers, not text; and what cannot be read is refused.
+    for version in ("0.1.10", "0.1.x"):
+        now = {**this, "version": version}
+        code, _, output = _refuse_a_stale_plan(tmp_path, releases=[now])
+        assert (code, output) == (1, ""), version
 
 
 def test_nothing_is_published_unless_the_plan_still_holds():
@@ -1164,11 +1172,35 @@ def test_the_first_plan_asks_for_the_tag_of_a_package_already_on_pypi(tmp_path):
     first, second = str(refusal.value).splitlines()
     assert "git tag pkg-rust-v0.3.0 <commit>" in first and "Re-run failed jobs" in first
     assert "git tag pkg-other-v0.3.0 <commit>" in second
-    assert asked == ["pkg-rust", "pkg-other"], "a tagged package is not looked up"
+    assert asked == ["pkg-rust", "pkg-other", "pkg-tagged"]
     # new on PyPI, or raised by hand above what it has: released as committed
     for versions in ([], ["0.0.9"]):
         releases, _ = plan(tmp_path, released_versions=released(*versions))
         assert [r["version"] for r in releases] == ["0.1.0", "0.1.0", "0.1.1"]
+
+
+def test_a_version_uploaded_and_never_tagged_is_stepped_over(tmp_path, capsys):
+    """The upload went through, in part or whole; the version's commit or tag did not."""
+    from wads.scripts.plan_subpackages import plan
+
+    git = _subpackages_repo(tmp_path, rust="0.1.0", other="0.1.0")
+    for name in ("rust", "other"):
+        subprocess.run([*git, "tag", f"pkg-{name}-v0.1.0"], check=True)
+        (tmp_path / name / "lib.rs").write_text("// changed")
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "two"], check=True)
+    pypi = {"pkg-rust": ["0.1.0", "0.1.1", "0.3.0"], "pkg-other": ["0.1.0"]}
+    releases, _ = plan(tmp_path, released_versions=pypi.get)
+    versions = {r["package"]: r["version"] for r in releases}
+    assert versions == {"pkg-rust": "0.1.2", "pkg-other": "0.1.1"}
+    assert "pkg-rust 0.1.1 is on PyPI" in capsys.readouterr().err
+    # the later plan of the run does not ask; its lower answer is not a stale plan
+    assert {r["version"] for r in plan(tmp_path)[0]} == {"0.1.1"}
+    # once released and tagged, nothing is left to do
+    subprocess.run([*git, "tag", "pkg-rust-v0.1.2"], check=True)
+    pypi["pkg-rust"].append("0.1.2")
+    releases, _ = plan(tmp_path, released_versions=pypi.get)
+    assert [r["package"] for r in releases] == ["pkg-other"]
 
 
 def test_following_the_advice_lets_the_next_plan_through(tmp_path):

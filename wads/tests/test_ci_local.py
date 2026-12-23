@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import wads.ci_local as ci_local_module
-from wads.ci_config import CIConfig
+from wads.ci_config import CIConfig, CIConfigError
 from wads.npm_config import (
     NPM_CI_DEFAULTS,
     NPM_MONOREPO_COMMAND_DEFAULTS,
@@ -464,6 +464,49 @@ def test_publish_refuses_without_credentials(repo):
     assert report.failure.name == "PyPI credentials"
     assert "no PyPI API token" in out.getvalue()
     _assert_nothing_changed(runner)
+
+
+def test_publish_refuses_a_native_package(repo):
+    """One machine builds one wheel; the others would be missing from PyPI for good."""
+    config = CIConfig(
+        {
+            "project": {"name": "pkg"},
+            "build-system": {"build-backend": "maturin"},
+            "tool": {
+                "wads": {"ci": {"build": {"native": {"targets": ["linux-x86_64"]}}}}
+            },
+        }
+    )
+    runner, out = FakeRunner(*_git_state()), io.StringIO()
+    given = {"runner": runner, "environ": {"PYPI_PASSWORD": TOKEN}, "out": out}
+    report = run_ci_local(repo, publish=True, config=config, **given)
+    assert report.failure.name == "not a native package"
+    assert "REFUSED to publish" in out.getvalue() and "linux-x86_64" in out.getvalue()
+    _assert_nothing_changed(runner)
+    # without --publish it is checked and built as before
+    assert "not a native package" not in _names(plan_ci_local(repo, config=config))
+    # and the plan says so before anything is run
+    plan = render_plan(plan_ci_local(repo, publish=True, config=config))
+    assert "not a native package: (check) refused: the package is native" in plan
+
+
+def test_publish_says_which_subpackages_it_leaves_to_ci(repo):
+    config = _config(packages=[{"dir": "rust"}, {"dir": "js"}])
+    plan = render_plan(plan_ci_local(repo, publish=True, config=config))
+    assert "not released here: the subpackage(s) in rust, js" in plan
+    runner = FakeRunner(
+        *_git_state(),
+        ([*VERSION_TOOL, "gen-semver"], RunResult(0, "0.2.1\n")),
+    )
+    given = {"runner": runner, "environ": {"PYPI_PASSWORD": TOKEN}}
+    report = run_ci_local(repo, publish=True, config=config, out=io.StringIO(), **given)
+    assert report.ok and any("in rust, js" in note for note in report.notes)
+
+
+@pytest.mark.parametrize("packages", [3, True, ["rust"], {"dir": "rust"}, [{}]])
+def test_publish_names_a_malformed_packages_setting(repo, packages):
+    with pytest.raises(CIConfigError, match=r"\[tool.wads.ci.packages\]"):
+        plan_ci_local(repo, publish=True, config=_config(packages=packages))
 
 
 def test_publish_releases_like_the_publish_job(repo):

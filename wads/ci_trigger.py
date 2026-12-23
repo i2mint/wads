@@ -854,11 +854,21 @@ def flip_to_on_demand(
             shadow_ci.write_text(old_ci)
             shape = stub_shape(old_ci)
             # transport=None: named, converting a JSON stub (see migrate_ci_to_stub).
-            # The npm components live in the real repo, not in the shadow copy.
+            # The npm components and the subpackages live in the real repo, not in the
+            # shadow copy.
+            try:
+                config = CIConfig(tomllib.loads(new_py), root=repo)
+                names = config.stub_secret_names()
+            except (
+                TypeError,
+                ValueError,
+            ):  # a mistyped setting: keep what the stub has
+                names = None
             new_ci = migrate_ci_to_stub(
                 str(shadow_ci),
                 pin=shape["pin"],
                 paths=stub_paths_for_workflow(ci_path),
+                secret_names=names,
             )
             if shape["pin"] != "@master":
                 result.notes.append(

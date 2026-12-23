@@ -24,7 +24,9 @@ Tags are ``<tag_prefix><version>``, so they do not collide with the root's bare 
 
 Migrating a package that already releases from a hand-written workflow: tag its last release
 ``<tag_prefix><version>`` first. Until then the plan refuses, with the command to run, when PyPI
-has the version it would release or a higher one (:func:`missing_first_tag`).
+has the version it would release or a higher one (:func:`missing_first_tag`). A tagged package
+whose next version is on PyPI already, because an earlier run stopped before its tag, releases the
+version after it (:func:`above_released`).
 
 The Rust checks (fmt, clippy, cargo test) run for each releasing subpackage in the
 ``sub-rust-checks`` job, ahead of its wheels. A subpackage's own
@@ -308,6 +310,26 @@ def missing_first_tag(
         f"raise version in {file} above {version} and push. "
         f"If your tags have another form: set tag_prefix in [[tool.wads.ci.packages]]."
     )
+
+
+def above_released(version: str, released: Sequence[str]) -> str:
+    """``version``, or the first patch after it that the index (``released``) has not.
+
+    For a package with tags. A run that stopped during its upload, or after it and before
+    its tag, leaves ``version`` on the index with nothing in the repo to say so: every later
+    run would plan it again, with other files, and fail at the upload. When no tag can ever be
+    pushed (branch or tag protection), each run releases one more version.
+
+    >>> above_released("0.1.2", ["0.1.1", "0.3.0"])
+    '0.1.2'
+    >>> above_released("0.1.2", ["0.1.1", "0.1.2", "0.1.3"])
+    '0.1.4'
+    """
+    taken = set(map(parse_version, released))
+    major, minor, patch = parse_version(version)
+    while (major, minor, patch) in taken:
+        patch += 1
+    return f"{major}.{minor}.{patch}"
 
 
 _VERSION_LINE_RE = re.compile(r'^(version\s*=\s*)"[^"]*"', re.MULTILINE)

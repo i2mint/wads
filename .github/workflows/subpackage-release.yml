@@ -240,7 +240,9 @@ jobs:
             echo "::notice::$PACKAGE $PLANNED is not needed any more: a release that landed since has this change. Nothing to publish."
             exit 0
           fi
-          if [ "$now" != "$PLANNED" ]; then
+          # Lower is fine: the first plan stepped over a version that is on PyPI with no tag,
+          # and this one, which must let a cut-short release finish, does not ask PyPI.
+          if ! python3 -c 'import sys; now, planned = (tuple(map(int, v.split("."))) for v in sys.argv[1:]); sys.exit(now > planned)' "$now" "$PLANNED"; then
             echo "::error::$PACKAGE was planned as $PLANNED, but another release landed since: it would now release $now. Re-run the job 'Plan subpackage releases': GitHub re-runs the jobs that need it, which rebuilds the wheels for the new version. Do not re-run all jobs: that would release the root package again. (A package with release = \"always\" is released again either way.)"
             exit 1
           fi

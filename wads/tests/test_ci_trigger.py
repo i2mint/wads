@@ -722,6 +722,19 @@ def test_flip_keeps_a_stub_pin_and_named_transport(tmp_path, capsys):
     assert any("pinned to @0.2.30" in note for note in result.notes)
 
 
+def test_flip_keeps_the_stubs_secrets_when_the_declared_ones_cannot_be_read(tmp_path):
+    named = migrate_ci_to_stub(transport="named")
+    line = "      PYPI_PASSWORD: ${{ secrets.PYPI_PASSWORD }}\n"
+    assert line in named
+    kept = "      HF_TOKEN: ${{ secrets.HF_TOKEN }}\n"
+    mistyped = (
+        COMMENTED_PYPROJECT + '\n[tool.wads.ci.env]\nextra_envvars = "HF_TOKEN"\n'
+    )
+    ci = _write_repo(tmp_path, pyproject=mistyped, ci=named.replace(line, line + kept))
+    assert flip_to_on_demand(tmp_path).status == "changed"
+    assert kept in ci.read_text()
+
+
 def test_flip_turns_an_inline_uv_workflow_into_the_stub_and_carries_its_env(tmp_path):
     inline = (
         "name: Continuous Integration (uv)\n"
@@ -736,6 +749,7 @@ def test_flip_turns_an_inline_uv_workflow_into_the_stub_and_carries_its_env(tmp_
     ci = _write_repo(tmp_path, pyproject=COMMENTED_PYPROJECT, ci=inline)
     result = flip_to_on_demand(tmp_path)
     assert classify_ci_workflow(ci.read_text()) == "stub"
+    assert "OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}" in ci.read_text()
     assert CIConfig.from_file(tmp_path).env_vars_extra == ["OPENAI_API_KEY"]
     assert any("OPENAI_API_KEY" in note for note in result.notes)
 
