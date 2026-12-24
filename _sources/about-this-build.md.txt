@@ -7,10 +7,8 @@ orphan: true
 
 This documentation was built on **2026-12-24 00:08 UTC** from commit <a href="https://github.com/i2mint/wads/commit/2a76d99c110e89043fc5b1b3690f4a49956e25be"><code>2a76d99</code></a> on branch <code>master</code>, for **wads 0.2.141** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.141) is behind the latest release on PyPI (0.2.142): `pip install wads` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
@@ -28,9 +26,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>i2mint/wads</code> |
-| Run | <a href="https://github.com/i2mint/wads/actions/runs/51469234911">51469234911</a> |
+| Run | <a href="https://github.com/i2mint/wads/actions/runs/51469371072">51469371072</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>8de6106110c961ec3ab0f5d7b59cae48ee9712b1</code> (in the history of the built commit) |
+| Event commit | <code>2a76d99c110e89043fc5b1b3690f4a49956e25be</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,7 +53,7 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.142/">0.2.142</a>, newer than the documented version (0.2.141).
+Latest release: <a href="https://pypi.org/project/wads/0.2.141/">0.2.141</a>, the same as the documented version.
 
 ## Reproduce
 

@@ -11403,10 +11403,8 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 This documentation was built on **2026-12-24 00:08 UTC** from commit 2a76d99 on branch master, for **wads 0.2.141** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.141) is behind the latest release on PyPI (0.2.142): `pip install wads` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
@@ -11423,9 +11421,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51469234911                                                                   |
+| Run          | 51469371072                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 8de6106110c961ec3ab0f5d7b59cae48ee9712b1 (in the history of the built commit) |
+| Event commit | 2a76d99c110e89043fc5b1b3690f4a49956e25be (in the history of the built commit) |
 
 ## Tools
 
@@ -11450,7 +11448,7 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.2.142, newer than the documented version (0.2.141).
+Latest release: 0.2.141, the same as the documented version.
 
 ## Reproduce
 
