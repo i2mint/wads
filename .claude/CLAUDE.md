@@ -307,6 +307,9 @@ wads-migrate ci-on-demand --commit                # apply and commit (idempotent
 wads ci-local                                     # lint, tests, npm components' validate, build from [tool.wads.ci]
 wads ci-local --publish                           # + bump, upload, commit, tag, push (refuses dirty/off-default)
 
+# npm: what needs the account owner, for many packages in one go (wads/npm_sitting.py; plan = TOML)
+wads npm-sitting plan.toml --dry-run              # then without --dry-run; --check once the releases should be out
+
 # Debug CI failures
 wads-ci-debug myorg/myrepo --fix
 
