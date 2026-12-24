@@ -34,6 +34,7 @@
    migration
    native_build
    npm_config
+   npm_sitting
    npm_trust
    pack
    populate

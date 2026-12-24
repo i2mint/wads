@@ -34,6 +34,7 @@ wads --help
 | [`migration`](wads.migration.html.md#module-wads.migration)                     | Migration tools for converting old setuptools/CI configurations to modern formats.                                               |
 | [`native_build`](wads.native_build.html.md#module-wads.native_build)               | Native (compiled-extension) builds: which repos get one, for which targets.                                                      |
 | [`npm_config`](wads.npm_config.html.md#module-wads.npm_config)                   | Read NPM CI configuration from a `package.json` `wads.ci` block.                                                                 |
+| [`npm_sitting`](wads.npm_sitting.html.md#module-wads.npm_sitting)                 | `wads npm-sitting PLAN`: everything npm wants the owner's hands for, in one sitting.                                             |
 | [`npm_trust`](wads.npm_trust.html.md#module-wads.npm_trust)                     | `wads npm-trust`: find a repo's npm publishers and attach Trusted Publishers.                                                    |
 | [`pack`](wads.pack.html.md#module-wads.pack)                               | Utils to package and publish.                                                                                                    |
 | [`populate`](wads.populate.html.md#module-wads.populate)                       | Populate a package directory with useful packaging files.                                                                        |

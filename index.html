@@ -227,6 +227,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.migration.html">wads.migration</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.native_build.html">wads.native_build</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.npm_config.html">wads.npm_config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.npm_sitting.html">wads.npm_sitting</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.npm_trust.html">wads.npm_trust</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.pack.html">wads.pack</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.populate.html">wads.populate</a></li>
@@ -681,13 +682,54 @@ wads<span class="w"> </span>ci-local<span class="w"> </span>--publish<span class
 </section>
 <section id="npm-trusted-publishing-wads-npm-trust">
 <h2>npm trusted publishing: <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-trust</span></code><a class="headerlink" href="#npm-trusted-publishing-wads-npm-trust" title="Link to this heading">¶</a></h2>
-<p>npm trusted publishing (OIDC) needs, per package, a Trusted Publisher naming the repo and the <em>caller</em> workflow file. <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-trust</span></code> finds them for you:</p>
+<p>npm trusted publishing (OIDC) needs, per package, a Trusted Publisher naming the repo and the <em>caller</em> workflow file. It also needs <code class="docutils literal notranslate"><span class="pre">repository.url</span></code> in each published <code class="docutils literal notranslate"><span class="pre">package.json</span></code> to name the GitHub repository, letter case included; the npm workflows warn when it does not and publishing is enabled. <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-trust</span></code> finds them for you:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>wads<span class="w"> </span>npm-trust<span class="w">                  </span><span class="c1"># dry run: one row per (package, repo, workflow, environment) + the commands</span>
 wads<span class="w"> </span>npm-trust<span class="w"> </span>--fmt<span class="w"> </span>tsv<span class="w">        </span><span class="c1"># the same rows as TSV (or --fmt json); --offline skips the npm lookups. TSV has a trailing `publishing-disabled` column (true/false), JSON a `publishing_disabled` key; the status keeps its "(publishing disabled)" suffix</span>
 wads<span class="w"> </span>npm-trust<span class="w"> </span>--apply<span class="w">          </span><span class="c1"># run `npm trust github ...` for packages already on npm, then verify</span>
 </pre></div>
 </div>
 <p>It discovers publishing workflows (<code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">publish</span></code>, <code class="docutils literal notranslate"><span class="pre">pnpm</span> <span class="pre">-r</span> <span class="pre">publish</span></code>, <code class="docutils literal notranslate"><span class="pre">changeset</span> <span class="pre">publish</span></code> / <code class="docutils literal notranslate"><span class="pre">changesets/action</span></code>, <code class="docutils literal notranslate"><span class="pre">pnpm</span> <span class="pre">release</span></code>-style scripts, callers of wads <code class="docutils literal notranslate"><span class="pre">npm-ci*.yml</span></code>) and the non-private packages each publishes (single package or <code class="docutils literal notranslate"><span class="pre">workspaces</span></code> / <code class="docutils literal notranslate"><span class="pre">pnpm-workspace.yaml</span></code>), with the job’s <code class="docutils literal notranslate"><span class="pre">environment</span></code>. Status is <code class="docutils literal notranslate"><span class="pre">first-publish-needed</span></code> (publish v1 by hand first), <code class="docutils literal notranslate"><span class="pre">on-npm</span></code>, or <code class="docutils literal notranslate"><span class="pre">trusted</span></code>. <code class="docutils literal notranslate"><span class="pre">--apply</span></code> needs npm &gt;= 11.15 and an owner login with 2FA; it continues past per-package failures and exits non-zero if one failed.</p>
+<section id="many-packages-in-one-sitting-wads-npm-sitting">
+<h3>Many packages in one sitting: <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-sitting</span></code><a class="headerlink" href="#many-packages-in-one-sitting-wads-npm-sitting" title="Link to this heading">¶</a></h3>
+<p>Two things need the npm account owner at a terminal with 2FA: the first upload of a new name, and attaching a Trusted Publisher. A publisher whose first publish does not succeed <a class="reference external" href="https://docs.npmjs.com/trusted-publishers#trusted-publisher-configuration-expiry">within two days expires</a>, so attach it only when a release follows. <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-sitting</span></code> does both for a list of packages, then starts their releases:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>wads<span class="w"> </span>npm-sitting<span class="w"> </span>plan.toml<span class="w"> </span>--dry-run<span class="w">          </span><span class="c1"># what would happen, and how many 2FA approvals it takes</span>
+wads<span class="w"> </span>npm-sitting<span class="w"> </span>plan.toml<span class="w">                    </span><span class="c1"># one npm login, then uploads, publishers, releases, and a table</span>
+wads<span class="w"> </span>npm-sitting<span class="w"> </span>plan.toml<span class="w"> </span>--check<span class="w">            </span><span class="c1"># version and provenance on npm now; exits 0 once every release is out</span>
+wads<span class="w"> </span>npm-sitting<span class="w"> </span>owner/repo:path/plan.toml<span class="w">    </span><span class="c1"># the plan read from GitHub</span>
+</pre></div>
+</div>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="n">title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"January sitting"</span>
+<span class="n">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"owner/private-repo#12"</span><span class="w">              </span><span class="c1"># optional: the end table is posted there (private repositories only)</span>
+
+<span class="k">[[package]]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"@x/a"</span>
+<span class="n">repo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"o/r"</span>
+<span class="n">workflow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"npm-ci-ts.yml"</span><span class="w">                    </span><span class="c1"># the caller's file name</span>
+<span class="n">dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ts"</span><span class="w">                                    </span><span class="c1"># where its package.json is; default "."</span>
+<span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.2.0"</span><span class="w">                             </span><span class="c1"># out once npm serves this version or a later one</span>
+<span class="n">release</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">how</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"commit"</span><span class="p">,</span><span class="w"> </span><span class="n">subject</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"Release a [publish-npm]"</span><span class="p">,</span><span class="w"> </span><span class="n">touch</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"ts/README.md"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">[[package]]</span><span class="w">                                   </span><span class="c1"># a name that is not on npm yet</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"b"</span>
+<span class="n">repo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"o/b"</span>
+<span class="n">workflow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ci.yml"</span>
+<span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.1.0"</span>
+<span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"0.1.0-rc.0"</span><span class="p">,</span><span class="w"> </span><span class="n">build</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"npm ci"</span><span class="p">,</span><span class="w"> </span><span class="s2">"npm run build"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="n">release</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">how</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"rerun"</span><span class="p">,</span><span class="w"> </span><span class="n">run</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">123456</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">[[left_out]]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"c"</span>
+<span class="n">why</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"nothing to release"</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Before any 2FA prompt</strong> it leaves out, with the reason, a package whose release could not succeed: private repository, no publish job, publishing switched off, <code class="docutils literal notranslate"><span class="pre">repository.url</span></code> naming another repository (npm wants an exact match), or a sibling in the same repository that is not ready. First uploads are built and checked (licence, private paths, keys) before the login too.</p></li>
+<li><p>One release publishes a whole repository, so every package of a repository has the same <code class="docutils literal notranslate"><span class="pre">release</span></code>. <code class="docutils literal notranslate"><span class="pre">release.how</span></code>: <code class="docutils literal notranslate"><span class="pre">commit</span></code> (an empty release commit on the default branch; <code class="docutils literal notranslate"><span class="pre">touch</span></code> a file when the workflow has a <code class="docutils literal notranslate"><span class="pre">paths</span></code> filter), <code class="docutils literal notranslate"><span class="pre">rerun</span></code> (a workflow run), <code class="docutils literal notranslate"><span class="pre">github-release</span></code> (a <code class="docutils literal notranslate"><span class="pre">tag</span></code>), or <code class="docutils literal notranslate"><span class="pre">later</span></code> (<code class="docutils literal notranslate"><span class="pre">by</span></code> whom).</p></li>
+<li><p>A new name goes up as a release candidate, so that CI publishes the real version and that publish makes the publisher permanent. <code class="docutils literal notranslate"><span class="pre">--by-hand</span></code> uploads the real version instead and attaches nothing.</p></li>
+<li><p>A publisher that has published for the package from the same repository is kept. Any other is replaced, a matching one included: it may have expired, and npm does not say.</p></li>
+<li><p>Stop it whenever you like: a second run skips what is done, and one failed package does not stop the others.</p></li>
+</ul>
+</section>
 </section>
 <section id="ci-configuration-reference">
 <h2>CI Configuration Reference<a class="headerlink" href="#ci-configuration-reference" title="Link to this heading">¶</a></h2>
@@ -1100,7 +1142,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 18:06 UTC from <a href="https://github.com/i2mint/wads/commit/cf82b95d6c52d8f36723163f55f5bb82d20bd2e9">cf82b95</a> (master) · wads 0.2.141 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 00:08 UTC from <a href="https://github.com/i2mint/wads/commit/2a76d99c110e89043fc5b1b3690f4a49956e25be">2a76d99</a> (master) · wads 0.2.141 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -1163,7 +1205,10 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 </li>
 <li><a class="reference internal" href="#creating-a-repository">Creating a repository</a></li>
 <li><a class="reference internal" href="#on-demand-ci">On-demand CI</a></li>
-<li><a class="reference internal" href="#npm-trusted-publishing-wads-npm-trust">npm trusted publishing: <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-trust</span></code></a></li>
+<li><a class="reference internal" href="#npm-trusted-publishing-wads-npm-trust">npm trusted publishing: <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-trust</span></code></a><ul>
+<li><a class="reference internal" href="#many-packages-in-one-sitting-wads-npm-sitting">Many packages in one sitting: <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-sitting</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#ci-configuration-reference">CI Configuration Reference</a><ul>
 <li><a class="reference internal" href="#install-extras">Install Extras</a></li>
 <li><a class="reference internal" href="#python-versions-and-testing">Python Versions and Testing</a><ul>

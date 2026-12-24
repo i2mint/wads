@@ -393,7 +393,7 @@ To go back, set `mode = "auto"` and run `wads-migrate ci-to-stub`. Workflow file
 
 ## npm trusted publishing: `wads npm-trust`
 
-npm trusted publishing (OIDC) needs, per package, a Trusted Publisher naming the repo and the *caller* workflow file. `wads npm-trust` finds them for you:
+npm trusted publishing (OIDC) needs, per package, a Trusted Publisher naming the repo and the *caller* workflow file. It also needs `repository.url` in each published `package.json` to name the GitHub repository, letter case included; the npm workflows warn when it does not and publishing is enabled. `wads npm-trust` finds them for you:
 
 ```bash
 wads npm-trust                  # dry run: one row per (package, repo, workflow, environment) + the commands
@@ -402,6 +402,48 @@ wads npm-trust --apply          # run `npm trust github ...` for packages alread
 ```
 
 It discovers publishing workflows (`npm publish`, `pnpm -r publish`, `changeset publish` / `changesets/action`, `pnpm release`-style scripts, callers of wads `npm-ci*.yml`) and the non-private packages each publishes (single package or `workspaces` / `pnpm-workspace.yaml`), with the job’s `environment`. Status is `first-publish-needed` (publish v1 by hand first), `on-npm`, or `trusted`. `--apply` needs npm >= 11.15 and an owner login with 2FA; it continues past per-package failures and exits non-zero if one failed.
+
+### Many packages in one sitting: `wads npm-sitting`
+
+Two things need the npm account owner at a terminal with 2FA: the first upload of a new name, and attaching a Trusted Publisher. A publisher whose first publish does not succeed [within two days expires](https://docs.npmjs.com/trusted-publishers#trusted-publisher-configuration-expiry), so attach it only when a release follows. `wads npm-sitting` does both for a list of packages, then starts their releases:
+
+```bash
+wads npm-sitting plan.toml --dry-run          # what would happen, and how many 2FA approvals it takes
+wads npm-sitting plan.toml                    # one npm login, then uploads, publishers, releases, and a table
+wads npm-sitting plan.toml --check            # version and provenance on npm now; exits 0 once every release is out
+wads npm-sitting owner/repo:path/plan.toml    # the plan read from GitHub
+```
+
+```toml
+title = "January sitting"
+report = "owner/private-repo#12"              # optional: the end table is posted there (private repositories only)
+
+[[package]]
+name = "@x/a"
+repo = "o/r"
+workflow = "npm-ci-ts.yml"                    # the caller's file name
+dir = "ts"                                    # where its package.json is; default "."
+version = "0.2.0"                             # out once npm serves this version or a later one
+release = { how = "commit", subject = "Release a [publish-npm]", touch = "ts/README.md" }
+
+[[package]]                                   # a name that is not on npm yet
+name = "b"
+repo = "o/b"
+workflow = "ci.yml"
+version = "0.1.0"
+first = { version = "0.1.0-rc.0", build = ["npm ci", "npm run build"] }
+release = { how = "rerun", run = 123456 }
+
+[[left_out]]
+name = "c"
+why = "nothing to release"
+```
+
+- **Before any 2FA prompt** it leaves out, with the reason, a package whose release could not succeed: private repository, no publish job, publishing switched off, `repository.url` naming another repository (npm wants an exact match), or a sibling in the same repository that is not ready. First uploads are built and checked (licence, private paths, keys) before the login too.
+- One release publishes a whole repository, so every package of a repository has the same `release`. `release.how`: `commit` (an empty release commit on the default branch; `touch` a file when the workflow has a `paths` filter), `rerun` (a workflow run), `github-release` (a `tag`), or `later` (`by` whom).
+- A new name goes up as a release candidate, so that CI publishes the real version and that publish makes the publisher permanent. `--by-hand` uploads the real version instead and attaches nothing.
+- A publisher that has published for the package from the same repository is kept. Any other is replaced, a matching one included: it may have expired, and npm does not say.
+- Stop it whenever you like: a second run skips what is done, and one failed package does not stop the others.
 
 ## CI Configuration Reference
 

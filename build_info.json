@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T18:06:51Z",
+  "built_at": "2026-12-24T00:08:09Z",
   "package": {
     "name": "wads",
     "version": "0.2.141",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "cf82b95d6c52d8f36723163f55f5bb82d20bd2e9",
-    "short_commit": "cf82b95",
+    "commit": "2a76d99c110e89043fc5b1b3690f4a49956e25be",
+    "short_commit": "2a76d99",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/cf82b95d6c52d8f36723163f55f5bb82d20bd2e9",
+    "commit_url": "https://github.com/i2mint/wads/commit/2a76d99c110e89043fc5b1b3690f4a49956e25be",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "a8f6f026123d16fcc30c43e9f76a286418f0b3a4",
+    "sha": "8de6106110c961ec3ab0f5d7b59cae48ee9712b1",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51401285466",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/51401285466",
+    "run_id": "51469234911",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/51469234911",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -55,19 +55,21 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 51,
-    "objects_documented": 640
+    "modules_documented": 52,
+    "objects_documented": 696
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.141",
-    "relation": "same",
+    "latest": "0.2.142",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout cf82b95d6c52d8f36723163f55f5bb82d20bd2e9\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 2a76d99c110e89043fc5b1b3690f4a49956e25be\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.2.141) is behind the latest release on PyPI (0.2.142): `pip install wads` gives newer code than these docs describe."
+    ]
   }
 }

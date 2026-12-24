@@ -25,6 +25,7 @@
 - [wads.migration](wads.migration.html.md): Migration tools for converting old setuptools/CI configurations to modern formats.
 - [wads.native_build](wads.native_build.html.md): Native (compiled-extension) builds: which repos get one, for which targets.
 - [wads.npm_config](wads.npm_config.html.md): Read NPM CI configuration from a package.json wads.ci block.
+- [wads.npm_sitting](wads.npm_sitting.html.md): wads npm-sitting PLAN: everything npm wants the owner’s hands for, in one sitting.
 - [wads.npm_trust](wads.npm_trust.html.md): wads npm-trust: find a repo’s npm publishers and attach Trusted Publishers.
 - [wads.pack](wads.pack.html.md): Utils to package and publish.
 - [wads.populate](wads.populate.html.md): Populate a package directory with useful packaging files.

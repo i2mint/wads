@@ -223,6 +223,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.migration.html">wads.migration</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.native_build.html">wads.native_build</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.npm_config.html">wads.npm_config</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.npm_sitting.html">wads.npm_sitting</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.npm_trust.html">wads.npm_trust</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.pack.html">wads.pack</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.populate.html">wads.populate</a></li>
@@ -331,19 +332,27 @@
 </li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.apply_npm_overlay">apply_npm_overlay() (in module wads.profiles)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.templating.html#wads.templating.apply_placeholders">apply_placeholders() (in module wads.templating)</a>
 </li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.apply_tests_overlay">apply_tests_overlay() (in module wads.profiles)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.apply_trust">apply_trust() (in module wads.npm_trust)</a>
 </li>
         <li><a href="_autosummary/wads.templating.html#wads.templating.Artifact">Artifact (class in wads.templating)</a>
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.LicenceReport.as_dict">as_dict() (wads.licence_check.LicenceReport method)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting.ask">ask() (wads.npm_sitting.Sitting method)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.ask_npm">ask_npm() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.scripts.export_ci_env.html#wads.scripts.export_ci_env.ExportPlan.assignments">assignments (wads.scripts.export_ci_env.ExportPlan attribute)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting.attach">attach() (wads.npm_sitting.Sitting method)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Record.attached_at">attached_at() (wads.npm_sitting.Record method)</a>
 </li>
         <li><a href="_autosummary/wads.populate.html#wads.populate.PopulateTracker.attention">attention() (wads.populate.PopulateTracker method)</a>
 </li>
@@ -378,6 +387,8 @@
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.build_sdist">build_sdist (wads.ci_config.CIConfig property)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.build_tarball">build_tarball() (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.build_wheel">build_wheel (wads.ci_config.CIConfig property)</a>
 </li>
@@ -499,6 +510,8 @@
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.COPYLEFT_CANARIES">COPYLEFT_CANARIES (in module wads.licence_check)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.count_prompts">count_prompts() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.coverage_enabled">coverage_enabled (wads.ci_config.CIConfig property)</a>
 </li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.coverage_threshold">coverage_threshold (wads.ci_config.CIConfig property)</a>
@@ -556,6 +569,8 @@
 </li>
         </ul></li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.deploy_marker">deploy_marker (wads.ci_config.CIConfig property)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.describe">describe() (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.project_setup.html#wads.project_setup.detect_github_username">detect_github_username() (in module wads.project_setup)</a>
 </li>
@@ -661,6 +676,8 @@
 </li>
         <li><a href="_autosummary/wads.populate.html#wads.populate.PopulateTracker.error">error() (wads.populate.PopulateTracker method)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.estimate_minutes">estimate_minutes() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.EXAMPLE_PACKAGE_DIR">EXAMPLE_PACKAGE_DIR (in module wads.profiles)</a>
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.LicencePolicy.exception_for">exception_for() (wads.licence_check.LicencePolicy method)</a>
@@ -709,6 +726,10 @@
 </li>
         <li><a href="_autosummary/wads.import_timing.html#wads.import_timing.fastest_import">fastest_import() (in module wads.import_timing)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting.fetch">fetch() (wads.npm_sitting.Sitting method)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.fetch_package">fetch_package() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.agents.ci_debug_agent.html#wads.agents.ci_debug_agent.fetch_workflow_logs">fetch_workflow_logs() (in module wads.agents.ci_debug_agent)</a>
 </li>
         <li><a href="_autosummary/wads.agents.ci_debug_agent.html#wads.agents.ci_debug_agent.fetch_workflow_runs">fetch_workflow_runs() (in module wads.agents.ci_debug_agent)</a>
@@ -727,10 +748,10 @@
 </li>
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.flip_to_on_demand">flip_to_on_demand() (in module wads.ci_trigger)</a>
 </li>
-        <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.FlipResult">FlipResult (class in wads.ci_trigger)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.FlipResult">FlipResult (class in wads.ci_trigger)</a>
+</li>
         <li><a href="_autosummary/wads.pack.html#wads.pack.folders_that_have_init_py_files">folders_that_have_init_py_files() (in module wads.pack)</a>
 </li>
         <li><a href="_autosummary/wads.undeclared_imports.html#wads.undeclared_imports.format_undeclared_imports">format_undeclared_imports() (in module wads.undeclared_imports)</a>
@@ -917,14 +938,14 @@
 </li>
         <li><a href="_autosummary/wads.install_skills.html#wads.install_skills.install_skills">install_skills() (in module wads.install_skills)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.install_system_deps.html#wads.install_system_deps.install_system_dependencies">install_system_dependencies() (in module wads.install_system_deps)</a>
 
         <ul>
           <li><a href="_autosummary/wads.setup_utils.html#wads.setup_utils.install_system_dependencies">(in module wads.setup_utils)</a>
 </li>
         </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.installer">installer (wads.ci_config.CIConfig property)</a>
 </li>
         <li><a href="_autosummary/wads.install_system_deps.html#wads.install_system_deps.InstallRecipe">InstallRecipe (class in wads.install_system_deps)</a>
@@ -943,6 +964,8 @@
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.Declaration.is_blank">is_blank (wads.licence_check.Declaration property)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Package.is_candidate">is_candidate (wads.npm_sitting.Package property)</a>
+</li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.Verdict.is_clean">is_clean (wads.licence_check.Verdict property)</a>
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.is_monorepo_reusable">is_monorepo_reusable() (in module wads.npm_trust)</a>
@@ -958,6 +981,8 @@
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.is_ruff_enabled">is_ruff_enabled() (wads.ci_config.CIConfig method)</a>
 </li>
         <li><a href="_autosummary/wads.ci_secrets.html#wads.ci_secrets.is_valid_secret_name">is_valid_secret_name() (in module wads.ci_secrets)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Item">Item (class in wads.npm_sitting)</a>
 </li>
     </ul></td>
   </tr></table>
@@ -1023,6 +1048,8 @@
 </li>
         <li><a href="_autosummary/wads.fleet_migrate.html#wads.fleet_migrate.LOCAL_REUSABLE_CALL">LOCAL_REUSABLE_CALL (in module wads.fleet_migrate)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.look">look() (in module wads.npm_sitting)</a>
+</li>
     </ul></td>
   </tr></table>
 </section>
@@ -1087,7 +1114,11 @@
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.LicencePolicy.matched_forbidden">matched_forbidden() (wads.licence_check.LicencePolicy method)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.matches">matches() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.native_build.html#wads.native_build.NativeBuild.matrix">matrix() (wads.native_build.NativeBuild method)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.MAX_UNANSWERED">MAX_UNANSWERED (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.merge_native_pyproject">merge_native_pyproject() (in module wads.profiles)</a>
 </li>
@@ -1174,6 +1205,8 @@
           <li><a href="_autosummary/wads.native_build.html#module-wads.native_build">wads.native_build</a>
 </li>
           <li><a href="_autosummary/wads.npm_config.html#module-wads.npm_config">wads.npm_config</a>
+</li>
+          <li><a href="_autosummary/wads.npm_sitting.html#module-wads.npm_sitting">wads.npm_sitting</a>
 </li>
           <li><a href="_autosummary/wads.npm_trust.html#module-wads.npm_trust">wads.npm_trust</a>
 </li>
@@ -1282,13 +1315,19 @@
 </li>
         <li><a href="_autosummary/wads.subpackages.html#wads.subpackages.next_version">next_version() (in module wads.subpackages)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.NobodyThere">NobodyThere</a>
+</li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.normalise">normalise() (in module wads.licence_check)</a>
 </li>
         <li><a href="_autosummary/wads.undeclared_imports.html#wads.undeclared_imports.normalize_distribution_name">normalize_distribution_name() (in module wads.undeclared_imports)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.ci_secrets.html#wads.ci_secrets.normalize_secret_name">normalize_secret_name() (in module wads.ci_secrets)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.not_ready">not_ready() (in module wads.npm_sitting)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting.npm">npm() (wads.npm_sitting.Sitting method)</a>
 </li>
         <li><a href="_autosummary/wads.npm_config.html#wads.npm_config.NPM_CI_DEFAULTS">NPM_CI_DEFAULTS (in module wads.npm_config)</a>
 </li>
@@ -1306,9 +1345,13 @@
 </li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.npm_overlay_context">npm_overlay_context() (in module wads.profiles)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.npm_problem">npm_problem() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.npm_config.html#wads.npm_config.NPM_PUBLISH_DEFAULTS">NPM_PUBLISH_DEFAULTS (in module wads.npm_config)</a>
 </li>
         <li><a href="_autosummary/wads.version_sync.html#wads.version_sync.npm_publish_refusal">npm_publish_refusal() (in module wads.version_sync)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.npm_sitting">npm_sitting() (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.NPM_STEP_KINDS">NPM_STEP_KINDS (in module wads.ci_local)</a>
 </li>
@@ -1338,11 +1381,17 @@
 </li>
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.ON_DEMAND_PUSH">ON_DEMAND_PUSH (in module wads.ci_trigger)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.OnNpm">OnNpm (class in wads.npm_sitting)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Item.open">open (wads.npm_sitting.Item property)</a>
+</li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.ops">ops (wads.ci_config.CIConfig property)</a>
 </li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.native_build.html#wads.native_build.NativeBuild.options">options() (wads.native_build.NativeBuild method)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting.out">out() (wads.npm_sitting.Sitting method)</a>
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.Outcome">Outcome (class in wads.npm_trust)</a>
 </li>
@@ -1360,6 +1409,8 @@
   <h2>P</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Package">Package (class in wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.npm_config.html#wads.npm_config.PACKAGE_JSON">PACKAGE_JSON (in module wads.npm_config)</a>
 </li>
         <li><a href="_autosummary/wads.npm_config.html#wads.npm_config.NpmCIConfig.package_manager">package_manager (wads.npm_config.NpmCIConfig property)</a>
@@ -1370,6 +1421,8 @@
 </li>
         <li><a href="_autosummary/wads.agents.dependency_resolver.html#wads.agents.dependency_resolver.parse_error_message">parse_error_message() (in module wads.agents.dependency_resolver)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.parse_plan">parse_plan() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.agents.ci_debug_agent.html#wads.agents.ci_debug_agent.parse_pytest_failures">parse_pytest_failures() (in module wads.agents.ci_debug_agent)</a>
 </li>
         <li><a href="_autosummary/wads.agents.html#wads.agents.parse_pytest_output">parse_pytest_output() (in module wads.agents)</a>
@@ -1379,6 +1432,8 @@
 </li>
         </ul></li>
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.parse_stub_if">parse_stub_if() (in module wads.ci_trigger)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.parse_trust_list">parse_trust_list() (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.subpackages.html#wads.subpackages.parse_version">parse_version() (in module wads.subpackages)</a>
 </li>
@@ -1400,6 +1455,10 @@
 </li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.PinnedTestRun">PinnedTestRun (class in wads.ci_config)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.plain_text">plain_text() (in module wads.npm_sitting)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Plan">Plan (class in wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.scripts.plan_subpackages.html#wads.scripts.plan_subpackages.plan">plan() (in module wads.scripts.plan_subpackages)</a>
 </li>
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.plan_ci_local">plan_ci_local() (in module wads.ci_local)</a>
@@ -1418,10 +1477,12 @@
 </li>
         <li><a href="_autosummary/wads.pack.html#wads.pack.postprocess_ini_section_items">postprocess_ini_section_items() (in module wads.pack)</a>
 </li>
-        <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.preflight">preflight() (in module wads.npm_trust)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.preflight">preflight() (in module wads.npm_trust)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting.prepare">prepare() (wads.npm_sitting.Sitting method)</a>
+</li>
         <li><a href="_autosummary/wads.pack.html#wads.pack.preprocess_ini_section_items">preprocess_ini_section_items() (in module wads.pack)</a>
 </li>
         <li><a href="_autosummary/wads.agents.ci_debug_agent.html#wads.agents.ci_debug_agent.print_diagnosis">print_diagnosis() (in module wads.agents.ci_debug_agent)</a>
@@ -1457,6 +1518,10 @@
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.PublishCall">PublishCall (class in wads.npm_trust)</a>
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.Publisher">Publisher (class in wads.npm_trust)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.PUBLISHER_LIFETIME">PUBLISHER_LIFETIME (in module wads.npm_sitting)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.PUBLISHER_MARGIN">PUBLISHER_MARGIN (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.publishes_crates">publishes_crates (wads.ci_config.CIConfig property)</a>
 </li>
@@ -1508,6 +1573,8 @@
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.MetadataReaders.read_metadata">read_metadata (wads.licence_check.MetadataReaders attribute)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.read_plan">read_plan() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.agents.dependency_resolver.html#wads.agents.dependency_resolver.read_project_dependencies">read_project_dependencies() (in module wads.agents.dependency_resolver)</a>
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.read_pyproject">read_pyproject() (in module wads.licence_check)</a>
@@ -1515,6 +1582,8 @@
         <li><a href="_autosummary/wads.toml_util.html#wads.toml_util.read_pyproject_toml">read_pyproject_toml() (in module wads.toml_util)</a>
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.MetadataReaders.read_requires">read_requires (wads.licence_check.MetadataReaders attribute)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.read_sources">read_sources() (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.fleet_migrate.html#wads.fleet_migrate.read_sweep_state">read_sweep_state() (in module wads.fleet_migrate)</a>
 </li>
@@ -1526,11 +1595,15 @@
 </li>
         <li><a href="_autosummary/wads.install_system_deps.html#wads.install_system_deps.RECIPE_PREFIX">RECIPE_PREFIX (in module wads.install_system_deps)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Record">Record (class in wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.docs_redirects.html#wads.docs_redirects.redirect_site">redirect_site() (in module wads.docs_redirects)</a>
 </li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.register_frontend_profile">register_frontend_profile() (in module wads.profiles)</a>
 </li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.register_native_profile">register_native_profile() (in module wads.profiles)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting.release">release() (wads.npm_sitting.Sitting method)</a>
 </li>
         <li><a href="_autosummary/wads.subpackages.html#wads.subpackages.RELEASE_MODES">RELEASE_MODES (in module wads.subpackages)</a>
 </li>
@@ -1574,11 +1647,15 @@
 </li>
         <li><a href="_autosummary/wads.repo_audit.html#wads.repo_audit.Report">Report (class in wads.repo_audit)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.repository_slug">repository_slug() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.licensing.html#wads.licensing.require_license">require_license() (in module wads.licensing)</a>
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.requirement_extra">requirement_extra() (in module wads.licence_check)</a>
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.requirement_name">requirement_name() (in module wads.licence_check)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.RERUN_LIMIT">RERUN_LIMIT (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.licensing.html#wads.licensing.resolve_author">resolve_author() (in module wads.licensing)</a>
 </li>
@@ -1594,6 +1671,10 @@
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.Row">Row (class in wads.npm_trust)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting.run">run() (wads.npm_sitting.Sitting method)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.RUN_APPEARS">RUN_APPEARS (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.run_ci_local">run_ci_local() (in module wads.ci_local)</a>
 </li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.run_ci_marker">run_ci_marker (wads.ci_config.CIConfig property)</a>
@@ -1607,6 +1688,8 @@
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.run_ci_publishes">run_ci_publishes (wads.ci_config.CIConfig property)</a>
 </li>
         <li><a href="_autosummary/wads.scripts.run_ci_commands.html#wads.scripts.run_ci_commands.run_commands">run_commands() (in module wads.scripts.run_ci_commands)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.run_npm_sitting">run_npm_sitting() (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.run_npm_trust">run_npm_trust() (in module wads.npm_trust)</a>
 </li>
@@ -1625,6 +1708,12 @@
         <li><a href="_autosummary/wads.agents.dependency_resolver.html#wads.agents.dependency_resolver.scan_project_imports">scan_project_imports() (in module wads.agents.dependency_resolver)</a>
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.search_path_of">search_path_of() (in module wads.licence_check)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.SECONDS_PER_BUILD">SECONDS_PER_BUILD (in module wads.npm_sitting)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.SECONDS_PER_CALL">SECONDS_PER_CALL (in module wads.npm_sitting)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.SECONDS_PER_PROMPT">SECONDS_PER_PROMPT (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.select">select() (in module wads.npm_trust)</a>
 </li>
@@ -1660,15 +1749,23 @@
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.shared_packages">shared_packages() (in module wads.npm_trust)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting">Sitting (class in wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.populate.html#wads.populate.PopulateTracker.skip">skip() (wads.populate.PopulateTracker method)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting.sleep">sleep() (wads.npm_sitting.Sitting method)</a>
 </li>
         <li><a href="_autosummary/wads.install_system_deps.html#wads.install_system_deps.SLOW_DEP_INSTALL_TIMEOUTS">SLOW_DEP_INSTALL_TIMEOUTS (in module wads.install_system_deps)</a>
 </li>
         <li><a href="_autosummary/wads.pack.html#wads.pack.sorted_versions">sorted_versions() (in module wads.pack)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Source">Source (class in wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.Declaration.source">source (wads.licence_check.Declaration attribute)</a>
 </li>
         <li><a href="_autosummary/wads.util.html#wads.util.split_command">split_command() (in module wads.util)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.STAGE_STUB">STAGE_STUB (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.migration.html#wads.migration.stale_docsrc">stale_docsrc() (in module wads.migration)</a>
 </li>
@@ -1676,14 +1773,14 @@
 </li>
         <li><a href="_autosummary/wads.subpackages.html#wads.subpackages.stamp_version">stamp_version() (in module wads.subpackages)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.install_system_deps.html#wads.install_system_deps.static_ffmpeg_commands">static_ffmpeg_commands() (in module wads.install_system_deps)</a>
 </li>
         <li><a href="_autosummary/wads.install_system_deps.html#wads.install_system_deps.STATIC_FFMPEG_DEFAULTS">STATIC_FFMPEG_DEFAULTS (in module wads.install_system_deps)</a>
 </li>
         <li><a href="_autosummary/wads.version_sync.html#wads.version_sync.static_project_version">static_project_version() (in module wads.version_sync)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.Status">Status (class in wads.licence_check)</a>
 </li>
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.Step">Step (class in wads.ci_local)</a>
@@ -1728,6 +1825,8 @@
 </li>
         <li><a href="_autosummary/wads.agents.test_analyzer.html#wads.agents.test_analyzer.suggest_fix">suggest_fix() (in module wads.agents.test_analyzer)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.summarize">summarize() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.config_comparison.html#wads.config_comparison.summarize_config_status">summarize_config_status() (in module wads.config_comparison)</a>
 </li>
         <li><a href="_autosummary/wads.secrets_cli.html#wads.secrets_cli.superset">superset() (in module wads.secrets_cli)</a>
@@ -1754,6 +1853,8 @@
   <h2>T</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.tarball_problem">tarball_problem() (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.TEST_EXTRA_NAMES">TEST_EXTRA_NAMES (wads.ci_config.CIConfig attribute)</a>
 </li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.test_on_windows">test_on_windows (wads.ci_config.CIConfig property)</a>
@@ -1788,10 +1889,10 @@
 </li>
         <li><a href="_autosummary/wads.import_timing.html#wads.import_timing.time_imports_once">time_imports_once() (in module wads.import_timing)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.to_ci_env_block">to_ci_env_block() (wads.ci_config.CIConfig method)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.to_ci_template_substitutions">to_ci_template_substitutions() (wads.ci_config.CIConfig method)</a>
 </li>
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.tool_problems">tool_problems() (in module wads.ci_local)</a>
@@ -1814,11 +1915,17 @@
 </li>
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.trigger_settings_for_workflow">trigger_settings_for_workflow() (in module wads.ci_trigger)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.TROUBLE">TROUBLE (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.trust_command">trust_command() (in module wads.npm_trust)</a>
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.trust_listing">trust_listing() (in module wads.npm_trust)</a>
 </li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.TRUST_PAUSE">TRUST_PAUSE (in module wads.npm_sitting)</a>
+</li>
         <li><a href="_autosummary/wads.pack.html#wads.pack.twine_upload_dist">twine_upload_dist() (in module wads.pack)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.TWO_FACTOR_GRACE">TWO_FACTOR_GRACE (in module wads.npm_sitting)</a>
 </li>
     </ul></td>
   </tr></table>
@@ -1878,13 +1985,19 @@
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.ManagerFlags.value">value (wads.npm_trust.ManagerFlags property)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.venv_python">venv_python() (in module wads.ci_local)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.Verdict">Verdict (class in wads.licence_check)</a>
 </li>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.verdict">verdict() (in module wads.licence_check)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Item.version">version (wads.npm_sitting.Item property)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.VERSION_APPEARS">VERSION_APPEARS (in module wads.npm_sitting)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.version_key">version_key() (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.version_sync.html#wads.version_sync.version_mismatches">version_mismatches() (in module wads.version_sync)</a>
 </li>
@@ -2046,6 +2159,13 @@
 </li>
         </ul></li>
         <li>
+    wads.npm_sitting
+
+        <ul>
+          <li><a href="_autosummary/wads.npm_sitting.html#module-wads.npm_sitting">module</a>
+</li>
+        </ul></li>
+        <li>
     wads.npm_trust
 
         <ul>
@@ -2108,6 +2228,8 @@
           <li><a href="_autosummary/wads.scripts.cargo_test_args.html#module-wads.scripts.cargo_test_args">module</a>
 </li>
         </ul></li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li>
     wads.scripts.export_ci_env
 
@@ -2115,8 +2237,6 @@
           <li><a href="_autosummary/wads.scripts.export_ci_env.html#module-wads.scripts.export_ci_env">module</a>
 </li>
         </ul></li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li>
     wads.scripts.install_deps
 
@@ -2268,6 +2388,8 @@
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.WATCH_ALL">WATCH_ALL (in module wads.ci_trigger)</a>
 </li>
         <li><a href="_autosummary/wads.subpackages.html#wads.subpackages.SubPackage.wheel_matrix">wheel_matrix() (wads.subpackages.SubPackage method)</a>
+</li>
+        <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.WIDTH">WIDTH (in module wads.npm_sitting)</a>
 </li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.windows_blocking">windows_blocking (wads.ci_config.CIConfig property)</a>
 </li>

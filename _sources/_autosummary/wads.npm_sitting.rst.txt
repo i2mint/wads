@@ -1,0 +1,70 @@
+wads.npm\_sitting
+=================
+
+.. automodule:: wads.npm_sitting
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      PUBLISHER_LIFETIME
+      TWO_FACTOR_GRACE
+      RERUN_LIMIT
+      STAGE_STUB
+      SECONDS_PER_CALL
+      SECONDS_PER_PROMPT
+      SECONDS_PER_BUILD
+      TRUST_PAUSE
+      MAX_UNANSWERED
+      RUN_APPEARS
+      VERSION_APPEARS
+      PUBLISHER_MARGIN
+      WIDTH
+      TROUBLE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      ask_npm
+      build_tarball
+      count_prompts
+      describe
+      estimate_minutes
+      fetch_package
+      look
+      matches
+      not_ready
+      npm_problem
+      npm_sitting
+      parse_plan
+      parse_trust_list
+      plain_text
+      read_plan
+      read_sources
+      record_path
+      repository_slug
+      run_npm_sitting
+      summarize
+      tarball_problem
+      version_key
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Item
+      OnNpm
+      Package
+      Plan
+      Record
+      Sitting
+      Source
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      NobodyThere
+   

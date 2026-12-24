@@ -27,6 +27,7 @@
 - [wads.migration](_autosummary/wads.migration.html.md): Migration tools for converting old setuptools/CI configurations to modern formats.
 - [wads.native_build](_autosummary/wads.native_build.html.md): Native (compiled-extension) builds: which repos get one, for which targets.
 - [wads.npm_config](_autosummary/wads.npm_config.html.md): Read NPM CI configuration from a package.json wads.ci block.
+- [wads.npm_sitting](_autosummary/wads.npm_sitting.html.md): wads npm-sitting PLAN: everything npm wants the owner’s hands for, in one sitting.
 - [wads.npm_trust](_autosummary/wads.npm_trust.html.md): wads npm-trust: find a repo’s npm publishers and attach Trusted Publishers.
 - [wads.pack](_autosummary/wads.pack.html.md): Utils to package and publish.
 - [wads.populate](_autosummary/wads.populate.html.md): Populate a package directory with useful packaging files.
@@ -58,7 +59,7 @@
 - [wads.version_sync](_autosummary/wads.version_sync.html.md): One version number for a Python package and its npm twin (i2mint/wads#210).
 - [wads.workdirs](_autosummary/wads.workdirs.html.md): Temporary work directories that record their owner, and a sweep for the ones left behind.
 - [For AI agents](ai-agents.html.md): wads ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 18:06 UTC from commit cf82b95 on branch master, for wads ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 00:08 UTC from commit 2a76d99 on branch master, for wads ...
 
 ## Optional
 
