@@ -136,6 +136,33 @@ jobs:
             for (const [k,v] of Object.entries(out)) console.log(k+'='+v);
           " >> "$GITHUB_OUTPUT"
 
+      # npm accepts a trusted publish only when repository.url names this GitHub
+      # repository. A warning, so it is seen before the first release fails on it.
+      - name: Warn when a package names another repository
+        if: steps.cfg.outputs.publish_enabled == 'true'
+        continue-on-error: true
+        working-directory: ${{ inputs.package-dir }}
+        env:
+          MANIFESTS: ":(glob)**/package.json"
+        run: |
+          git ls-files -z -- "$MANIFESTS" | node -e "
+            const fs = require('fs');
+            const wanted = process.env.GITHUB_REPOSITORY;
+            const unpublished = /(^|[/])(fixtures?|examples?|templates?|tests?|__tests__)[/]/;
+            const github = /^(?:(?:[a-z+]+:[/][/])?(?:[^@/]+@)?(?:www[.])?github[.]com[/:]|github:)?([^/:]+[/][^/#]+?)(?:[.]git)?[/]?(?:#.*)?$/i;
+            for (const file of fs.readFileSync(0, 'utf8').split('\0').filter(Boolean)) {
+              if (unpublished.test(file)) continue;
+              let p;
+              try { p = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { continue; }
+              if (!p || p.private || !p.name || !p.version) continue;
+              const url = (p.repository && p.repository.url) || p.repository || '';
+              const found = github.exec(String(url));
+              if (found && found[1] === wanted) continue;
+              const has = url ? 'is ' + JSON.stringify(url) : 'is missing';
+              console.log('::warning::' + JSON.stringify(file).slice(1, -1) + ': repository ' + has + '; npm trusted publishing needs git+https://github.com/' + wanted + '.git');
+            }
+          "
+
   # TRIGGER GATE (mirrors npm-ci.yml / uv-ci.yml).
   validate:
     name: Validate (node ${{ matrix.node }})

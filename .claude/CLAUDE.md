@@ -262,7 +262,7 @@ under a namespaced `"wads"` key (`wads.ci.*`); a path-filtered stub
 
 **Validate always; publish opt-in**: publishes only when
 `wads.ci.publish.enabled` is true AND the commit message contains `[publish-npm]`
-(distinct from the Python publish trigger). OIDC trusted publishing + provenance
+(distinct from the Python publish trigger). Where it is enabled, the setup job of both workflows warns when a package's `repository` does not name the GitHub repository (`test_npm_repository_warning.py`). OIDC trusted publishing + provenance
 by default; version-exists guard; no auto-bump.
 
 **No collision**: the `js` component keeps the bare `npm-ci.yml`; every other

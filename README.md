@@ -388,7 +388,7 @@ To go back, set `mode = "auto"` and run `wads-migrate ci-to-stub`. Workflow file
 
 ## npm trusted publishing: `wads npm-trust`
 
-npm trusted publishing (OIDC) needs, per package, a Trusted Publisher naming the repo and the *caller* workflow file. `wads npm-trust` finds them for you:
+npm trusted publishing (OIDC) needs, per package, a Trusted Publisher naming the repo and the *caller* workflow file. It also needs `repository.url` in each published `package.json` to name the GitHub repository, letter case included; the npm workflows warn when it does not and publishing is enabled. `wads npm-trust` finds them for you:
 
 ```bash
 wads npm-trust                  # dry run: one row per (package, repo, workflow, environment) + the commands
