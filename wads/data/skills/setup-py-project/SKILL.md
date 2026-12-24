@@ -122,7 +122,7 @@ Before creating a repo or populating files, present a summary:
 > Here's what I'll do:
 > - **Name**: `mypackage`
 > - **Description**: "A tool for doing X"
-> - **GitHub**: Create `username/mypackage` (public)
+> - **GitHub**: Create `username/mypackage` (private; public only if you say so)
 > - **Author**: Thor Whalen
 > - **License**: MIT
 > - **CI template**: uv-based (modern default)
