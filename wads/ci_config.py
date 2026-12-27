@@ -8,6 +8,7 @@ settings in CI workflow files.
 
 from dataclasses import dataclass
 from collections.abc import Mapping
+from fnmatch import fnmatch
 from typing import Any, Optional
 from pathlib import Path
 import json
@@ -900,26 +901,37 @@ class CIConfig:
                     f"the pytest arguments name a path, {path!r} (if it is an option's "
                     "value, write --option=value)"
                 )
+        text = " ".join(given)
+        ignored = [*self.exclude_paths, *re.findall(r"--ignore[= ](\S+)", text)]
+        globs = re.findall(r"--ignore-glob[= ](\S+)", text)
+        if any(path and _is_under(package, path) for path in ignored) or any(
+            fnmatch(path, glob) for glob in globs for path in (package, f"{package}/x")
+        ):
+            refuse(f"{package!r} is ignored (exclude_paths, or an --ignore option)")
         testpaths = _testpaths(self.data)
-        # what goes through a shell as it is; a glob is for pytest to read
-        if odd := [p for p in testpaths if not re.fullmatch(r"[\w./-]+", p)]:
-            if any(_is_under(package, path) for path in testpaths):
-                return []
-            refuse(f"testpaths has {odd[0]!r}, not just letters, digits and _ . / -")
-        if not re.fullmatch(r"[\w./-]+", package):
-            refuse(f"the package directory {package!r} is not a plain name")
+        for path in (*testpaths, package):
+            if (
+                not re.fullmatch(r"[\w.-][\w./-]*", path)  # it goes through a shell
+                or ".." in path.split("/")
+                or (path.endswith("/") and (root / path.rstrip("/")).is_file())
+            ):
+                refuse(
+                    f"{path!r} is not a plain path inside the repository (letters, "
+                    "digits and _ . / -)"
+                )
         existing = [_norm_path(path) for path in testpaths if (root / path).exists()]
-        if not existing:  # pytest collects the whole repository
-            return []
-        paths = list(dict.fromkeys([*existing, package]))
-        inner = [p for p in paths if any(p != q and _is_under(p, q) for q in paths)]
-        if files := [path for path in inner if (root / path).is_file()]:
-            refuse(f"testpaths names a file inside another entry, {files[0]!r}")
+        # with no entry that exists, pytest collects the whole repository
+        paths = list(dict.fromkeys([*(existing or [""]), package]))
         # overlapping paths: pytest 8 collects one of them in part
-        paths = [path for path in paths if path not in inner]
-        if paths == existing:
+        outer = [p for p in paths if not any(p != q and _is_under(p, q) for q in paths)]
+        for path in (path for path in paths if path not in outer):
+            if (root / path).is_file():
+                refuse(f"testpaths names a file inside another entry, {path!r}")
+            if _is_skipped(path, outer, _pytest_ini(self.data).get("norecursedirs")):
+                refuse(f"pytest does not go into {path!r} by itself (norecursedirs)")
+        if outer == (existing or [""]):
             return []
-        return [f"-o 'testpaths={' '.join(path or '.' for path in paths)}'"]
+        return [f"-o 'testpaths={' '.join(path or '.' for path in outer)}'"]
 
     @property
     def coverage_enabled(self) -> bool:
@@ -1715,6 +1727,31 @@ def _is_under(path: str, parent: str) -> bool:
     """
     path, parent = _norm_path(path), _norm_path(parent)
     return not parent or path == parent or path.startswith(parent + "/")
+
+
+def _is_skipped(path: str, collected: list[str], norecursedirs) -> bool:
+    """Whether pytest, collecting ``collected``, skips a directory on its way to ``path``.
+
+    ``norecursedirs`` is the repo's setting (``None``: pytest's own default).
+
+    >>> _is_skipped("pkg/build/x", ["pkg"], None), _is_skipped("build/x", ["build"], None)
+    (True, False)
+    >>> _is_skipped("src/pkg", [""], "src docs"), _is_skipped("src/pkg", [""], ["a/src"])
+    (True, False)
+    """
+    if norecursedirs is None:
+        norecursedirs = "*.egg .* _darcs build CVS dist node_modules venv {arch}"
+    if isinstance(norecursedirs, str):
+        norecursedirs = norecursedirs.split()
+    start = next(parent for parent in collected if _is_under(path, parent))
+    parts, first = path.split("/"), len(Path(start).parts)
+    return any(
+        fnmatch("/" + "/".join(parts[: i + 1]), "*/" + pattern)
+        if "/" in pattern
+        else fnmatch(parts[i], pattern)
+        for i in range(first, len(parts))
+        for pattern in norecursedirs
+    )
 
 
 def doctests_hidden_by_testpaths(data: dict, repo_dir: str | Path = ".") -> list[str]:

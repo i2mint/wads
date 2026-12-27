@@ -101,7 +101,6 @@ def test_the_plugin_step_is_the_only_new_one_and_needs_the_marker():
         (["my_pkg_tests"], "my_pkg_tests my_pkg"),  # not inside
         (["my_pkg"], None),
         (["./my_pkg/", "tests"], None),
-        (["my_pkg", "my tests"], None),
         (["."], None),
         ([], None),  # pytest collects the whole repository
         # pytest 8 loses the package where the repository's own entries overlap
@@ -152,17 +151,45 @@ def test_an_entry_that_does_not_exist_is_as_pytest_takes_it(tmp_path):
         ([], 'testpaths = ["te*"]'),
         ([], 'testpaths = ["$HOME"]'),
         ([], 'testpaths = ["my_pkg/m.py"]'),
+        ([], 'testpaths = ["my_pkg", "my tests"]'),
+        ([], 'testpaths = ["", "tests"]'),
+        # these would be taken for another path than pytest takes them for
+        ([], 'testpaths = ["my_pkg/../tests"]'),
+        ([], 'testpaths = ["/tests"]'),
+        ([], 'testpaths = ["tests/test_it.py/"]'),
+        # pytest does not go into the package, or into an entry inside it
+        ([], 'norecursedirs = ["my_*"]'),
+        ([], 'testpaths = ["."]\nnorecursedirs = "my_pkg other"'),
+        ([], 'testpaths = ["my_pkg/sub"]\nnorecursedirs = ["sub"]'),
+        ([], 'testpaths = ["my_pkg/build"]'),  # one of pytest's own defaults
+        (["--ignore=my_pkg"], ""),
+        (["--ignore", "./my_pkg/"], ""),
+        (["--ignore-glob=my_pkg/*"], ""),
+        ([], 'addopts = "--ignore=my_pkg"'),
     ],
 )
 def test_the_opt_in_is_refused_where_it_might_do_nothing(
     tmp_path, pytest_args, pytest_table
 ):
     testing = f"{ON}\npytest_args = {json.dumps(pytest_args)}"
-    config = CIConfig.from_file(
-        _repo(tmp_path, testing=testing, pytest_table=pytest_table)
-    )
+    root = _repo(tmp_path, testing=testing, pytest_table=pytest_table)
+    for inner in ("sub", "build"):
+        (root / "my_pkg" / inner).mkdir()
     with pytest.raises(CIConfigError, match="package_doctests: .*test_timeout_seconds"):
-        config.pytest_args
+        CIConfig.from_file(root).pytest_args
+
+
+def test_the_opt_in_is_refused_where_exclude_paths_has_the_package(tmp_path):
+    root = _repo(tmp_path, testing=f'{ON}\nexclude_paths = ["scrap", "my_pkg"]')
+    with pytest.raises(CIConfigError, match="package_doctests: .*my_pkg.* is ignored"):
+        CIConfig.from_file(root).pytest_args
+
+
+def test_what_pytest_skips_elsewhere_does_not_matter(tmp_path):
+    testing = f'{ON}\npytest_args = ["--ignore=my_pkg/old", "--ignore-glob=*_x.py"]'
+    table = 'testpaths = ["tests"]\nnorecursedirs = ["my_pkg", "tests"]'
+    args = _args(tmp_path, testing=testing, pytest_table=table)
+    assert args[:2] == ["-o", "testpaths=tests my_pkg"]  # named, so gone into
 
 
 def test_options_and_their_values_are_not_paths(tmp_path):
