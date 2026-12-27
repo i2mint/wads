@@ -50,7 +50,7 @@ jobs:
 
   publish:
     name: Publish
-    if: "!contains(github.event.head_commit.message, '[skip ci]') && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')"
+    if: "!contains(github.event.head_commit.message, '[skip ci]') && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event.repository.visibility == 'public'"
     needs: validation
     runs-on: ubuntu-latest
     strategy:
@@ -82,6 +82,10 @@ jobs:
         # Uncomment this if you need to install private dependencies from source
         # with:  
           # ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}  
+
+      # Asks GitHub now: a re-run gets the visibility of the first attempt.
+      - name: Public repository, or a release on purpose
+        uses: i2mint/wads/actions/may-release@master
 
       - name: Publish
         uses: i2mint/isee/actions/publish@master

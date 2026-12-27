@@ -717,10 +717,11 @@ jobs:
   #                       skip-ci marker (default "[skip ci]") or the
   #                       skip-publish marker (default "[skip publish]")
   #                       skips this job; `== 'false'` fails closed.
-  #   - publish-enabled : whether publishing runs at all (default true).
+  #   - publish-enabled : whether publishing runs at all (default true in a public
+  #                       repository; in any other only when enabled = true is written).
   #   - publish-marker  : when publishing is disabled, a commit SUBJECT LINE
   #                       containing this substring forces the publish job
-  #                       (default "[publish]").
+  #                       (default "[publish]"), in a public repository only.
   #   - deploy          : in on-demand mode, publish also needs the deploy verdict
   #                       of the TRIGGER GATE above `validation`.
   # The publish-enabled check uses `== 'true'` (fail-closed): if an older wads

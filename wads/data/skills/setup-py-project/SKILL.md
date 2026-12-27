@@ -240,7 +240,7 @@ After the main setup, offer (don't force) these extras:
    with no token it warns (`pypi_secret_no_token`) and you do the manual step below
    (`wads-secrets add PYPI_PASSWORD` is the same thing). Pass `set_pypi_secret=False` to opt
    out. **Do the manual step automatically** when `setup_project` was not used (or
-   `create_repo=False`) for a wads-managed repo (publishing is on by default). The reusable
+   `create_repo=False`) for a wads-managed repo (publishing is on by default in a public repository). The reusable
    workflow's "Resolve PyPI token" step fails with `Required CI values are missing` when the
    repo (or its org) has no `PYPI_PASSWORD`; a new personal repo has none. Take the value
    from the local `~/.pypirc` (`[pypi]`, `username = __token__`) and pipe it, never print it:

@@ -6,7 +6,6 @@ workflow that wads ships reads. These tests run the action's script as the actio
 the event file that GitHub gives a run.
 """
 
-import http.server
 import json
 import os
 import socketserver
@@ -81,37 +80,6 @@ def read(tmp_path):
         return outputs["docs-enabled"], summary.read_text()
 
     return read
-
-
-@pytest.fixture
-def api():
-    """``api(status, body)`` -> the env that makes a local server stand for GitHub's API."""
-    servers = []
-
-    def api(status, body):
-        class Handler(http.server.BaseHTTPRequestHandler):
-            def do_GET(self):
-                asked.append((self.path, self.headers["Authorization"]))
-                self.send_response(status)
-                self.end_headers()
-                self.wfile.write(json.dumps(body).encode())
-
-            def log_message(self, *args):
-                pass
-
-        asked = []
-        server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        servers.append(server)
-        return {
-            "GITHUB_API_URL": f"http://127.0.0.1:{server.server_port}",
-            "WADS_VISIBILITY_TOKEN": "t",
-        }, asked
-
-    yield api
-    for server in servers:
-        server.shutdown()
-        server.server_close()
 
 
 @pytest.mark.parametrize("repository", [PRIVATE, INTERNAL])
@@ -198,7 +166,7 @@ def test_without_an_answer_only_a_first_attempt_may_trust_the_event(
 @pytest.mark.parametrize("docs_table", [SWITCHED_OFF, ASKED, REFUSED])
 def test_nothing_is_asked_when_the_answer_does_not_depend_on_it(read, api, docs_table):
     env, asked = api(200, PUBLIC)
-    read(docs_table, PUBLIC, **env)
+    read("[tool.wads.ci.publish]\nenabled = true\n\n" + docs_table, PUBLIC, **env)
     assert asked == []
 
 
@@ -433,4 +401,4 @@ def test_the_audit_hands_on_what_pyproject_says(monkeypatch, tmp_path):
         monkeypatch.setattr(repo_audit, name, lambda *a, **k: None)
     monkeypatch.setattr(repo_audit, "audit_github", lambda *a, **k: handed.update(k))
     repo_audit.audit_repo(tmp_path)
-    assert handed == {"public_site": True}
+    assert handed == {"public_site": True, "publish_enabled": None}

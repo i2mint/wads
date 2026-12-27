@@ -86,6 +86,8 @@ from wads.ci_config import (
 )
 from wads.native_build import cargo_test_args, native_build_config
 from wads.npm_config import npm_components, npm_validate_commands
+from wads.npm_trust import slug_of_remote
+from wads.repo_visibility import PRIVATE, PUBLIC, UNKNOWN, visibility_on_github
 from wads.scripts.pytest_doctest_flags import doctest_optionflags_arg
 from wads.workdirs import (
     BYTES_PER_GB,
@@ -936,6 +938,49 @@ def _check_not_behind(ctx) -> Optional[str]:
     return None
 
 
+def _visibility_of_origin(ctx) -> tuple[str, str]:
+    """The visibility of ``origin``, and what to do when it is not known. It is public when
+    every address of it is, those it is pushed to included."""
+    _, fetched = _git_output(ctx, "remote", "get-url", "--all", "origin")
+    _, pushed = _git_output(ctx, "remote", "get-url", "--push", "--all", "origin")
+    urls = dict.fromkeys([*fetched.splitlines(), *pushed.splitlines()])
+    for url in urls or [""]:
+        slug = slug_of_remote(url)
+        if not slug:
+            return UNKNOWN, "`origin` is not a github.com address (`git remote -v`)"
+        visibility = _visibility_on_github(ctx, slug)
+        if visibility != PUBLIC:
+            return visibility, (
+                f"GitHub did not show {slug}: if it is public, log in (`gh auth login`) "
+                "or try again later"
+            )
+    return PUBLIC, ""
+
+
+def _visibility_on_github(ctx, slug: str) -> str:
+    asked = ctx.run(("gh", "api", f"repos/{slug}", "--jq", ".visibility"), capture=True)
+    if asked.returncode == 0 and asked.stdout.strip():
+        return PUBLIC if asked.stdout.strip() == PUBLIC else PRIVATE
+    return visibility_on_github(slug)  # no gh, or not logged in: what anybody sees
+
+
+def _release_on_purpose_step(config: CIConfig) -> Step:
+    """Refuse to release a repository that is not public and whose config does not ask."""
+
+    def check(ctx) -> Optional[str]:
+        visibility, hint = _visibility_of_origin(ctx)
+        if visibility == PUBLIC:
+            return None  # asked for by hand: `enabled = false` is about CI
+        why = f"not released to PyPI: {config.release(visibility)[1]}"
+        return f"{why}\n      {hint}" if visibility == UNKNOWN else why
+
+    return Step(
+        "a public repository",
+        check=check,
+        description="GitHub says so; else [tool.wads.ci.publish] must say enabled = true",
+    )
+
+
 def _check_pypi_token(ctx) -> Optional[str]:
     token, source = resolve_pypi_token(environ=ctx.source_env)
     if not token:
@@ -1001,6 +1046,7 @@ def _publish_preconditions(config: CIConfig) -> list[Step]:
             check=_check_pypi_token,
             description="$PYPI_PASSWORD, else $UV_PUBLISH_TOKEN, else ~/.pypirc [pypi]",
         ),
+        *([] if config.release(PRIVATE)[0] else [_release_on_purpose_step(config)]),
     ]
 
 

@@ -305,8 +305,10 @@ wheel = true
 #   enabled = true  -> publish job runs, unless the commit message contains
 #                      skip_ci_marker.
 #   enabled = false -> publish job is skipped, unless the commit message
-#                      contains publish_marker.
-enabled = true
+#                      contains publish_marker (in a public repository).
+#   not written     -> as true in a public repository, as false in any other: a
+#                      release on PyPI can be read by anybody.
+# enabled = true
 # Commit-message substring that suppresses the publish job (when enabled = true).
 skip_ci_marker = "[skip ci]"
 # Commit-message substring that forces the publish job (when enabled = false).

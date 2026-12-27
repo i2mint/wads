@@ -28,6 +28,7 @@ from wads.private_repo_ci import (
     way_for_owner,
     workflow_template,
 )
+from wads.toml_util import tomllib
 from wads.user_dirs import (
     name_candidates_dir,
     read_user_preferences,
@@ -476,6 +477,11 @@ def ensure_pypi_secret(
 # ---------------------------------------------------------------------------
 
 
+OFF_WHILE_PRIVATE = (
+    "enabled = false  # private repository: set true when you make it public"
+)
+
+
 def disable_publishing(pyproject: str) -> bool:
     """Set ``enabled = false`` in ``[tool.wads.ci.publish]`` of *pyproject*, keeping its comments.
 
@@ -511,26 +517,39 @@ def _switch_off(pyproject: str, table: str) -> bool:
     except OSError:
         return False
     section = re.search(
-        rf"^\[{re.escape(table)}\][ \t]*(#[^\r\n]*)?\r?$", text, re.MULTILINE
+        rf"^\[{re.escape(table)}\][ \t]*(#[^\r\n]*)?(?=\r?$)", text, re.MULTILINE
     )
     if not section:
         return False
     nxt = re.search(r"^\[", text[section.end() :], re.MULTILINE)
     end = section.end() + nxt.start() if nxt else len(text)
     body = text[section.end() : end]
-    if re.search(r"^[ \t]*enabled\s*=\s*false\b", body, re.MULTILINE):
-        return True
+    already = re.search(r"^[ \t]*enabled\s*=\s*false\b", body, re.MULTILINE)
     new_body, n = re.subn(
         r"^[ \t]*enabled\s*=\s*true\b[^\r\n]*",
-        "enabled = false  # private repository: set true when you make it public",
+        OFF_WHILE_PRIVATE,
         body,
         count=1,
         flags=re.MULTILINE,
     )
-    if not n:
+    if already:
+        new_body = body
+    elif not n:
+        if re.search(r"^[ \t]*enabled\s*=", body, re.MULTILINE):
+            return False  # neither true nor false: not for this function to settle
+        eol = "\r\n" if "\r\n" in text else "\n"
+        new_body = f"{eol}{OFF_WHILE_PRIVATE}" + body
+    new_text = text[: section.end()] + new_body + text[end:]
+    try:
+        settings = tomllib.loads(new_text)
+        for key in table.split("."):
+            settings = settings[key]
+    except (ValueError, LookupError, TypeError):
+        return False  # written in a way this does not know: leave it as it is
+    if settings.get("enabled") is not False:
         return False
     with open(pyproject, "w", encoding="utf-8", newline="") as f:
-        f.write(text[: section.end()] + new_body + text[end:])
+        f.write(new_text)
     return True
 
 
@@ -688,7 +707,7 @@ def setup_project(
             warnings.append("publishing_not_disabled_private")
             log(
                 "WARNING: could not set [tool.wads.ci.publish] enabled = false in "
-                "pyproject.toml; set it by hand before pushing, or the first push publishes."
+                "pyproject.toml; set it by hand before pushing, or a later push may publish."
             )
         if disable_docs(os.path.join(pkg_dir, "pyproject.toml")):
             steps.append("docs_site_disabled_private")

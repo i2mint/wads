@@ -89,6 +89,13 @@ def _marker(table_config: dict, key: str, default: str, *, table: str) -> str:
     return marker
 
 
+def _not_public(visibility: str) -> str:
+    """The first half of the sentence that says why a default does not publish."""
+    if visibility == "private":
+        return "the repository is private"
+    return "the visibility of the repository could not be read, so it counts as private"
+
+
 def render_minimal_env_placeholders(template_text: str, project_name: str) -> str:
     """Render the inline template's env placeholders without a [tool.wads.ci]
     config: workflow-level env gets PROJECT_NAME only, and the test-job
@@ -1110,6 +1117,45 @@ class CIConfig:
             )
         return enabled
 
+    def release(self, visibility: str) -> tuple:
+        """``(released, why)``: whether CI releases a repository that is ``visibility``
+        (``"public"``, ``"private"`` or ``"unknown"``; see :mod:`wads.repo_visibility`).
+
+        A release on PyPI is public even when its repository is not, so outside a public
+        repository a missing ``enabled`` means no. ``enabled = true`` is a yes everywhere.
+
+        >>> CIConfig({}).release("public")
+        (True, 'the repository is public')
+        >>> CIConfig({}).release("private")[0], CIConfig({}).release("unknown")[0]
+        (False, False)
+        >>> asked = CIConfig({"tool": {"wads": {"ci": {"publish": {"enabled": True}}}}})
+        >>> asked.release("private")
+        (True, 'its pyproject.toml says enabled = true under [tool.wads.ci.publish]')
+        """
+        table = "[tool.wads.ci.publish]"
+        written = "enabled" in self.publish_config
+        if written and self.publish_enabled:
+            return True, f"its pyproject.toml says enabled = true under {table}"
+        if visibility == "public":
+            if written:
+                return False, f"its pyproject.toml says enabled = false under {table}"
+            return True, "the repository is public"
+        says = "says enabled = false" if written else "does not say `enabled = true`"
+        return False, (
+            f"{_not_public(visibility)} and its pyproject.toml {says} under {table}. To "
+            f"release it on purpose, write `enabled = true` under {table} in its "
+            "pyproject.toml"
+        )
+
+    def release_marker(self, visibility: str) -> Optional[str]:
+        """:attr:`publish_marker` in a public repository; None, no marker, in any other:
+        there only ``enabled = true`` releases, never the words of a commit subject.
+
+        >>> CIConfig({}).release_marker("public"), CIConfig({}).release_marker("private")
+        ('[publish]', None)
+        """
+        return self.publish_marker if visibility == "public" else None
+
     @property
     def publish_skip_ci_marker(self) -> str:
         """Commit-subject substring that suppresses publishing.
@@ -1132,7 +1178,7 @@ class CIConfig:
 
         Used when publishing is disabled: a commit whose *subject line* (the
         first line of its message) contains this marker still runs the publish
-        job. Defaults to ``"[publish]"``.
+        job, in a public repository (:meth:`release_marker`). Defaults to ``"[publish]"``.
         """
         return _marker(
             self.publish_config,
@@ -1320,13 +1366,8 @@ class CIConfig:
             return True, "[tool.wads.ci.docs].public_site is true"
         if visibility == "public":
             return True, "the repository is public"
-        what = (
-            "the repository is private"
-            if visibility == "private"
-            else "the visibility of the repository could not be read, so it counts as private"
-        )
         return False, (
-            f"{what}, and a GitHub Pages site can be read by anybody. To publish it all "
+            f"{_not_public(visibility)}, and a GitHub Pages site can be read by anybody. To publish it all "
             "the same, set public_site = true in [tool.wads.ci.docs]"
         )
 

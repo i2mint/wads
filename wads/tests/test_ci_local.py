@@ -322,7 +322,10 @@ def test_the_build_action_uses_flags_uv_build_accepts():
 def repo(tmp_path):
     root = tmp_path / "repo"
     root.mkdir()
-    (root / "pyproject.toml").write_text('[project]\nname = "pkg"\nversion = "0.1.0"\n')
+    (root / "pyproject.toml").write_text(
+        '[project]\nname = "pkg"\nversion = "0.1.0"\n'
+        "[tool.wads.ci.publish]\nenabled = true\n"
+    )
     return root
 
 
@@ -518,7 +521,9 @@ def test_publish_refuses_a_native_package(repo):
 
 
 def test_publish_says_which_subpackages_it_leaves_to_ci(repo):
-    config = _config(packages=[{"dir": "rust"}, {"dir": "js"}])
+    config = _config(
+        packages=[{"dir": "rust"}, {"dir": "js"}], publish={"enabled": True}
+    )
     plan = render_plan(plan_ci_local(repo, publish=True, config=config))
     assert "not released here: the subpackage(s) in rust, js" in plan
     runner = FakeRunner(

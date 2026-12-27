@@ -1,0 +1,14 @@
+name: "May release"
+description: >-
+  Fails when the repository is not public now and the pyproject.toml at its root does not say
+  `enabled = true` under [tool.wads.ci.publish]: a release on PyPI or crates.io can be read by
+  anybody. The upload actions run it right before they upload.
+
+runs:
+  using: "composite"
+  steps:
+    - name: Public repository, or a release on purpose
+      shell: bash
+      env:
+        WADS_VISIBILITY_TOKEN: ${{ github.token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/../../wads/scripts/may_release.py" "$GITHUB_WORKSPACE"
