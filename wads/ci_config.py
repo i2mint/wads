@@ -1275,6 +1275,62 @@ class CIConfig:
         return self.docs_config.get("enabled", True)
 
     @property
+    def docs_public_site(self) -> Optional[bool]:
+        """``[tool.wads.ci.docs].public_site``: may CI publish the docs on a public site?
+
+        Not set (None): in a public repository only. ``true``: in a private one too.
+        ``false``: nowhere. ``enabled = false`` wins over it.
+
+        >>> CIConfig({"tool": {"wads": {"ci": {"docs": {"public_site": "yes"}}}}}).docs_public_site
+        Traceback (most recent call last):
+          ...
+        ValueError: [tool.wads.ci.docs].public_site must be true or false, got 'yes'
+        """
+        value = self.docs_config.get("public_site")
+        if value is not None and not isinstance(value, bool):
+            raise ValueError(
+                f"[tool.wads.ci.docs].public_site must be true or false, got {value!r}"
+            )
+        return value
+
+    def docs_site(self, visibility: str) -> tuple:
+        """``(enabled, why)``: whether CI publishes the docs site of a repository that is
+        ``visibility`` (``"public"``, ``"private"`` or ``"unknown"``; see
+        :mod:`wads.repo_visibility`).
+
+        A GitHub Pages site is public even when its repository is not, and every
+        pyproject.toml that wads writes says ``enabled = true``. So outside a public
+        repository only ``public_site = true`` publishes one.
+
+        >>> CIConfig({}).docs_site("public")
+        (True, 'the repository is public')
+        >>> CIConfig({}).docs_site("private")[0], CIConfig({}).docs_site("unknown")[0]
+        (False, False)
+        >>> asked = CIConfig({"tool": {"wads": {"ci": {"docs": {"public_site": True}}}}})
+        >>> asked.docs_site("private")
+        (True, '[tool.wads.ci.docs].public_site is true')
+        """
+        public_site = self.docs_public_site
+        # Any other value has always meant yes: the workflows compared its text.
+        if str(self.docs_enabled).lower() == "false":
+            return False, "[tool.wads.ci.docs].enabled is false"
+        if public_site is False:
+            return False, "[tool.wads.ci.docs].public_site is false"
+        if public_site:
+            return True, "[tool.wads.ci.docs].public_site is true"
+        if visibility == "public":
+            return True, "the repository is public"
+        what = (
+            "the repository is private"
+            if visibility == "private"
+            else "the visibility of the repository could not be read, so it counts as private"
+        )
+        return False, (
+            f"{what}, and a GitHub Pages site can be read by anybody. To publish it all "
+            "the same, set public_site = true in [tool.wads.ci.docs]"
+        )
+
+    @property
     def docs_skip_marker(self) -> str:
         """Commit-subject substring that suppresses the GitHub Pages push only.
 
@@ -1600,9 +1656,16 @@ class CIConfig:
         Returns:
             YAML string for GitHub Pages job, or empty string if disabled
         """
-        if not self.docs_enabled:
+        if not self.docs_enabled or self.docs_public_site is False:
             return ""
 
+        # The file outlives today's visibility, so the job itself looks at it (docs_site).
+        public_only = (
+            ""
+            if self.docs_public_site
+            else " && github.event.repository.visibility == 'public'"
+            " && github.run_attempt == 1"  # a re-run gets the event of the first attempt
+        )
         ignore_paths = ",".join(self.docs_ignore_paths)
         template = f"""
   github-pages:
@@ -1613,7 +1676,7 @@ class CIConfig:
       pages: write
       id-token: write
 
-    if: "!contains(github.event.head_commit.message, '[skip ci]') && github.ref == format('refs/heads/{{0}}', github.event.repository.default_branch)"
+    if: "!contains(github.event.head_commit.message, '[skip ci]') && github.ref == format('refs/heads/{{0}}', github.event.repository.default_branch){public_only}"
     needs: publish
     runs-on: ubuntu-latest
 

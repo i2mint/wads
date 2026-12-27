@@ -490,6 +490,19 @@ def disable_publishing(pyproject: str) -> bool:
     >>> disable_publishing(p), open(p).read().splitlines()[2]
     (True, 'enabled = false  # private repository: set true when you make it public')
     """
+    return _switch_off(pyproject, "tool.wads.ci.publish")
+
+
+def disable_docs(pyproject: str) -> bool:
+    """Set ``enabled = false`` in ``[tool.wads.ci.docs]`` of *pyproject*, as
+    :func:`disable_publishing` does for the releases: a GitHub Pages site is public even
+    when its repository is not (i2mint/wads#338).
+    """
+    return _switch_off(pyproject, "tool.wads.ci.docs")
+
+
+def _switch_off(pyproject: str, table: str) -> bool:
+    """``enabled = false`` in ``[table]`` of *pyproject*; True when the file now says so."""
     import re
 
     try:
@@ -498,7 +511,7 @@ def disable_publishing(pyproject: str) -> bool:
     except OSError:
         return False
     section = re.search(
-        r"^\[tool\.wads\.ci\.publish\][ \t]*(#[^\r\n]*)?\r?$", text, re.MULTILINE
+        rf"^\[{re.escape(table)}\][ \t]*(#[^\r\n]*)?\r?$", text, re.MULTILINE
     )
     if not section:
         return False
@@ -676,6 +689,18 @@ def setup_project(
             log(
                 "WARNING: could not set [tool.wads.ci.publish] enabled = false in "
                 "pyproject.toml; set it by hand before pushing, or the first push publishes."
+            )
+        if disable_docs(os.path.join(pkg_dir, "pyproject.toml")):
+            steps.append("docs_site_disabled_private")
+            log(
+                "[tool.wads.ci.docs] enabled = false: a GitHub Pages site is public even "
+                "when its repository is private. When you make it public: set enabled = true."
+            )
+        else:
+            warnings.append("docs_site_not_disabled_private")
+            log(
+                "Note: could not set [tool.wads.ci.docs] enabled = false in pyproject.toml. "
+                "CI publishes no docs site of a private repository unless public_site = true."
             )
         if set_pypi_secret:
             warnings.append("pypi_secret_skipped_private")

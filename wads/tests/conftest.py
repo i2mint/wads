@@ -7,6 +7,12 @@ from collections import Counter
 from pathlib import Path
 
 
+@pytest.fixture(autouse=True)
+def not_a_workflow_run(monkeypatch):
+    """In wads' own CI the environment is that of a run; the tests are not about it."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+
+
 @pytest.fixture
 def sample_pyproject(tmp_path):
     """Create a sample pyproject.toml for testing."""

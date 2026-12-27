@@ -41,6 +41,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import yaml
+
 from wads.ci_config import subpackages_without_reusable_workflow
 from wads.ci_trigger import inline_trigger_gate, stub_markers
 from wads.install_system_deps import unix_only_check_warnings
@@ -895,8 +897,62 @@ def _gh_json(args, *, timeout=25):
         return None
 
 
-def audit_github(repo_slug, rep, project, docs_enabled):
-    """gh-based checks; every step degrades silently when gh/network fail."""
+#: Actions that push or upload a GitHub Pages site.
+PAGES_ACTIONS = (
+    "publish-github-pages@",
+    "actions-gh-pages@",
+    "github-pages-deploy-action@",
+    "deploy-pages@",
+)
+#: What a job's conditions name when it asks before it publishes: the output of
+#: ``read-ci-config`` that knows about the visibility, or the visibility itself.
+PAGES_CONDITIONS = (
+    "docs-enabled",
+    "github.event.repository.visibility",
+    "github.event.repository.private",
+)
+
+
+def _workflows_that_publish_docs_unasked(repo) -> list:
+    """The workflows of *repo* with a job that publishes a Pages site unconditionally,
+    as far as the repository's visibility goes (:data:`PAGES_CONDITIONS`)."""
+    folder = Path(repo) / ".github" / "workflows"
+    found = []
+    for path in sorted(folder.glob("*.y*ml")):
+        try:
+            jobs = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].values()
+            unasked = any(_publishes_docs_unasked(job) for job in jobs)
+        except (
+            OSError,
+            RecursionError,
+            ValueError,
+            yaml.YAMLError,
+            TypeError,
+            KeyError,
+            AttributeError,
+        ):
+            continue  # not a workflow that runs
+        if unasked:
+            found.append(path.name)
+    return found
+
+
+def _publishes_docs_unasked(job: dict) -> bool:
+    for step in job.get("steps") or []:
+        uses, run = str(step.get("uses")).lower(), str(step.get("run"))
+        if any(action in uses for action in PAGES_ACTIONS) or "gh-deploy" in run:
+            conditions = f"{job.get('if')} {step.get('if')}"
+            if not any(asked in conditions for asked in PAGES_CONDITIONS):
+                return True
+    return False
+
+
+def audit_github(repo_slug, rep, project, docs_enabled, *, public_site=None):
+    """gh-based checks; every step degrades silently when gh/network fail.
+
+    ``public_site`` is ``[tool.wads.ci.docs].public_site``: outside a public repository CI
+    publishes the docs only when it is true (``CIConfig.docs_site``).
+    """
     rc, _ = _run(["gh", "--version"], timeout=10)
     rep.facts["gh_available"] = rc == 0
     if rc != 0 or not repo_slug:
@@ -909,9 +965,12 @@ def audit_github(repo_slug, rep, project, docs_enabled):
             repo_slug,
             "--json",
             "description,homepageUrl,repositoryTopics,hasDiscussionsEnabled,"
-            "defaultBranchRef",
+            "defaultBranchRef,visibility",
         ]
     )
+    is_public = str((meta or {}).get("visibility")).upper() == "PUBLIC"
+    if meta:  # else the visibility is not known: a site that is there is still checked
+        docs_enabled = docs_enabled and (public_site is True or is_public)
     pages = _gh_json(["api", f"repos/{repo_slug}/pages"])
     rep.facts["github_pages"] = (
         {
@@ -923,15 +982,38 @@ def audit_github(repo_slug, rep, project, docs_enabled):
         else None
     )
 
+    if meta and not is_public and pages and public_site is not True:
+        rep.add(
+            "HIGH",
+            "docs-publishing",
+            f"the repository is not public, but GitHub Pages is on "
+            f"({pages.get('html_url')}); unless the site is private too, anybody can read "
+            "it. Take it down (`gh api -X DELETE repos/OWNER/REPO/pages`), or set "
+            "[tool.wads.ci.docs].public_site = true if it is meant to be public",
+            "wads-repo-doctor (inline)",
+        )
+
+    if meta and not is_public and public_site is not True:
+        for workflow in _workflows_that_publish_docs_unasked(rep.repo):
+            rep.add(
+                "HIGH",
+                "docs-publishing",
+                f"the repository is not public, and {workflow} publishes a GitHub Pages "
+                "site whatever the visibility; a Pages site can be read by "
+                "anybody. Convert it (`wads-migrate ci-to-stub`) or remove that job",
+                "wads-migrate",
+            )
+
     if docs_enabled:
         if pages is None:
-            rep.add(
-                "MEDIUM",
-                "docs-publishing",
-                "docs publishing is enabled (default) but GitHub Pages is not "
-                "configured",
-                "epythet-docs",
-            )
+            if meta:  # else the repository may be private, and then needs no site
+                rep.add(
+                    "MEDIUM",
+                    "docs-publishing",
+                    "docs publishing is enabled (default) but GitHub Pages is not "
+                    "configured",
+                    "epythet-docs",
+                )
         elif (
             pages.get("source", {}).get("branch") != "gh-pages"
             or pages.get("source", {}).get("path") != "/"
@@ -1151,7 +1233,7 @@ def _audit(repo, *, network=True):
     rep.facts["network_checks"] = network
     if network:
         # docs job is on by default in the wads CI (CIConfig default true)
-        docs_enabled = True
+        docs_enabled, public_site = True, None
         if rep.facts.get("pyproject_parsed"):
             docs_cfg = (
                 read_pyproject(repo)
@@ -1161,8 +1243,9 @@ def _audit(repo, *, network=True):
                 .get("docs", {})
             )
             docs_enabled = docs_cfg.get("enabled", True)
+            public_site = docs_cfg.get("public_site")
         audit_staleness(repo, rep)
-        audit_github(repo_slug, rep, project, docs_enabled)
+        audit_github(repo_slug, rep, project, docs_enabled, public_site=public_site)
         audit_pypi(rep, project)
     return rep
 

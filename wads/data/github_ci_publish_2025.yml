@@ -258,13 +258,15 @@ jobs:
           push: true
 
   # Optional GitHub Pages (skipped when [tool.wads.ci.docs].enabled = false)
+  # In a private or internal repository `docs-enabled` is false unless
+  # [tool.wads.ci.docs].public_site = true: a Pages site can be read by anybody.
   github-pages:
     name: Publish GitHub Pages
     permissions:
       contents: write
       pages: write
       id-token: write
-    if: "!contains(needs.setup.outputs.commit-subject, '[skip ci]') && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.setup.outputs.docs-enabled != 'false'"
+    if: "!contains(needs.setup.outputs.commit-subject, '[skip ci]') && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.setup.outputs.docs-enabled == 'true'"
     needs: [setup, publish]
     runs-on: ubuntu-latest
 
@@ -273,17 +275,30 @@ jobs:
       # pyproject.toml. The epythet action self-checks-out again internally;
       # apt-installed system deps persist across that re-checkout.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      # Setup's answer may be old by now: the tests ran since, and a re-run of this job
+      # alone keeps the answer of an earlier attempt. So ask again before anything is
+      # pushed, of the commit that the site is built from: the tip of the branch.
+      - name: Read the docs setting again
+        id: again
+        uses: i2mint/wads/actions/read-ci-config@master
+        with:
+          pyproject-path: .
 
       # Install [tool.wads.ops.*] system deps (e.g. portaudio for pyaudio) so
       # the epythet docs build, which pip-installs this package to extract
       # docstrings, doesn't fail on a missing native library at import time.
       # No-op when the package declares no system deps.
       - name: Install System Dependencies
+        if: steps.again.outputs.docs-enabled == 'true'
         uses: i2mint/wads/actions/install-system-deps@master
         with:
           pyproject-path: .
 
       - uses: i2mint/epythet/actions/publish-github-pages@master
+        if: steps.again.outputs.docs-enabled == 'true'
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           ignore: "tests/,scrap/,examples/"
