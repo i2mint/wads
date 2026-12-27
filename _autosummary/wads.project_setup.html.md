@@ -244,7 +244,7 @@ Returns True if opsward ran successfully, False if not available.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### wads.project_setup.setup_project(name, `*`, description='', org=None, author=None, license='mit', root_url=None, proj_rootdir=None, create_repo=True, populate=True, create_devdocs=False, setup_opsward=False, set_pypi_secret=True, public=False, verbose=True)
+### wads.project_setup.setup_project(name, `*`, description='', org=None, author=None, license='mit', root_url=None, proj_rootdir=None, create_repo=True, populate=True, create_devdocs=False, setup_opsward=False, set_pypi_secret=True, public=False, private_repo_ci=None, verbose=True)
 
 Orchestrate full project creation.
 
@@ -266,6 +266,11 @@ a repository’s first push is a publication (force-pushed commits stay fetchabl
 SHA, and PR refs keep theirs), so review the whole history first, then make it public
 with `gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences`.
 (Before issue #283 every repository created here was public.)
+
+`private_repo_ci` says how CI runs in a repository this call creates private:
+`"auto"` (every push and pull request), `"on-demand"` or `"runner:LABEL"`. Not
+given, the user’s `[new_private_repo_ci]` preferences answer for the owner, and
+without them it is `"auto"`; see [`wads.private_repo_ci`](wads.private_repo_ci.html.md#module-wads.private_repo_ci).
 
 Returns a summary dict with keys: path, steps_completed, warnings (a repository created
 private is noted there as `repo_private:OWNER/NAME`).

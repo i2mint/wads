@@ -38,6 +38,7 @@
    npm_trust
    pack
    populate
+   private_repo_ci
    profiles
    project_setup
    repo_audit

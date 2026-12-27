@@ -1,0 +1,23 @@
+wads.private\_repo\_ci
+======================
+
+.. automodule:: wads.private_repo_ci
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      ANY_OWNER
+      RUNS_ON_VARIABLE
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      apply_way
+      check_way
+      runner_label
+      way_for_owner
+      workflow_template
+   

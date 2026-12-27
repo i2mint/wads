@@ -228,6 +228,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.npm_trust.html">wads.npm_trust</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.pack.html">wads.pack</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.populate.html">wads.populate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.private_repo_ci.html">wads.private_repo_ci</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.profiles.html">wads.profiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.project_setup.html">wads.project_setup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.repo_audit.html">wads.repo_audit</a></li>
@@ -318,6 +319,13 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">wads.pack</span><span class="w"> </span><span class="kn">import</span> <span class="n">http_get_json</span><span class="p">,</span> <span class="n">validate_package_name</span><span class="p">,</span> <span class="n">PYPI_PACKAGE_JSON_URL</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">wads.private_repo_ci</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">AUTO</span><span class="p">,</span>
+    <span class="n">apply_way</span><span class="p">,</span>
+    <span class="n">check_way</span><span class="p">,</span>
+    <span class="n">way_for_owner</span><span class="p">,</span>
+    <span class="n">workflow_template</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">wads.user_dirs</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">name_candidates_dir</span><span class="p">,</span>
     <span class="n">read_user_preferences</span><span class="p">,</span>
@@ -870,6 +878,7 @@
     <span class="n">setup_opsward</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">set_pypi_secret</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
     <span class="n">public</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">private_repo_ci</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Orchestrate full project creation.</span>
@@ -892,6 +901,11 @@
 <span class="sd">    with ``gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences``.</span>
 <span class="sd">    (Before issue #283 every repository created here was public.)</span>
 
+<span class="sd">    ``private_repo_ci`` says how CI runs in a repository this call creates private:</span>
+<span class="sd">    ``"auto"`` (every push and pull request), ``"on-demand"`` or ``"runner:LABEL"``. Not</span>
+<span class="sd">    given, the user's ``[new_private_repo_ci]`` preferences answer for the owner, and</span>
+<span class="sd">    without them it is ``"auto"``; see :mod:`wads.private_repo_ci`.</span>
+
 <span class="sd">    Returns a summary dict with keys: path, steps_completed, warnings (a repository created</span>
 <span class="sd">    private is noted there as ``repo_private:OWNER/NAME``).</span>
 <span class="sd">    """</span>
@@ -911,6 +925,14 @@
     <span class="k">if</span> <span class="n">root_url</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">root_url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"https://github.com/</span><span class="si">{</span><span class="n">resolved_org</span><span class="si">}</span><span class="s2">"</span>
     <span class="n">pkg_dir</span> <span class="o">=</span> <span class="n">proj_rootdir</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">(),</span> <span class="n">name</span><span class="p">)</span>
+    <span class="c1"># A mistyped way stops here, before anything is created.</span>
+    <span class="n">asked_for_ci</span> <span class="o">=</span> <span class="n">private_repo_ci</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">asked_for_ci</span><span class="p">:</span>
+        <span class="n">check_way</span><span class="p">(</span><span class="n">private_repo_ci</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">create_repo</span> <span class="ow">and</span> <span class="n">populate</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">public</span><span class="p">:</span>
+        <span class="n">private_repo_ci</span> <span class="o">=</span> <span class="n">way_for_owner</span><span class="p">(</span><span class="n">resolved_org</span><span class="p">,</span> <span class="n">read_user_preferences</span><span class="p">())</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">private_repo_ci</span> <span class="o">=</span> <span class="n">AUTO</span>
 
     <span class="c1"># 2. Create GitHub repo</span>
     <span class="n">repo_created</span> <span class="o">=</span> <span class="kc">False</span>
@@ -958,6 +980,11 @@
             <span class="n">root_url</span><span class="o">=</span><span class="n">root_url</span><span class="p">,</span>
             <span class="n">author</span><span class="o">=</span><span class="n">author</span><span class="p">,</span>
             <span class="n">license</span><span class="o">=</span><span class="n">license</span><span class="p">,</span>
+            <span class="n">ci_tpl_path</span><span class="o">=</span><span class="p">(</span>
+                <span class="n">workflow_template</span><span class="p">(</span><span class="n">private_repo_ci</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">repo_created</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">public</span>
+                <span class="k">else</span> <span class="kc">None</span>
+            <span class="p">),</span>
         <span class="p">)</span>
         <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"populated"</span><span class="p">)</span>
 
@@ -994,6 +1021,13 @@
             <span class="p">)</span>
         <span class="k">if</span> <span class="n">set_pypi_secret</span><span class="p">:</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"pypi_secret_skipped_private"</span><span class="p">)</span>
+        <span class="n">ci</span> <span class="o">=</span> <span class="n">apply_way</span><span class="p">(</span><span class="n">private_repo_ci</span><span class="p">,</span> <span class="n">repo</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">resolved_org</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">pkg_dir</span><span class="o">=</span><span class="n">pkg_dir</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">ci</span><span class="p">[</span><span class="s2">"step"</span><span class="p">]:</span>
+            <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ci</span><span class="p">[</span><span class="s2">"step"</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">ci</span><span class="p">[</span><span class="s2">"warning"</span><span class="p">]:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">ci</span><span class="p">[</span><span class="s2">"warning"</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">ci</span><span class="p">[</span><span class="s2">"message"</span><span class="p">]:</span>
+            <span class="n">log</span><span class="p">(</span><span class="n">ci</span><span class="p">[</span><span class="s2">"message"</span><span class="p">])</span>
     <span class="k">elif</span> <span class="n">repo_created</span> <span class="ow">and</span> <span class="n">set_pypi_secret</span> <span class="ow">and</span> <span class="n">populate</span><span class="p">:</span>
         <span class="n">outcome</span> <span class="o">=</span> <span class="n">ensure_pypi_secret</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">resolved_org</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">pyproject</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="s2">"pyproject.toml"</span><span class="p">)</span>
@@ -1003,6 +1037,13 @@
             <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"pypi_secret_set"</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">outcome</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"no_token"</span><span class="p">,</span> <span class="s2">"failed"</span><span class="p">,</span> <span class="s2">"no_pyproject"</span><span class="p">,</span> <span class="s2">"unknown"</span><span class="p">):</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"pypi_secret_</span><span class="si">{</span><span class="n">outcome</span><span class="p">[</span><span class="s1">'status'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">asked_for_ci</span> <span class="ow">and</span> <span class="p">(</span><span class="n">public</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="n">repo_created</span> <span class="ow">and</span> <span class="n">populate</span><span class="p">)):</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"private_repo_ci_ignored"</span><span class="p">)</span>
+        <span class="n">log</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"private_repo_ci=</span><span class="si">{</span><span class="n">private_repo_ci</span><span class="si">!r}</span><span class="s2"> was ignored: it is for a repository "</span>
+            <span class="s2">"this call creates private and populates."</span>
+        <span class="p">)</span>
 
     <span class="k">return</span> <span class="p">{</span>
         <span class="s2">"path"</span><span class="p">:</span> <span class="n">pkg_dir</span><span class="p">,</span>
@@ -1128,7 +1169,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=47674b2c"></script>
+</div><script src="../../_static/documentation_options.js?v=ce96a5a1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

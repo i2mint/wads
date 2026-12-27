@@ -1,4 +1,4 @@
-> built 2026-12-24 00:08 UTC from 2a76d99 (master) · wads 0.2.141. Details: build_info.json
+> built 2026-12-27 09:04 UTC from e235f17 (master) · wads 0.2.143. Details: build_info.json
 
 # index.html.md
 
@@ -345,6 +345,25 @@ gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequen
 ```
 
 Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan, and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)
+
+### CI in the private repositories you create
+
+By default a new private repository gets the same CI as a public one: every push and pull request, on GitHub’s runners. To have another way, say it once per owner in wads’ `preferences.toml` (`python -c "from wads.user_dirs import user_preferences_path as p; print(p())"` prints where it is):
+
+```toml
+[new_private_repo_ci]
+my-user = "runner:my-label"   # on a self-hosted runner with this label
+"*" = "on-demand"             # every other owner: only when asked, see below
+```
+
+or for one repository: `wads setup-project mypackage --private-repo-ci on-demand`. Without the setting nothing changes, and it never applies to a public repository or to one that exists already.
+
+With `runner:my-label` the repository gets the full workflow instead of the stub that calls wads’ (GitHub [gives a called workflow your runners](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#self-hosted-runners) only when both repositories have the same owner). Its Linux jobs run where the repository variable `CI_RUNS_ON` says, here `my-label`, and Windows tests are off, since they would still run on GitHub’s runners.
+
+- Register the runner before the first push: until one with that label is online, jobs wait.
+- Use a runner that starts clean for each job, or one under an account of its own, on an Ubuntu LTS: jobs install Python with `actions/setup-python` (which has no builds for Debian, among others) and the system packages you declare with `sudo apt-get`, and set git’s global name and email.
+- `wads-migrate ci-to-stub` and `ci-on-demand` replace the full workflow with the stub, which runs on GitHub’s runners.
+- `gh variable delete CI_RUNS_ON --repo OWNER/NAME` goes back to GitHub’s runners. In a public repository the variable is ignored, since anybody’s pull request would run code on your machine.
 
 ## On-demand CI
 
@@ -919,6 +938,7 @@ wads --help
 | [`npm_trust`](_autosummary/wads.npm_trust.html.md#module-wads.npm_trust)                     | `wads npm-trust`: find a repo's npm publishers and attach Trusted Publishers.                                                    |
 | [`pack`](_autosummary/wads.pack.html.md#module-wads.pack)                               | Utils to package and publish.                                                                                                    |
 | [`populate`](_autosummary/wads.populate.html.md#module-wads.populate)                       | Populate a package directory with useful packaging files.                                                                        |
+| [`private_repo_ci`](_autosummary/wads.private_repo_ci.html.md#module-wads.private_repo_ci)         | How CI runs in the private repositories `setup_project` creates: a user setting.                                                 |
 | [`profiles`](_autosummary/wads.profiles.html.md#module-wads.profiles)                       | Declarative generation *profiles* and *overlays* built on the engine.                                                            |
 | [`project_setup`](_autosummary/wads.project_setup.html.md#module-wads.project_setup)             | Project setup utilities: name checking, GitHub operations, and orchestration.                                                    |
 | [`repo_audit`](_autosummary/wads.repo_audit.html.md#module-wads.repo_audit)                   | Read-only health audit of a (wads-managed) Python repo.                                                                          |
@@ -7828,6 +7848,123 @@ Write pyproject.toml file from template and configs.
     (default) keeps the template’s hatchling setup.
 
 
+# _autosummary/wads.private_repo_ci.html.md
+
+# wads.private_repo_ci
+
+How CI runs in the private repositories `setup_project` creates: a user setting.
+
+GitHub Actions minutes are free on public repositories and metered on private ones, so a
+new private repository may want something else than “every push and pull request, on
+GitHub’s runners”. Say what, per owner, in the user preferences
+([`wads.user_dirs.user_preferences_path()`](_autosummary/wads.user_dirs.html.md#wads.user_dirs.user_preferences_path)):
+
+```default
+[new_private_repo_ci]
+my-user = "runner:my-label"   # on a self-hosted runner that has this label
+"*" = "on-demand"             # every other owner
+```
+
+The ways:
+
+- `"auto"` (the default): as wads always has.
+- `"on-demand"`: CI runs only when asked ([`wads.ci_trigger`](_autosummary/wads.ci_trigger.html.md#module-wads.ci_trigger)).
+- `"runner:LABEL"`: the Linux jobs run on a self-hosted runner. The repository gets the
+  full workflow (`wads.github_ci_uv_path`) and not the stub that calls wads’, since
+  GitHub gives a called workflow the caller’s runners only when both have the same owner.
+  Its Linux jobs follow the repository variable [`RUNS_ON_VARIABLE`](_autosummary/wads.private_repo_ci.html.md#wads.private_repo_ci.RUNS_ON_VARIABLE), set to `LABEL`,
+  **in a private repository only**: in a public one anybody who opens a pull request would
+  run code on that machine. Windows tests are switched off, as they would still run on
+  GitHub’s metered runners. Registering the runner is yours to do: until one is online with
+  that label, jobs wait.
+
+With no such setting nothing changes. `setup_project(..., private_repo_ci=...)` and
+`wads setup-project --private-repo-ci ...` say it for one repository.
+
+### Module Attributes
+
+| [`ANY_OWNER`](_autosummary/wads.private_repo_ci.html.md#wads.private_repo_ci.ANY_OWNER)        | The key of the setting that answers for every owner without one of their own.            |
+|-------------------------------------------------------------------|------------------------------------------------------------------------------------------|
+| [`RUNS_ON_VARIABLE`](_autosummary/wads.private_repo_ci.html.md#wads.private_repo_ci.RUNS_ON_VARIABLE) | The repository variable that the Linux jobs of the full workflow read their runner from. |
+
+### Functions
+
+| [`apply_way`](_autosummary/wads.private_repo_ci.html.md#wads.private_repo_ci.apply_way)(way, \*, repo, pkg_dir)   | Make CI run `way` in the private `repo` (`OWNER/NAME`), whose `pkg_dir` was populated with the [`workflow_template()`](_autosummary/wads.private_repo_ci.html.md#wads.private_repo_ci.workflow_template) of `way`.   |
+|--------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`check_way`](_autosummary/wads.private_repo_ci.html.md#wads.private_repo_ci.check_way)(way, \*[, source])        | `way`, or `ValueError` when it is not one of the ways.                                                                                                                          |
+| [`runner_label`](_autosummary/wads.private_repo_ci.html.md#wads.private_repo_ci.runner_label)(way)                   | The label of a `"runner:LABEL"` way, None for the other ways.                                                                                                                   |
+| [`way_for_owner`](_autosummary/wads.private_repo_ci.html.md#wads.private_repo_ci.way_for_owner)(owner, preferences)   | How CI runs in a new private repository of `owner`, by the user's preferences.                                                                                                  |
+| [`workflow_template`](_autosummary/wads.private_repo_ci.html.md#wads.private_repo_ci.workflow_template)(way)              | The template of `ci.yml` that `way` needs, None for the usual one.                                                                                                              |
+
+### wads.private_repo_ci.ANY_OWNER *= '\*'*
+
+The key of the setting that answers for every owner without one of their own.
+
+### wads.private_repo_ci.RUNS_ON_VARIABLE *= 'CI_RUNS_ON'*
+
+The repository variable that the Linux jobs of the full workflow read their runner from.
+
+### wads.private_repo_ci.apply_way(way, `*`, repo, pkg_dir)
+
+Make CI run `way` in the private `repo` (`OWNER/NAME`), whose `pkg_dir` was
+populated with the [`workflow_template()`](_autosummary/wads.private_repo_ci.html.md#wads.private_repo_ci.workflow_template) of `way`.
+
+Returns `{"step": ..., "warning": ..., "message": ...}`: `step` when it was done,
+`warning` when it was not (every push and pull request then runs CI on GitHub’s
+runners), and one line for the user. A failure is reported, never raised: the repository exists by now.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+### wads.private_repo_ci.check_way(way, `*`, source='private_repo_ci')
+
+`way`, or `ValueError` when it is not one of the ways.
+
+```pycon
+>>> check_way("on-demand")
+'on-demand'
+>>> check_way("on demand")
+Traceback (most recent call last):
+...
+ValueError: private_repo_ci: 'on demand' is not "auto", "on-demand" or "runner:LABEL"
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.private_repo_ci.runner_label(way)
+
+The label of a `"runner:LABEL"` way, None for the other ways.
+
+```pycon
+>>> runner_label("runner:my-label"), runner_label("on-demand")
+('my-label', None)
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### wads.private_repo_ci.way_for_owner(owner, preferences)
+
+How CI runs in a new private repository of `owner`, by the user’s preferences.
+
+```pycon
+>>> prefs = {"new_private_repo_ci": {"Me": "runner:mine", "*": "on-demand"}}
+>>> way_for_owner("me", prefs), way_for_owner("an-org", prefs), way_for_owner("me", {})
+('runner:mine', 'on-demand', 'auto')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.private_repo_ci.workflow_template(way)
+
+The template of `ci.yml` that `way` needs, None for the usual one.
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
 # _autosummary/wads.profiles.html.md
 
 # wads.profiles
@@ -8586,7 +8723,7 @@ Returns True if opsward ran successfully, False if not available.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### wads.project_setup.setup_project(name, `*`, description='', org=None, author=None, license='mit', root_url=None, proj_rootdir=None, create_repo=True, populate=True, create_devdocs=False, setup_opsward=False, set_pypi_secret=True, public=False, verbose=True)
+### wads.project_setup.setup_project(name, `*`, description='', org=None, author=None, license='mit', root_url=None, proj_rootdir=None, create_repo=True, populate=True, create_devdocs=False, setup_opsward=False, set_pypi_secret=True, public=False, private_repo_ci=None, verbose=True)
 
 Orchestrate full project creation.
 
@@ -8608,6 +8745,11 @@ a repository’s first push is a publication (force-pushed commits stay fetchabl
 SHA, and PR refs keep theirs), so review the whole history first, then make it public
 with `gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences`.
 (Before issue #283 every repository created here was public.)
+
+`private_repo_ci` says how CI runs in a repository this call creates private:
+`"auto"` (every push and pull request), `"on-demand"` or `"runner:LABEL"`. Not
+given, the user’s `[new_private_repo_ci]` preferences answer for the owner, and
+without them it is `"auto"`; see [`wads.private_repo_ci`](_autosummary/wads.private_repo_ci.html.md#module-wads.private_repo_ci).
 
 Returns a summary dict with keys: path, steps_completed, warnings (a repository created
 private is noted there as `repo_private:OWNER/NAME`).
@@ -11401,16 +11543,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 00:08 UTC** from commit 2a76d99 on branch master, for **wads 0.2.141** (from pyproject.toml).
+This documentation was built on **2026-12-27 09:04 UTC** from commit e235f17 on branch master, for **wads 0.2.143** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.2.143) is behind the latest release on PyPI (0.2.144): `pip install wads` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2a76d99c110e89043fc5b1b3690f4a49956e25be |
+| Commit              | e235f17c87b8db0992e8ad7c93f370d2833f0b50 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -11421,9 +11565,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 51469371072                                                                   |
+| Run          | 52084892526                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 2a76d99c110e89043fc5b1b3690f4a49956e25be (in the history of the built commit) |
+| Event commit | e235f17c87b8db0992e8ad7c93f370d2833f0b50 (in the history of the built commit) |
 
 ## Tools
 
@@ -11448,13 +11592,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.141, the same as the documented version.
+Latest release: 0.2.144, newer than the documented version (0.2.143).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 2a76d99c110e89043fc5b1b3690f4a49956e25be
+git checkout e235f17c87b8db0992e8ad7c93f370d2833f0b50
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

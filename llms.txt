@@ -31,6 +31,7 @@
 - [wads.npm_trust](_autosummary/wads.npm_trust.html.md): wads npm-trust: find a repo’s npm publishers and attach Trusted Publishers.
 - [wads.pack](_autosummary/wads.pack.html.md): Utils to package and publish.
 - [wads.populate](_autosummary/wads.populate.html.md): Populate a package directory with useful packaging files.
+- [wads.private_repo_ci](_autosummary/wads.private_repo_ci.html.md): How CI runs in the private repositories setup_project creates: a user setting.
 - [wads.profiles](_autosummary/wads.profiles.html.md): Declarative generation profiles and overlays built on the engine.
 - [wads.project_setup](_autosummary/wads.project_setup.html.md): Project setup utilities: name checking, GitHub operations, and orchestration.
 - [wads.repo_audit](_autosummary/wads.repo_audit.html.md): Read-only health audit of a (wads-managed) Python repo.
@@ -59,7 +60,7 @@
 - [wads.version_sync](_autosummary/wads.version_sync.html.md): One version number for a Python package and its npm twin (i2mint/wads#210).
 - [wads.workdirs](_autosummary/wads.workdirs.html.md): Temporary work directories that record their owner, and a sweep for the ones left behind.
 - [For AI agents](ai-agents.html.md): wads ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 00:08 UTC from commit 2a76d99 on branch master, for wads ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-27 09:04 UTC from commit e235f17 on branch master, for wads ...
 
 ## Optional
 

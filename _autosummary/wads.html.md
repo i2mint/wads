@@ -38,6 +38,7 @@ wads --help
 | [`npm_trust`](wads.npm_trust.html.md#module-wads.npm_trust)                     | `wads npm-trust`: find a repo's npm publishers and attach Trusted Publishers.                                                    |
 | [`pack`](wads.pack.html.md#module-wads.pack)                               | Utils to package and publish.                                                                                                    |
 | [`populate`](wads.populate.html.md#module-wads.populate)                       | Populate a package directory with useful packaging files.                                                                        |
+| [`private_repo_ci`](wads.private_repo_ci.html.md#module-wads.private_repo_ci)         | How CI runs in the private repositories `setup_project` creates: a user setting.                                                 |
 | [`profiles`](wads.profiles.html.md#module-wads.profiles)                       | Declarative generation *profiles* and *overlays* built on the engine.                                                            |
 | [`project_setup`](wads.project_setup.html.md#module-wads.project_setup)             | Project setup utilities: name checking, GitHub operations, and orchestration.                                                    |
 | [`repo_audit`](wads.repo_audit.html.md#module-wads.repo_audit)                   | Read-only health audit of a (wads-managed) Python repo.                                                                          |

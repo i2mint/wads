@@ -227,6 +227,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.npm_trust.html">wads.npm_trust</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.pack.html">wads.pack</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.populate.html">wads.populate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.private_repo_ci.html">wads.private_repo_ci</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.profiles.html">wads.profiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.project_setup.html">wads.project_setup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.repo_audit.html">wads.repo_audit</a></li>
@@ -326,6 +327,8 @@
         </ul></li>
         <li><a href="_autosummary/wads.migration.html#wads.migration.analyze_manifest_in">analyze_manifest_in() (in module wads.migration)</a>
 </li>
+        <li><a href="_autosummary/wads.private_repo_ci.html#wads.private_repo_ci.ANY_OWNER">ANY_OWNER (in module wads.private_repo_ci)</a>
+</li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.apply_frontend">apply_frontend() (in module wads.profiles)</a>
 </li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.apply_native">apply_native() (in module wads.profiles)</a>
@@ -339,6 +342,8 @@
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.apply_trust">apply_trust() (in module wads.npm_trust)</a>
+</li>
+        <li><a href="_autosummary/wads.private_repo_ci.html#wads.private_repo_ci.apply_way">apply_way() (in module wads.private_repo_ci)</a>
 </li>
         <li><a href="_autosummary/wads.templating.html#wads.templating.Artifact">Artifact (class in wads.templating)</a>
 </li>
@@ -447,6 +452,8 @@
         <li><a href="_autosummary/wads.setup_utils.html#wads.setup_utils.check_system_dependency">check_system_dependency() (in module wads.setup_utils)</a>
 </li>
         <li><a href="_autosummary/wads.version_sync.html#wads.version_sync.check_versions_agree">check_versions_agree() (in module wads.version_sync)</a>
+</li>
+        <li><a href="_autosummary/wads.private_repo_ci.html#wads.private_repo_ci.check_way">check_way() (in module wads.private_repo_ci)</a>
 </li>
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.ci_local">ci_local() (in module wads.ci_local)</a>
 </li>
@@ -1214,6 +1221,8 @@
 </li>
           <li><a href="_autosummary/wads.populate.html#module-wads.populate">wads.populate</a>
 </li>
+          <li><a href="_autosummary/wads.private_repo_ci.html#module-wads.private_repo_ci">wads.private_repo_ci</a>
+</li>
           <li><a href="_autosummary/wads.profiles.html#module-wads.profiles">wads.profiles</a>
 </li>
           <li><a href="_autosummary/wads.project_setup.html#module-wads.project_setup">wads.project_setup</a>
@@ -1629,10 +1638,10 @@
 </li>
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.render_stub_trigger">render_stub_trigger() (in module wads.ci_trigger)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.ci_secrets.html#wads.ci_secrets.render_workflow_call_secrets">render_workflow_call_secrets() (in module wads.ci_secrets)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.util.html#wads.util.replace_import_names">replace_import_names() (in module wads.util)</a>
 </li>
         <li><a href="_autosummary/wads.project_setup.html#wads.project_setup.repo_exists">repo_exists() (in module wads.project_setup)</a>
@@ -1695,7 +1704,11 @@
 </li>
         <li><a href="_autosummary/wads.pack.html#wads.pack.run_setup">run_setup() (in module wads.pack)</a>
 </li>
+        <li><a href="_autosummary/wads.private_repo_ci.html#wads.private_repo_ci.runner_label">runner_label() (in module wads.private_repo_ci)</a>
+</li>
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.RunResult">RunResult (class in wads.ci_local)</a>
+</li>
+        <li><a href="_autosummary/wads.private_repo_ci.html#wads.private_repo_ci.RUNS_ON_VARIABLE">RUNS_ON_VARIABLE (in module wads.private_repo_ci)</a>
 </li>
     </ul></td>
   </tr></table>
@@ -2187,6 +2200,13 @@
 </li>
         </ul></li>
         <li>
+    wads.private_repo_ci
+
+        <ul>
+          <li><a href="_autosummary/wads.private_repo_ci.html#module-wads.private_repo_ci">module</a>
+</li>
+        </ul></li>
+        <li>
     wads.profiles
 
         <ul>
@@ -2387,6 +2407,8 @@
 </li>
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.WATCH_ALL">WATCH_ALL (in module wads.ci_trigger)</a>
 </li>
+        <li><a href="_autosummary/wads.private_repo_ci.html#wads.private_repo_ci.way_for_owner">way_for_owner() (in module wads.private_repo_ci)</a>
+</li>
         <li><a href="_autosummary/wads.subpackages.html#wads.subpackages.SubPackage.wheel_matrix">wheel_matrix() (wads.subpackages.SubPackage method)</a>
 </li>
         <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.WIDTH">WIDTH (in module wads.npm_sitting)</a>
@@ -2402,6 +2424,8 @@
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.WORKDIR_PREFIX">WORKDIR_PREFIX (in module wads.ci_local)</a>
 </li>
         <li><a href="_autosummary/wads.ci_secrets.html#wads.ci_secrets.WORKFLOW_CALL_SECRETS">WORKFLOW_CALL_SECRETS (in module wads.ci_secrets)</a>
+</li>
+        <li><a href="_autosummary/wads.private_repo_ci.html#wads.private_repo_ci.workflow_template">workflow_template() (in module wads.private_repo_ci)</a>
 </li>
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.workflow_triggers">workflow_triggers() (in module wads.ci_trigger)</a>
 </li>
@@ -2451,7 +2475,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=47674b2c"></script>
+</div><script src="_static/documentation_options.js?v=ce96a5a1"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

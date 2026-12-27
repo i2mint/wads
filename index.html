@@ -231,6 +231,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.npm_trust.html">wads.npm_trust</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.pack.html">wads.pack</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.populate.html">wads.populate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.private_repo_ci.html">wads.private_repo_ci</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.profiles.html">wads.profiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.project_setup.html">wads.project_setup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.repo_audit.html">wads.repo_audit</a></li>
@@ -641,6 +642,23 @@ wads<span class="w"> </span>setup-project<span class="w"> </span>mypackage<span 
 </pre></div>
 </div>
 <p>Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan, and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)</p>
+<section id="ci-in-the-private-repositories-you-create">
+<h3>CI in the private repositories you create<a class="headerlink" href="#ci-in-the-private-repositories-you-create" title="Link to this heading">¶</a></h3>
+<p>By default a new private repository gets the same CI as a public one: every push and pull request, on GitHub’s runners. To have another way, say it once per owner in wads’ <code class="docutils literal notranslate"><span class="pre">preferences.toml</span></code> (<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-c</span> <span class="pre">&quot;from</span> <span class="pre">wads.user_dirs</span> <span class="pre">import</span> <span class="pre">user_preferences_path</span> <span class="pre">as</span> <span class="pre">p;</span> <span class="pre">print(p())&quot;</span></code> prints where it is):</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[new_private_repo_ci]</span>
+<span class="n">my-user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"runner:my-label"</span><span class="w">   </span><span class="c1"># on a self-hosted runner with this label</span>
+<span class="s2">"*"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"on-demand"</span><span class="w">             </span><span class="c1"># every other owner: only when asked, see below</span>
+</pre></div>
+</div>
+<p>or for one repository: <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">setup-project</span> <span class="pre">mypackage</span> <span class="pre">--private-repo-ci</span> <span class="pre">on-demand</span></code>. Without the setting nothing changes, and it never applies to a public repository or to one that exists already.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">runner:my-label</span></code> the repository gets the full workflow instead of the stub that calls wads’ (GitHub <a class="reference external" href="https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#self-hosted-runners">gives a called workflow your runners</a> only when both repositories have the same owner). Its Linux jobs run where the repository variable <code class="docutils literal notranslate"><span class="pre">CI_RUNS_ON</span></code> says, here <code class="docutils literal notranslate"><span class="pre">my-label</span></code>, and Windows tests are off, since they would still run on GitHub’s runners.</p>
+<ul class="simple">
+<li><p>Register the runner before the first push: until one with that label is online, jobs wait.</p></li>
+<li><p>Use a runner that starts clean for each job, or one under an account of its own, on an Ubuntu LTS: jobs install Python with <code class="docutils literal notranslate"><span class="pre">actions/setup-python</span></code> (which has no builds for Debian, among others) and the system packages you declare with <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">apt-get</span></code>, and set git’s global name and email.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">wads-migrate</span> <span class="pre">ci-to-stub</span></code> and <code class="docutils literal notranslate"><span class="pre">ci-on-demand</span></code> replace the full workflow with the stub, which runs on GitHub’s runners.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">variable</span> <span class="pre">delete</span> <span class="pre">CI_RUNS_ON</span> <span class="pre">--repo</span> <span class="pre">OWNER/NAME</span></code> goes back to GitHub’s runners. In a public repository the variable is ignored, since anybody’s pull request would run code on your machine.</p></li>
+</ul>
+</section>
 </section>
 <section id="on-demand-ci">
 <h2>On-demand CI<a class="headerlink" href="#on-demand-ci" title="Link to this heading">¶</a></h2>
@@ -1142,7 +1160,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 00:08 UTC from <a href="https://github.com/i2mint/wads/commit/2a76d99c110e89043fc5b1b3690f4a49956e25be">2a76d99</a> (master) · wads 0.2.141 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 09:04 UTC from <a href="https://github.com/i2mint/wads/commit/e235f17c87b8db0992e8ad7c93f370d2833f0b50">e235f17</a> (master) · wads 0.2.143 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -1203,7 +1221,10 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 <li><a class="reference internal" href="#ci-debugging-wads-ci-debug">4. CI Debugging (<code class="docutils literal notranslate"><span class="pre">wads-ci-debug</span></code>)</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#creating-a-repository">Creating a repository</a></li>
+<li><a class="reference internal" href="#creating-a-repository">Creating a repository</a><ul>
+<li><a class="reference internal" href="#ci-in-the-private-repositories-you-create">CI in the private repositories you create</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#on-demand-ci">On-demand CI</a></li>
 <li><a class="reference internal" href="#npm-trusted-publishing-wads-npm-trust">npm trusted publishing: <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-trust</span></code></a><ul>
 <li><a class="reference internal" href="#many-packages-in-one-sitting-wads-npm-sitting">Many packages in one sitting: <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">npm-sitting</span></code></a></li>
@@ -1251,7 +1272,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=47674b2c"></script>
+</div><script src="_static/documentation_options.js?v=ce96a5a1"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
