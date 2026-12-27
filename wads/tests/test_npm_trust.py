@@ -8,6 +8,8 @@ itself is a fake ``run`` callable, so nothing here touches a network.
 
 import json
 import subprocess
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -138,6 +140,12 @@ def test_github_slug_reads_ssh_and_https_remotes():
     assert github_slug(".", run=remote("git@gitlab.com:a/b.git")) is None
 
 
+def _listed(repo, file, environment=""):
+    """One entry as ``npm trust list`` prints it."""
+    env = f"environment: {environment}\n" if environment else ""
+    return f"\ntype: github\nid: 1\nfile: {file}\nrepository: {repo}\n{env}permissions: publish\n"
+
+
 class FakeNpm:
     """``run`` stand-in: which packages exist, who is trusted, which attaches fail."""
 
@@ -163,9 +171,9 @@ class FakeNpm:
         if argv[:3] == ["npm", "trust", "list"]:
             listed = argv[3] in self.trusted or argv[3] in self.attached
             return done(
-                out=f"github {SLUG} release.yml\n"
+                out=_listed(SLUG, "release.yml")
                 if listed
-                else "github other/x other.yml\n"
+                else _listed("other/x", "other.yml")
             )
         if argv[:3] == ["npm", "trust", "github"]:
             if argv[3] in self.failing:
@@ -369,17 +377,16 @@ def test_unresolved_and_unsafe_values_are_reported_and_never_run(tmp_path):
 
 def test_has_trust_needs_whole_tokens_in_one_entry():
     p = Publisher("pkg", "o/r", "release.yml", "npm")
-    assert has_trust("github  o/r  release.yml  npm", p)
-    assert not has_trust("github  o/rr  release.yml", p)
-    assert not has_trust("github  o/r  release.yml.bak  npm", p)
-    assert not has_trust("github o/r release.yml\ngithub other/x ci.yml npm", p)
-    assert has_trust(
-        json.dumps(
-            [{"repository": "o/r", "file": "release.yml", "environment": "npm"}]
-        ),
-        p,
+    assert has_trust(_listed("o/r", "release.yml", "npm"), p)
+    assert not has_trust(_listed("o/rr", "release.yml"), p)
+    assert not has_trust(_listed("o/r", "release.yml.bak", "npm"), p)
+    assert not has_trust(
+        _listed("o/r", "release.yml") + _listed("other/x", "ci.yml", "npm"), p
     )
-    assert not has_trust(json.dumps([{"repository": "o/r", "file": "other.yml"}]), p)
+    assert has_trust(
+        _listed("other/x", "ci.yml") + _listed("o/r", "release.yml", "npm"), p
+    )
+    assert not has_trust(_listed("o/r", "other.yml"), p)
 
 
 def test_the_dry_run_lists_only_the_commands_apply_would_run(tmp_path):
@@ -899,3 +906,53 @@ def test_release_tools_are_found_however_they_are_invoked(command):
 )
 def test_dry_runs_and_removals_are_not_publishes(command):
     assert publish_calls(command) == []
+
+
+# what npm 11.21 prints for one package, with an invented id and repository
+REAL_LISTING = (Path(__file__).parent / "data" / "npm_trust_list.txt").read_text()
+
+
+def test_the_listing_npm_prints_is_read():
+    p = Publisher("a-package", "someone/a-package", "ci.yml")
+    assert has_trust(REAL_LISTING, p)
+    for other in (
+        replace(p, repo="someone/a-packag"),
+        replace(p, workflow="ci.yaml"),
+        replace(p, environment="npm"),
+    ):
+        assert not has_trust(REAL_LISTING, other)
+
+
+def test_a_listed_environment_must_be_the_workflows_own():
+    listing = REAL_LISTING.replace("permissions:", "environment: npm\npermissions:")
+    p = Publisher("a-package", "someone/a-package", "ci.yml")
+    assert has_trust(listing, replace(p, environment="npm"))
+    assert not has_trust(listing, p)
+
+
+def test_a_publisher_that_may_only_stage_is_not_one_that_publishes():
+    listing = REAL_LISTING.replace("publish, stage publish", "stage publish")
+    p = Publisher("a-package", "someone/a-package", "ci.yml")
+    assert not has_trust(listing, p)
+
+
+@pytest.mark.parametrize("listed_before", [True, False])
+def test_survey_and_apply_agree_with_the_listing_npm_prints(listed_before):
+    publisher = Publisher("a-package", "someone/a-package", "ci.yml")
+    attached = [listed_before]
+
+    def npm(argv):
+        out = ""
+        if argv[:3] == ["npm", "trust", "github"]:
+            attached[0] = True
+        elif argv[:3] == ["npm", "trust", "list"]:
+            none = "No trust configurations found for package (a-package)\n"
+            out = REAL_LISTING if attached[0] else none
+        return subprocess.CompletedProcess(argv, 0, out, "")
+
+    rows = survey([publisher], run=npm)
+    assert [r.status for r in rows] == ["trusted" if listed_before else "on-npm"]
+    (outcome,) = apply_trust(rows, run=npm)
+    assert (outcome.action, outcome.verified) == (
+        ("already-trusted", None) if listed_before else ("attached", True)
+    )
