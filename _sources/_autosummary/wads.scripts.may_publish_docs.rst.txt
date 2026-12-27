@@ -1,0 +1,13 @@
+wads.scripts.may\_publish\_docs
+===============================
+
+.. automodule:: wads.scripts.may_publish_docs
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      decide
+      main
+   

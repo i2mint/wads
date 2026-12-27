@@ -42,6 +42,7 @@
 - [wads.scripts.validate_ci_env](wads.scripts.validate_ci_env.html.md): CI Environment Validation Script
 - [wads.scripts.cargo_test_args](wads.scripts.cargo_test_args.html.md): Print the cargo test arguments for a maturin package (issue #166).
 - [wads.scripts.export_ci_env](wads.scripts.export_ci_env.html.md): Export the pyproject-declared CI environment to $GITHUB_ENV.
+- [wads.scripts.may_publish_docs](wads.scripts.may_publish_docs.html.md): Whether the docs of this repository may go to a public site, for an action that pushes them.
 - [wads.scripts.may_release](wads.scripts.may_release.html.md): Refuse an upload to a public index from a repository that did not ask for one.
 - [wads.scripts.npm_publish_guard](wads.scripts.npm_publish_guard.html.md): Refuse an npm publish that would reuse the previous PyPI release’s number (i2mint/wads#210).
 - [wads.scripts.plan_subpackages](wads.scripts.plan_subpackages.html.md): Decide which subpackages release now (&#91;&#91;tool.wads.ci.packages&#93;&#93;, i2mint/wads#220).

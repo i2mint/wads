@@ -17,6 +17,7 @@
    validate_ci_env
    cargo_test_args
    export_ci_env
+   may_publish_docs
    may_release
    npm_publish_guard
    plan_subpackages

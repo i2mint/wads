@@ -13,9 +13,18 @@ Standard library only.
 
 ### Functions
 
-| `main`([root])                                                  |                                                                        |
-|-----------------------------------------------------------------|------------------------------------------------------------------------|
-| [`says_yes`](#wads.scripts.may_release.says_yes)(root) | Whether `pyproject.toml` in `root` says `enabled = true` for releases. |
+| [`ci_table`](#wads.scripts.may_release.ci_table)(root, name)   | `[tool.wads.ci.<name>]` of the `pyproject.toml` in `root`; empty when there is none, or it cannot be read.   |
+|-------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------|
+| `main`([root])                                                          |                                                                                                              |
+| [`says_yes`](#wads.scripts.may_release.says_yes)(root)         | Whether `pyproject.toml` in `root` says `enabled = true` for releases.                                       |
+
+### wads.scripts.may_release.ci_table(root, name)
+
+`[tool.wads.ci.<name>]` of the `pyproject.toml` in `root`; empty when there is
+none, or it cannot be read. `ImportError` when this Python reads no TOML.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 ### wads.scripts.may_release.says_yes(root)
 

@@ -8,6 +8,7 @@ wads.scripts.may\_release
 
    .. autosummary::
    
+      ci_table
       main
       says_yes
    

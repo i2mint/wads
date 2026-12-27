@@ -7,7 +7,7 @@
 <link rel="alternate" type="text/markdown" href="wads.scripts.may_release.html.md">
 <link rel="describedby" href="../llms.txt" type="text/markdown">
 <link rel="alternate" type="text/markdown" href="wads.scripts.may_release.html.md">
-<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="wads.scripts.npm_publish_guard" href="wads.scripts.npm_publish_guard.html"><link rel="prev" title="wads.scripts.export_ci_env" href="wads.scripts.export_ci_env.html">
+<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="wads.scripts.npm_publish_guard" href="wads.scripts.npm_publish_guard.html"><link rel="prev" title="wads.scripts.may_publish_docs" href="wads.scripts.may_publish_docs.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
         <title>wads.scripts.may_release - wads</title>
@@ -244,6 +244,7 @@
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.validate_ci_env.html">wads.scripts.validate_ci_env</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.cargo_test_args.html">wads.scripts.cargo_test_args</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.export_ci_env.html">wads.scripts.export_ci_env</a></li>
+<li class="toctree-l4"><a class="reference internal" href="wads.scripts.may_publish_docs.html">wads.scripts.may_publish_docs</a></li>
 <li class="toctree-l4 current current-page"><a class="current reference internal" href="#">wads.scripts.may_release</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.npm_publish_guard.html">wads.scripts.npm_publish_guard</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.plan_subpackages.html">wads.scripts.plan_subpackages</a></li>
@@ -320,15 +321,30 @@ Standard library only.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code>([root])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.scripts.may_release.ci_table" title="wads.scripts.may_release.ci_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ci_table</span></code></a>(root, name)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.&lt;name&gt;]</span></code> of the <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> in <code class="docutils literal notranslate"><span class="pre">root</span></code>; empty when there is none, or it cannot be read.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code>([root])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.scripts.may_release.says_yes" title="wads.scripts.may_release.says_yes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">says_yes</span></code></a>(root)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.scripts.may_release.says_yes" title="wads.scripts.may_release.says_yes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">says_yes</span></code></a>(root)</p></td>
 <td><p>Whether <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> in <code class="docutils literal notranslate"><span class="pre">root</span></code> says <code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">true</span></code> for releases.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.scripts.may_release.ci_table">
+<span class="sig-prename descclassname"><span class="pre">wads.scripts.may_release.</span></span><span class="sig-name descname"><span class="pre">ci_table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/scripts/may_release.html#ci_table"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.scripts.may_release.ci_table" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.&lt;name&gt;]</span></code> of the <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> in <code class="docutils literal notranslate"><span class="pre">root</span></code>; empty when there is
+none, or it cannot be read. <code class="docutils literal notranslate"><span class="pre">ImportError</span></code> when this Python reads no TOML.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="wads.scripts.may_release.says_yes">
 <span class="sig-prename descclassname"><span class="pre">wads.scripts.may_release.</span></span><span class="sig-name descname"><span class="pre">says_yes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/scripts/may_release.html#says_yes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.scripts.may_release.says_yes" title="Link to this definition">¶</a></dt>
@@ -356,14 +372,14 @@ Standard library only.</p>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="wads.scripts.export_ci_env.html">
+          <a class="prev-page" href="wads.scripts.may_publish_docs.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">wads.scripts.export_ci_env</div>
+                <div class="title">wads.scripts.may_publish_docs</div>
                 
               </div>
             </a>
@@ -394,6 +410,7 @@ Standard library only.</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">wads.scripts.may_release</a><ul>
+<li><a class="reference internal" href="#wads.scripts.may_release.ci_table"><code class="docutils literal notranslate"><span class="pre">ci_table()</span></code></a></li>
 <li><a class="reference internal" href="#wads.scripts.may_release.says_yes"><code class="docutils literal notranslate"><span class="pre">says_yes()</span></code></a></li>
 </ul>
 </li>
@@ -406,7 +423,7 @@ Standard library only.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=06047efa"></script>
+</div><script src="../_static/documentation_options.js?v=0d33fbdb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
