@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import subprocess
 from pathlib import Path
 from typing import Mapping, Optional
@@ -124,20 +125,22 @@ def apply_way(way: str, *, repo: str, pkg_dir) -> dict:
             "warning": "private_repo_ci_not_set",
             "message": f"WARNING: could not set CI to {way!r} ({why}). "
             "Every push will run it on GitHub's runners. Before pushing, set it by hand: "
-            + _by_hand(way, repo),
+            + _by_hand(way, repo=repo, pkg_dir=pkg_dir),
         }
     return {"step": f"private_repo_ci:{way}", "warning": None, "message": message}
 
 
-def _by_hand(way: str, repo: str) -> str:
+def _by_hand(way: str, *, repo: str, pkg_dir) -> str:
     """The command that does what ``way`` asks for.
 
-    >>> _by_hand("runner:my-label", "me/pkg")
+    >>> _by_hand("runner:my-label", repo="me/pkg", pkg_dir="pkg")
     'gh variable set CI_RUNS_ON --body my-label --repo me/pkg'
+    >>> _by_hand("on-demand", repo="me/pkg", pkg_dir="my pkg")
+    "wads-migrate ci-on-demand 'my pkg'"
     """
     label = runner_label(way)
     if label is None:
-        return "wads-migrate ci-on-demand"
+        return f"wads-migrate ci-on-demand {shlex.quote(str(pkg_dir))}"
     return f"gh variable set {RUNS_ON_VARIABLE} --body {label} --repo {repo}"
 
 

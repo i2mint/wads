@@ -352,7 +352,7 @@ or for one repository: `wads setup-project mypackage --private-repo-ci on-demand
 With `runner:my-label` the repository gets the full workflow instead of the stub that calls wads' (GitHub [gives a called workflow your runners](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#self-hosted-runners) only when both repositories have the same owner). Its Linux jobs run where the repository variable `CI_RUNS_ON` says, here `my-label`, and Windows tests are off, since they would still run on GitHub's runners.
 
 - Register the runner before the first push: until one with that label is online, jobs wait.
-- Use a runner that starts clean for each job, or one under an account of its own, on an Ubuntu LTS: jobs install Python with `actions/setup-python` (which has no builds for other distributions) and the system packages you declare with `sudo apt-get`, and set git's global name and email.
+- Use a runner that starts clean for each job, or one under an account of its own, on an Ubuntu LTS: jobs install Python with `actions/setup-python` (which has no builds for Debian, among others) and the system packages you declare with `sudo apt-get`, and set git's global name and email.
 - `wads-migrate ci-to-stub` and `ci-on-demand` replace the full workflow with the stub, which runs on GitHub's runners.
 - `gh variable delete CI_RUNS_ON --repo OWNER/NAME` goes back to GitHub's runners. In a public repository the variable is ignored, since anybody's pull request would run code on your machine.
 
