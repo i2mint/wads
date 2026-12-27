@@ -66,7 +66,7 @@ docs = ["epythet"]
 # wads-skillify defers to (its skill-package-setup skill + the `skill` CLI for
 # validate/link). Install with `pip install wads[skills]`.
 skills = ["skill"]
-test = ["pytest>=7.0", "pytest-cov"]
+test = ["pytest>=7.0", "pytest-cov", "pytest-timeout"]
 all = ["wads[create,docs]"]
 
 [project.urls]
@@ -139,3 +139,7 @@ doctest_optionflags = ["NORMALIZE_WHITESPACE", "ELLIPSIS"]
 # addition to the light core. Consumed by the reusable workflow via
 # read-ci-config -> install-deps-uv (.[create]).
 extras = "create"
+
+[tool.wads.ci.commands]
+# For the tests that run the run-tests-uv action's own script (test_package_doctests.py).
+pre_test = ["uv pip install pytest-timeout"]

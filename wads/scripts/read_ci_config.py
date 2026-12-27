@@ -285,7 +285,9 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
                 f"::warning title=Doctests not collected::{package_dir}/ has doctests "
                 f"but [tool.pytest.ini_options].testpaths does not include it, so CI "
                 f"(pytest --doctest-modules, no path) never runs them. Add "
-                f'"{package_dir}" to testpaths (see i2mint/wads#56).'
+                f'"{package_dir}" to testpaths, or (uv-based CI) set '
+                f"[tool.wads.ci.testing].package_doctests = true, which also puts a "
+                f"time limit on each test (see i2mint/wads#56)."
             )
 
         # testpaths overridden by a path in pytest_args (i2mint/wads#287). A warning only.

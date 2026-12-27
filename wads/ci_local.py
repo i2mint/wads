@@ -455,6 +455,10 @@ def _leg_steps(
     pytest with ``pytest_args`` (default: the config's) when tests are on."""
     python = venv_python(venv, platform=platform)
     runner_deps = ("pytest", "pytest-cov") if config.coverage_enabled else ("pytest",)
+    # the plugin behind test_timeout_seconds, only where it is asked for (run-tests-uv)
+    args = config.pytest_args if pytest_args is None else pytest_args
+    if config.tests_enabled and "-p timeout" in " ".join(args):
+        runner_deps += ("pytest-timeout",)
     install = (
         "uv",
         "pip",
