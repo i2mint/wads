@@ -198,6 +198,17 @@ def test_star_leaves_dotfiles_out(repo, tmp_path, monkeypatch):
     assert _files_of_last_commit() == {"a b.txt", "-x.txt", "sub/.inner", "sub/c.txt"}
 
 
+def test_default_add_skips_ignored_release_files(repo):
+    (repo / ".gitignore").write_text("dist/\nnotes.txt\n")
+    (repo / "dist").mkdir()
+    (repo / "dist" / "release.whl").write_text("wheel")
+    (repo / "notes.txt").write_text("local notes")
+    (repo / "first.txt").write_text("new version")
+    _commit(repo)
+    assert _files_of_last_commit() == {"first.txt"}
+    assert git("rev-parse HEAD") == git("rev-parse @{u}")
+
+
 def test_what_to_add_takes_names_patterns_and_options(repo):
     for name in ("a.txt", "b.txt", "c.md", "d e.md", ".hidden"):
         (repo / name).write_text(name)

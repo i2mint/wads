@@ -468,7 +468,12 @@ def git_commit_and_push(
             print("Okay, I'll stop here.")
             return
     pkg_root = os.path.abspath(os.path.expanduser(pkg_dir))
-    ggit(["-C", pkg_root, "add", *split_command(what_to_add, folder=pkg_root)])
+    # Let Git match the default pattern so ignored paths aren't named explicitly.
+    # Like a shell's *, it skips dotfiles at the root but includes sub/.hidden.
+    if what_to_add == "*":
+        ggit(["-C", pkg_root, "add", "--", "[!.]*"])
+    else:
+        ggit(["-C", pkg_root, "add", *split_command(what_to_add, folder=pkg_root)])
 
     ggit("status")  # show status again
 
