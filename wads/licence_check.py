@@ -430,10 +430,15 @@ def declared_licence(
 _SPDX_OR = re.compile(r"\bOR\b")
 
 _SPLIT_REQUIREMENT = re.compile(r"[<>=!~\[; ()]")
-_EXTRA_MARKER = re.compile(r"""extra\s*==\s*["']([^"']+)["']""")
-#: The ``extra == "..."`` clauses alone; what remains of a marker after they are
-#: removed is an environment condition.
-_MARKER_WITHOUT_EXTRA = re.compile(r"""extra\s*==\s*["'][^"']+["']""")
+#: Bracketed extras immediately following a PEP 508 distribution name. Anchored
+#: to the start so brackets in direct URLs (e.g. IPv6 hosts) or markers are
+#: never mistaken for extras.
+_REQUIREMENT_EXTRAS = re.compile(
+    r"^\s*[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?\s*\[([^\]]*)\]"
+)
+_EXTRA_MARKER = re.compile(
+    r"""(?:\bextra\s*==\s*["']([^"']+)["']|["']([^"']+)["']\s*==\s*extra\b)"""
+)
 
 
 def normalise(name: str) -> str:
@@ -454,8 +459,28 @@ def requirement_name(requirement: str) -> str:
     return normalise(_SPLIT_REQUIREMENT.split(requirement.strip(), maxsplit=1)[0])
 
 
+def requirement_extras(requirement: str) -> tuple[str, ...]:
+    """The PEP 685 normalised extras requested on a requirement, in order.
+
+    >>> requirement_extras('uvicorn[standard]>=0.20; python_version >= "3.9"')
+    ('standard',)
+    >>> requirement_extras('httpx[http2, Socks_5]>=0.27')
+    ('http2', 'socks-5')
+    >>> requirement_extras('requests>=2')
+    ()
+    """
+    match = _REQUIREMENT_EXTRAS.match(requirement)
+    if not match:
+        return ()
+    return tuple(
+        dict.fromkeys(
+            normalise(extra) for extra in match.group(1).split(",") if extra.strip()
+        )
+    )
+
+
 def requirement_extra(requirement: str) -> str:
-    """The extra a requirement is conditional on, or ``''`` if it is a hard one.
+    """The first extra a requirement is conditional on, or ``''`` if hard.
 
     >>> requirement_extra('anthropic; extra == "vision"')
     'vision'
@@ -463,7 +488,22 @@ def requirement_extra(requirement: str) -> str:
     ''
     """
     found = _EXTRA_MARKER.search(requirement)
-    return found.group(1) if found else ""
+    return (found.group(1) or found.group(2)) if found else ""
+
+
+def _requirement_extra_markers(requirement: str) -> tuple[str, ...]:
+    """Every PEP 685 normalised ``extra == ...`` name gating ``requirement``.
+
+    Matches ``extra == "..."`` / ``"..." == extra`` clauses without evaluating
+    arbitrary boolean marker structure (e.g. ``and``/``or`` precedence or
+    ``extra !=``), keeping this module stdlib-only.
+    """
+    return tuple(
+        dict.fromkeys(
+            normalise(left or right)
+            for left, right in _EXTRA_MARKER.findall(requirement)
+        )
+    )
 
 
 def has_environment_marker(requirement: str, /) -> bool:
@@ -487,7 +527,7 @@ def has_environment_marker(requirement: str, /) -> bool:
     _, separator, marker = requirement.partition(";")
     if not separator:
         return False
-    return bool(_MARKER_WITHOUT_EXTRA.sub("", marker).strip(" \t()andor"))
+    return bool(_EXTRA_MARKER.sub("", marker).strip(" \t()andor"))
 
 
 def _wanted(extra: str, include_extras: Iterable[str]) -> bool:
@@ -495,7 +535,7 @@ def _wanted(extra: str, include_extras: Iterable[str]) -> bool:
     if not extra:
         return True
     wanted = tuple(include_extras)
-    return ALL_EXTRAS in wanted or extra in wanted
+    return ALL_EXTRAS in wanted or normalise(extra) in {normalise(w) for w in wanted}
 
 
 def _reachable(
@@ -506,31 +546,62 @@ def _reachable(
     include_extras: Iterable[str],
     follow_conditional: bool,
 ) -> set[str]:
-    """Names reachable from ``requirements``, optionally through marker-gated edges."""
-    seen: set[str] = set()
-    queue = [
-        r
-        for r in requirements
-        if _wanted(requirement_extra(r), include_extras)
-        and (follow_conditional or not has_environment_marker(r))
-    ]
-    while queue:
-        requirement = queue.pop()
+    """Names reachable from ``requirements``, optionally through marker-gated edges.
+
+    Tracks visited ``(name, active_extra)`` pairs rather than bare names: a
+    distribution can be reached bare first (``a``) and later with an extra
+    (``a[fast]``), and the second edge must still walk whatever ``a`` gates on
+    ``extra == "fast"`` without leaking ``fast`` to bare children of ``a``.
+    """
+    wanted_extras = tuple(include_extras)
+    seen_pairs: set[tuple[str, str]] = set()
+    seen_names: set[str] = set()
+    requires_cache: dict[str, Optional[list]] = {}
+    queue: list[tuple[str, str]] = []
+
+    def _enqueue(requirement: str) -> None:
         name = requirement_name(requirement)
-        if not name or name in seen:
+        if not name:
+            return
+        queue.append((name, ""))
+        for requested in requirement_extras(requirement):
+            queue.append((name, requested))
+
+    for requirement in requirements:
+        markers = _requirement_extra_markers(requirement)
+        if markers and not any(_wanted(m, wanted_extras) for m in markers):
             continue
-        seen.add(name)
-        try:
-            declared = read_requires(name) or []
-        except PackageNotFoundError:
+        if not follow_conditional and has_environment_marker(requirement):
+            continue
+        _enqueue(requirement)
+
+    while queue:
+        name, active_extra = queue.pop()
+        if (name, active_extra) in seen_pairs:
+            continue
+        seen_pairs.add((name, active_extra))
+        seen_names.add(name)
+        if name not in requires_cache:
+            try:
+                requires_cache[name] = read_requires(name) or []
+            except PackageNotFoundError:
+                requires_cache[name] = None
+        declared = requires_cache[name]
+        if not declared:
             continue
         for child in declared:
-            if not _wanted(requirement_extra(child), include_extras):
+            child_extras = _requirement_extra_markers(child)
+            if active_extra:
+                if active_extra not in child_extras:
+                    continue
+            elif child_extras and not any(
+                _wanted(e, wanted_extras) for e in child_extras
+            ):
                 continue
             if not follow_conditional and has_environment_marker(child):
                 continue
-            queue.append(child)
-    return seen
+            _enqueue(child)
+    return seen_names
 
 
 class ClosureWalk(NamedTuple):
@@ -596,8 +667,9 @@ def closure(
     downstream consumer inherits.
 
     By default the walk skips requirements gated on ``extra == "..."``, because
-    a bare install does not take them. ``include_extras=('*',)`` takes all of
-    them; a tuple of names takes those.
+    a bare install does not take them -- unless a requirement explicitly asks
+    for that extra in brackets (e.g. ``a[fast]``). ``include_extras=('*',)``
+    takes all extras; a tuple of names takes those.
 
     >>> tree = {
     ...     'citeget': ['html2text', 'requests', 'pytest; extra == "test"'],
@@ -607,6 +679,8 @@ def closure(
     ... }
     >>> closure(['citeget'], read_requires=tree.get)
     ('certifi', 'citeget', 'html2text', 'requests')
+    >>> closure(['citeget[test]'], read_requires=tree.get)
+    ('certifi', 'citeget', 'html2text', 'pytest', 'requests')
     >>> closure(['citeget'], read_requires=tree.get, include_extras=('test',))
     ('certifi', 'citeget', 'html2text', 'pytest', 'requests')
 
