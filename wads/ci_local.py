@@ -455,6 +455,10 @@ def _leg_steps(
     pytest with ``pytest_args`` (default: the config's) when tests are on."""
     python = venv_python(venv, platform=platform)
     runner_deps = ("pytest", "pytest-cov") if config.coverage_enabled else ("pytest",)
+    # the plugin behind test_timeout_seconds, only where it is asked for (run-tests-uv)
+    args = config.pytest_args if pytest_args is None else pytest_args
+    if config.tests_enabled and "-p timeout" in " ".join(args):
+        runner_deps += ("pytest-timeout",)
     install = (
         "uv",
         "pip",
@@ -491,10 +495,6 @@ def _leg_steps(
         )
     if config.tests_enabled:
         activated = _activated(venv, platform=platform)
-        test_argv = pytest_argv(config, repo=repo, pytest_args=pytest_args)
-        # as run-tests-uv: the plugin only where a time limit is asked for
-        if any("--timeout=" in arg for arg in test_argv):
-            runner_deps += ("pytest-timeout",)
         steps += [
             Step(
                 f"{label}: install pytest",
@@ -515,7 +515,7 @@ def _leg_steps(
                     # into a test path.
                     "--basetemp",
                     PYTEST_BASETEMP,
-                    *test_argv,
+                    *pytest_argv(config, repo=repo, pytest_args=pytest_args),
                 ),
                 # The venv activated, as run-tests-uv does: a test that shells out to
                 # `python` or `uv pip` reaches this venv, not the dev shell's (#194).

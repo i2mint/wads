@@ -5,6 +5,7 @@ that a doctest that hangs fails instead of holding the job. One that sets neithe
 arguments, and the steps, it had before.
 """
 
+import json
 import os
 import re
 import shlex
@@ -26,7 +27,9 @@ from wads.ci_local import plan_ci_local, pytest_argv
 WADS_ROOT = Path(__file__).resolve().parents[2]
 ACTION = WADS_ROOT / "actions" / "run-tests-uv" / "action.yml"
 READER = WADS_ROOT / "wads" / "scripts" / "read_ci_config.py"
+PLUGIN = ["-p", "timeout"]
 LIMIT = f"--timeout={DFLT_TEST_TIMEOUT_SECONDS}"
+ON = "package_doctests = true"
 DFLT_ARGS = ["-v", "--tb=short"]
 
 
@@ -62,6 +65,8 @@ def _args(root, **options) -> list:
         ("package_doctests = false", DFLT_ARGS),
         ('pytest_args = ["-x", "tests"]', ["-x", "tests"]),
         ("pytest_args = []", []),
+        ('pytest_args = ["--timeout=60"]', ["--timeout=60"]),  # its own affair
+        ("package_doctests = true\nenabled = false", DFLT_ARGS),  # no tests at all
     ],
 )
 def test_without_the_opt_in_the_arguments_are_the_repositorys_own(
@@ -69,18 +74,18 @@ def test_without_the_opt_in_the_arguments_are_the_repositorys_own(
 ):
     config = CIConfig.from_file(_repo(tmp_path, testing=testing))
     assert config.pytest_args == expected
-    assert "--timeout" not in " ".join(pytest_argv(config, repo=tmp_path))
+    assert "timeout" not in pytest_argv(config, repo=tmp_path)
     steps = plan_ci_local(tmp_path, config=config)
     assert not any("pytest-timeout" in step.argv for step in steps if step.argv)
 
 
-def test_the_plugin_step_is_the_only_new_one_and_needs_a_time_limit():
+def test_the_plugin_step_is_the_only_new_one_and_needs_the_marker():
     steps = yaml.safe_load(ACTION.read_text(encoding="utf-8"))["runs"]["steps"]
     assert [s["name"] for s in steps if "timeout" in str(s)] == [
         "Install pytest-timeout"
     ]
     (step,) = [s for s in steps if s["name"] == "Install pytest-timeout"]
-    assert step["if"] == "${{ contains(inputs.pytest-args, '--timeout=') }}"
+    assert step["if"] == "${{ contains(inputs.pytest-args, '-p timeout') }}"
 
 
 # --------------------------------------------------------------------------------------
@@ -93,7 +98,6 @@ def test_the_plugin_step_is_the_only_new_one_and_needs_a_time_limit():
         ('testpaths = ["tests"]', "tests my_pkg"),
         ('testpaths = "tests other"', "tests other my_pkg"),
         ('testpaths = ["tests", "my_pkg/tests"]', "tests my_pkg"),  # inside: once
-        ('testpaths = ["my dir", "tests*"]', "'my dir' 'tests*' my_pkg"),
         ('testpaths = ["my_pkg_tests"]', "my_pkg_tests my_pkg"),  # not inside
         ('testpaths = ["my_pkg"]', None),
         ('testpaths = ["./my_pkg/", "tests"]', None),
@@ -102,16 +106,47 @@ def test_the_plugin_step_is_the_only_new_one_and_needs_a_time_limit():
     ],
 )
 def test_the_package_joins_the_paths_pytest_collects(tmp_path, pytest_table, testpaths):
-    args = _args(tmp_path, testing="package_doctests = true", pytest_table=pytest_table)
+    args = _args(tmp_path, testing=ON, pytest_table=pytest_table)
     added = ["-o", f"testpaths={testpaths}"] if testpaths else []
-    assert args == [*added, LIMIT, *DFLT_ARGS]
+    assert args == [*added, *PLUGIN, LIMIT, *DFLT_ARGS]
 
 
-def test_a_path_in_pytest_args_replaces_testpaths_so_the_package_is_named_there(
-    tmp_path,
+@pytest.mark.parametrize(
+    "pytest_args, pytest_table",
+    [
+        (["-x", "tests"], ""),
+        (["-v tests"], ""),
+        (["tests/test_*.py"], ""),
+        (["tests/test_it.py::test_it"], ""),
+        (["-c", "other.ini"], ""),
+        (["-cother.ini"], ""),
+        (["--config-file=other.ini"], ""),
+        (["-o testpaths=tests"], ""),
+        (["--override-ini=testpaths=tests"], ""),
+        ([], 'addopts = "-v tests"'),
+        ([], 'addopts = ["-v", "tests"]'),
+        ([], 'testpaths = ["my tests"]'),  # these go through a shell
+        ([], 'testpaths = ["te*"]'),
+        ([], 'testpaths = ["$HOME"]'),
+        ([], 'testpaths = ["my_pkg/m.py"]'),
+    ],
+)
+def test_the_opt_in_is_refused_where_it_might_do_nothing(
+    tmp_path, pytest_args, pytest_table
 ):
-    testing = 'package_doctests = true\npytest_args = ["-x", "tests"]'
-    assert _args(tmp_path, testing=testing) == ["my_pkg", LIMIT, "-x", "tests"]
+    testing = f"{ON}\npytest_args = {json.dumps(pytest_args)}"
+    config = CIConfig.from_file(
+        _repo(tmp_path, testing=testing, pytest_table=pytest_table)
+    )
+    with pytest.raises(CIConfigError, match="package_doctests: .*test_timeout_seconds"):
+        config.pytest_args
+
+
+def test_options_and_their_values_are_not_paths(tmp_path):
+    testing = f'{ON}\npytest_args = ["-k", "tests", "-n", "2", "--cov=my_pkg", "-rs"]'
+    table = 'testpaths = ["tests"]\naddopts = "-m tests --ignore tests/x.py"'
+    args = _args(tmp_path, testing=testing, pytest_table=table)
+    assert args[:2] == ["-o", "testpaths=tests my_pkg"]
 
 
 def test_a_src_layout_and_a_named_package_are_found(tmp_path):
@@ -130,19 +165,20 @@ def test_a_src_layout_and_a_named_package_are_found(tmp_path):
     "testing, pytest_table, limits",
     [
         ("test_timeout_seconds = 20", "", ["--timeout=20"]),  # without the doctests
-        ("package_doctests = true\ntest_timeout_seconds = 20", "", ["--timeout=20"]),
-        # the repository's own limits win: its pytest config's, and its last argument
-        ("package_doctests = true", "timeout = 9", ["--timeout=9"]),
-        (
-            'package_doctests = true\npytest_args = ["--timeout=5"]',
-            "",
-            [LIMIT, "--timeout=5"],
-        ),
+        (f"{ON}\ntest_timeout_seconds = 20", "", ["--timeout=20"]),
+        (f"{ON}\ntest_timeout_seconds = 20", "timeout = 9", ["--timeout=20"]),
+        # unset, a limit the repository's own pytest settings have is kept
+        (ON, "timeout = 9", []),
+        (ON, "timeout = 0", []),
+        (ON, 'addopts = "--timeout 9"', []),
+        (f'{ON}\npytest_args = ["--timeout=5"]', "", ["--timeout=5"]),
+        (ON, "", [LIMIT]),
     ],
 )
 def test_the_time_limit(tmp_path, testing, pytest_table, limits):
     args = _args(tmp_path, testing=testing, pytest_table=pytest_table)
     assert [a for a in args if a.startswith("--timeout")] == limits
+    assert args[args.index("-p") :][:2] == PLUGIN
 
 
 @pytest.mark.parametrize(
@@ -164,13 +200,14 @@ def test_an_invalid_setting_is_refused(tmp_path, testing, says):
 def test_the_opt_in_is_refused_where_it_could_not_work(tmp_path):
     on = "package_doctests = true"
     no_package = _repo(tmp_path / "a", testing=on, pkg="elsewhere")
-    with pytest.raises(CIConfigError, match="my-pkg.*testpaths"):
+    with pytest.raises(CIConfigError, match="my-pkg.*project_name"):
         CIConfig.from_file(no_package).pytest_args
 
 
 @pytest.mark.parametrize(
     "name, text, in_pyproject, refused",
     [
+        ("pytest.toml", "", True, True),
         ("pytest.ini", "", True, True),  # read before pyproject.toml, even empty
         (".pytest.ini", "[pytest]\n", True, True),
         ("tox.ini", "[pytest]\ntestpaths = tests\n", False, True),
@@ -222,7 +259,7 @@ def test_the_warning_names_the_opt_in_and_stops_with_it(tmp_path):
     assert read(_repo(tmp_path / "off")) == (True, "pytest-args=-v --tb=short")
     assert read(_repo(tmp_path / "on", testing="package_doctests = true")) == (
         False,
-        f"pytest-args=-o 'testpaths=tests my_pkg' {LIMIT} -v --tb=short",
+        f"pytest-args=-o 'testpaths=tests my_pkg' -p timeout {LIMIT} -v --tb=short",
     )
 
 
@@ -242,6 +279,36 @@ def test_ci_local_installs_the_plugin_and_passes_the_same_arguments(tmp_path):
     tests = next(s for n, s in steps.items() if n.endswith(": tests"))
     assert "pytest-timeout" in install.argv
     assert "testpaths=tests my_pkg" in tests.argv and LIMIT in tests.argv
+
+
+@pytest.mark.parametrize(
+    "own, plugin", [("", True), ("pytest_args = ['tests']", False)]
+)
+def test_ci_local_resolves_the_plugin_together_with_the_pins(tmp_path, own, plugin):
+    """An old pinned pytest is not replaced by the one a new plugin wants."""
+    pinned = (
+        f"[[tool.wads.ci.testing.pinned]]\nname = 'old'\nrequirements = ['a==1']\n{own}"
+    )
+    root = _repo(tmp_path, testing=f"{ON}\n{pinned}")
+    steps = plan_ci_local(root, config=CIConfig.from_file(root))
+    (install,) = [s for s in steps if s.argv and "a==1" in s.argv]
+    assert ("pytest-timeout" in install.argv) is plugin
+
+
+@pytest.mark.skipif(os.name == "nt", reason="fake uv is a bash script")
+def test_the_action_adds_the_plugin_to_the_pytest_that_is_there(tmp_path):
+    steps = yaml.safe_load(ACTION.read_text(encoding="utf-8"))["runs"]["steps"]
+    (script,) = [s["run"] for s in steps if s["name"] == "Install pytest-timeout"]
+    bin_dir = tmp_path / ".venv" / "bin"
+    bin_dir.mkdir(parents=True)
+    (bin_dir / "activate").write_text(f'PATH="{bin_dir}:$PATH"\n')
+    (bin_dir / "uv").write_text('#!/bin/bash\necho "$@" > uv.log\n')
+    (bin_dir / "python").write_text("#!/bin/bash\necho 6.2.5\n")
+    for tool in bin_dir.glob("[up]*"):
+        tool.chmod(0o755)
+    subprocess.run(["bash", "-e", "-c", script], cwd=tmp_path, check=True)
+    log = (tmp_path / "uv.log").read_text()
+    assert log == "pip install pytest-timeout pytest==6.2.5\n"
 
 
 # --------------------------------------------------------------------------------------
@@ -307,9 +374,10 @@ def test_the_repositorys_own_doctest_flags_are_kept(tmp_path, own):
         testing="package_doctests = true",
         pytest_table='testpaths = ["tests"]' + flags,
     )
-    # passes with NORMALIZE_WHITESPACE only
+    # passes with NORMALIZE_WHITESPACE only, which is not among wads' default flags
     (root / "my_pkg" / "m.py").write_text('"""\n>>> print("a  b")\na b\n"""\n')
-    assert (_run_action(root).returncode == 0) is own
+    result = "PASSED" if own else "FAILED"
+    assert f"my_pkg/m.py::my_pkg.m {result}" in _run_action(root).stdout
 
 
 @posix

@@ -49,10 +49,11 @@ runs:
           uv pip install pytest
         fi
 
-    # The plugin behind [tool.wads.ci.testing].test_timeout_seconds, which arrives in
-    # pytest-args (i2mint/wads#56). Skipped where no time limit is set.
+    # The plugin behind [tool.wads.ci.testing].test_timeout_seconds and package_doctests
+    # (i2mint/wads#56), which put `-p timeout` in pytest-args. Skipped otherwise. The
+    # installed pytest stays: a pinned leg may have an old one.
     - name: Install pytest-timeout
-      if: ${{ contains(inputs.pytest-args, '--timeout=') }}
+      if: ${{ contains(inputs.pytest-args, '-p timeout') }}
       shell: bash
       run: |
         if [ -f ".venv/bin/activate" ]; then
@@ -60,7 +61,9 @@ runs:
         elif [ -f ".venv/Scripts/activate" ]; then
           source .venv/Scripts/activate
         fi
-        uv pip install pytest-timeout
+        PY=python; command -v python >/dev/null 2>&1 || PY=python3
+        PYTEST_VERSION=$("$PY" -c 'import pytest; print(pytest.__version__)')
+        uv pip install pytest-timeout "pytest==${PYTEST_VERSION%$'\r'}"
 
     - name: Pre-test commands
       shell: bash

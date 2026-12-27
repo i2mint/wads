@@ -137,6 +137,9 @@ doctest_optionflags = ["NORMALIZE_WHITESPACE", "ELLIPSIS"]
 # wads's own test suite exercises the full creation/publish flow (e.g. building
 # a generated package), so CI must install the heavier `create` extra in
 # addition to the light core. Consumed by the reusable workflow via
-# read-ci-config -> install-deps-uv (.[create,test]). `test` has pytest-timeout, for the
-# tests that run the run-tests-uv action's own script.
-extras = "create,test"
+# read-ci-config -> install-deps-uv (.[create]).
+extras = "create"
+
+[tool.wads.ci.commands]
+# For the tests that run the run-tests-uv action's own script (test_package_doctests.py).
+pre_test = ["uv pip install pytest-timeout"]

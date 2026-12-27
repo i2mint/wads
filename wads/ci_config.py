@@ -812,18 +812,27 @@ class CIConfig:
         ``package_doctests`` and ``test_timeout_seconds`` add (nothing by default).
 
         Each one is a piece of shell text: CI joins them with spaces and evaluates them.
+        ``-p timeout`` is what tells ``run-tests-uv`` to install ``pytest-timeout``.
 
         >>> cfg = lambda t: CIConfig({"tool": {"wads": {"ci": {"testing": t}}}})
         >>> cfg({}).pytest_args
         ['-v', '--tb=short']
         >>> cfg({"test_timeout_seconds": 60, "pytest_args": ["-x"]}).pytest_args
-        ['--timeout=60', '-x']
+        ['-p timeout', '--timeout=60', '-x']
         """
         own = self.testing_config.get("pytest_args", ["-v", "--tb=short"])
-        added = self._package_doctest_args()
-        if self.test_timeout_seconds is not None:
-            added.append(f"--timeout={self.test_timeout_seconds}")
-        return [*added, *own] if added else own
+        limit, doctests = self.test_timeout_seconds, self.package_doctests
+        if not self.tests_enabled or not (limit or doctests):
+            return own
+        given = _pytest_tokens(self.data, own)
+        added = self._package_testpaths(given) if doctests else []
+        added.append("-p timeout")
+        has_limit = _pytest_ini(self.data).get("timeout") is not None or any(
+            token.split("=")[0] == "--timeout" for token in given
+        )
+        if limit or not has_limit:
+            added.append(f"--timeout={limit or DFLT_TEST_TIMEOUT_SECONDS}")
+        return [*added, *own]
 
     @property
     def package_doctests(self) -> bool:
@@ -841,58 +850,60 @@ class CIConfig:
 
     @property
     def test_timeout_seconds(self) -> Optional[int]:
-        """Seconds one test may take before it fails (``pytest-timeout``), or ``None``.
+        """Seconds one test may take before it fails (``pytest-timeout``); ``None``: unset.
 
-        ``[tool.wads.ci.testing].test_timeout_seconds``. Unset, there is no limit, except
-        with ``package_doctests``: then pytest's own ``timeout`` setting, else
+        Unset, there is no limit, except with ``package_doctests``: then the repo's own
+        (``timeout`` or ``--timeout`` in its pytest settings), else
         :data:`DFLT_TEST_TIMEOUT_SECONDS`.
         """
         value = self.testing_config.get("test_timeout_seconds")
-        if value is None:
-            if not self.package_doctests:
-                return None
-            return _pytest_ini(self.data).get("timeout") or DFLT_TEST_TIMEOUT_SECONDS
-        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        if value is not None and (type(value) is not int or value <= 0):
             raise CIConfigError(
                 "[tool.wads.ci.testing].test_timeout_seconds must be a positive "
                 f"integer, got {value!r}"
             )
         return value
 
-    def _package_doctest_args(self) -> list[str]:
-        """What makes pytest collect the package's directory next to what it collects now.
+    def _package_testpaths(self, given: list[str]) -> list[str]:
+        """The ``testpaths`` override that adds the package to the repo's own entries.
 
-        ``-o testpaths=...`` rather than paths, so that pytest keeps reading the repo's
-        entries its own way (globs, one that does not exist). A path in ``pytest_args``
-        replaces ``testpaths``, so there the package is one more path.
+        Raises where the override would not, or not surely, have the package collected
+        next to all that is collected now; ``given`` is what else pytest is told.
         """
-        if not self.package_doctests:
-            return []
-        root = self._root or Path(".")
-        if elsewhere := _pytest_settings_elsewhere(self.data, root):
+
+        def refuse(why: str):
             raise CIConfigError(
-                "[tool.wads.ci.testing].package_doctests reads testpaths from "
-                f"[tool.pytest.ini_options], but here pytest reads {elsewhere}: move "
-                "the settings, or name the package in testpaths there and set "
+                f"[tool.wads.ci.testing].package_doctests: {why}. Remove it, and instead "
+                "name the package where pytest gets its paths and set "
                 "test_timeout_seconds"
             )
+
+        root = self._root or Path(".")
+        if elsewhere := _pytest_settings_elsewhere(self.data, root):
+            refuse(f"pytest reads {elsewhere}, not [tool.pytest.ini_options]")
         package = _norm_path(self.project_name)
         if not package or not (root / package).is_dir():
-            raise CIConfigError(
-                "[tool.wads.ci.testing].package_doctests: no package directory "
-                f"{self.project_name!r}; set [tool.wads.ci].project_name to it, or name "
-                "it in testpaths and set test_timeout_seconds"
+            refuse(
+                f"no package directory {self.project_name!r} (another name goes in "
+                "[tool.wads.ci].project_name)"
             )
-        given = pytest_arg_paths(self.data, root)
+        for token in given:
+            if re.match(r"-c|--config-file\b|(-o|--override-ini=)?testpaths=", token):
+                refuse(f"the pytest arguments have {token!r}")
+        for path in _positional_args(given):
+            if (root / path.split("::")[0]).exists() or re.search(r"[/*]|\.py$", path):
+                refuse(f"the pytest arguments name a path, {path!r}")
         testpaths = _testpaths(self.data)
-        if any(_is_under(package, path) for path in given or testpaths):
-            return []
-        if given:
-            return [shlex.quote(package)]
-        if not testpaths:  # pytest collects the whole repository
-            return []
-        others = [path for path in testpaths if not _is_under(path, package)]
-        return ["-o", shlex.quote(f"testpaths={shlex.join([*others, package])}")]
+        if not testpaths or any(_is_under(package, path) for path in testpaths):
+            return []  # collected already
+        for path in (*testpaths, package):
+            if not re.fullmatch(r"[\w./-]+", path):  # it goes through a shell
+                refuse(f"the path {path!r} is not made of letters, digits and _ . / -")
+        inside = [path for path in testpaths if _is_under(path, package)]
+        if files := [path for path in inside if (root / path).is_file()]:
+            refuse(f"testpaths names a file of the package, {files[0]!r}")
+        others = [path for path in testpaths if path not in inside]
+        return [f"-o 'testpaths={' '.join([*others, package])}'"]
 
     @property
     def coverage_enabled(self) -> bool:
@@ -1644,8 +1655,40 @@ def _pytest_settings_elsewhere(data: dict, root: Path) -> str:
 
 def _testpaths(data: dict) -> list[str]:
     """The entries of ``[tool.pytest.ini_options].testpaths`` (a list, or one string)."""
-    testpaths = _pytest_ini(data).get("testpaths") or []
-    return testpaths.split() if isinstance(testpaths, str) else list(testpaths)
+    testpaths = _pytest_ini(data).get("testpaths")
+    if isinstance(testpaths, str):
+        return testpaths.split()
+    return [str(t) for t in testpaths] if isinstance(testpaths, list) else []
+
+
+def _pytest_tokens(data: dict, pytest_args) -> list[str]:
+    """Every argument pytest gets from the repo: its ``addopts``, then ``pytest_args``."""
+    tokens = []
+    for args in (_pytest_ini(data).get("addopts") or [], pytest_args):
+        text = args if isinstance(args, str) else " ".join(map(str, args))
+        try:
+            tokens += shlex.split(text)
+        except ValueError:  # unbalanced quotes
+            tokens += text.split()
+    return tokens
+
+
+def _positional_args(args) -> list[str]:
+    """The arguments that are neither a pytest option nor an option's value.
+
+    >>> _positional_args(["-v", "-k", "expr", "tests", "--cov=pkg", 3])
+    ['tests']
+    """
+    found, skip_next = [], False
+    for arg in args:
+        if skip_next:
+            skip_next = False
+        elif isinstance(arg, str):
+            if arg.startswith("-"):
+                skip_next = arg in _PYTEST_VALUE_OPTIONS
+            else:
+                found.append(arg)
+    return found
 
 
 def _is_under(path: str, parent: str) -> bool:
@@ -1773,16 +1816,8 @@ def pytest_arg_paths(data: dict, repo_dir: str | Path = ".") -> list[str]:
             args = shlex.split(args)
         except ValueError:  # unbalanced quotes: fall back as pytest_doctest_flags does
             args = args.split()
-    paths, skip_next = [], False
-    for arg in args if isinstance(args, list) else []:
-        if skip_next:
-            skip_next = False
-            continue
-        if not isinstance(arg, str):
-            continue
-        if arg.startswith("-"):
-            skip_next = arg in _PYTEST_VALUE_OPTIONS
-            continue
+    paths = []
+    for arg in _positional_args(args if isinstance(args, list) else []):
         target = arg.split("::")[0].replace("\\", "/")
         full = repo / target
         if not full.exists():
