@@ -34,12 +34,10 @@ wads.npm\_sitting
       estimate_minutes
       fetch_package
       look
-      matches
       not_ready
       npm_problem
       npm_sitting
       parse_plan
-      parse_trust_list
       plain_text
       read_plan
       read_sources

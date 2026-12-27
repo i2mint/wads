@@ -88,12 +88,10 @@ package that is not on npm yet.
 | [`estimate_minutes`](#wads.npm_sitting.estimate_minutes)(\*, uploads, attaches)          | Rough length of the sitting, builds included and the 2FA box ticked.                                                           |
 | [`fetch_package`](#wads.npm_sitting.fetch_package)(name)                              | npm's public document of a package, `None` when the name is not there.                                                         |
 | [`look`](#wads.npm_sitting.look)(plan, \*[, run, fetch, by_hand])            | An [`Item`](#wads.npm_sitting.Item) per package of the plan; nothing here needs an npm login.             |
-| [`matches`](#wads.npm_sitting.matches)(entry, publisher)                        | Whether a listed publisher is the one this workflow presents to npm.                                                           |
 | [`not_ready`](#wads.npm_sitting.not_ready)(package, source)                       | Why a release of `package` could not succeed now, else `""`.                                                                   |
 | [`npm_problem`](#wads.npm_sitting.npm_problem)(result)                              | Why an npm call failed, in words; `""` when it did not.                                                                        |
 | [`npm_sitting`](#wads.npm_sitting.npm_sitting)(plan, \*[, dry_run, check, by_hand]) | Do what npm needs its account owner for, in one sitting: first uploads and publishers.                                         |
 | [`parse_plan`](#wads.npm_sitting.parse_plan)(text)                                 | The plan in a TOML text; a mistake in it is a `ValueError` naming the package.                                                 |
-| [`parse_trust_list`](#wads.npm_sitting.parse_trust_list)(text)                           | The publishers in the text of `npm trust list` (`key: value` lines).                                                           |
 | [`plain_text`](#wads.npm_sitting.plain_text)(shown)                                | What a terminal was sent, without control sequences, spinner frames and returns.                                               |
 | [`read_plan`](#wads.npm_sitting.read_plan)(source, \*[, run])                     | The plan at a local path, or at `owner/repo:path` on GitHub (read with `gh`).                                                  |
 | [`read_sources`](#wads.npm_sitting.read_sources)(packages, \*[, run])                | [`Source`](#wads.npm_sitting.Source) per package name, in one GraphQL call plus one per re-run.             |
@@ -376,13 +374,6 @@ An [`Item`](#wads.npm_sitting.Item) per package of the plan; nothing here needs 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Item`](#wads.npm_sitting.Item)]
 
-### wads.npm_sitting.matches(entry, publisher)
-
-Whether a listed publisher is the one this workflow presents to npm.
-
-* **Return type:**
-  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
-
 ### wads.npm_sitting.not_ready(package, source)
 
 Why a release of `package` could not succeed now, else `""`.
@@ -416,18 +407,6 @@ The plan in a TOML text; a mistake in it is a `ValueError` naming the package.
 
 * **Return type:**
   [`Plan`](#wads.npm_sitting.Plan)
-
-### wads.npm_sitting.parse_trust_list(text)
-
-The publishers in the text of `npm trust list` (`key: value` lines).
-
-```pycon
->>> parse_trust_list("type: github\nid: 1\nfile: ci.yml\nrepository: o/r\n")
-[{'type': 'github', 'id': '1', 'file': 'ci.yml', 'repository': 'o/r'}]
-```
-
-* **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### wads.npm_sitting.plain_text(shown)
 

@@ -24,8 +24,10 @@ wads.npm\_trust
       is_monorepo_reusable
       is_on_npm
       job_calls
+      matches
       npm_trust
       packages_of
+      parse_trust_list
       preflight
       publish_calls
       render_rows

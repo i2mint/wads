@@ -1241,59 +1241,58 @@
 
 
 
-<span class="n">_TOKEN_SPLIT</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"""[\s,"'\[\]</span><span class="si">{}</span><span class="s2">:=()]+"""</span><span class="p">)</span>
+<div class="viewcode-block" id="parse_trust_list">
+<a class="viewcode-back" href="../../_autosummary/wads.npm_trust.html#wads.npm_trust.parse_trust_list">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">parse_trust_list</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The publishers in the text of ``npm trust list`` (``key: value`` lines).</span>
+
+<span class="sd">    &gt;&gt;&gt; parse_trust_list("type: github\\nid: 1\\nfile: ci.yml\\nrepository: o/r\\n")</span>
+<span class="sd">    [{'type': 'github', 'id': '1', 'file': 'ci.yml', 'repository': 'o/r'}]</span>
+<span class="sd">    """</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
+        <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span>
+            <span class="sa">r</span><span class="s2">"^(type|id|file|repository|environment|permissions): (.+)$"</span><span class="p">,</span> <span class="n">line</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">match</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"type"</span><span class="p">:</span>
+            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">({})</span>
+        <span class="k">if</span> <span class="n">found</span><span class="p">:</span>
+            <span class="n">found</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">found</span></div>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_listing_entries</span><span class="p">(</span><span class="n">listing</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">set</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""One set of exact tokens per entry of an ``npm trust list`` text (JSON or lines)."""</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">strings</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-            <span class="k">return</span> <span class="nb">set</span><span class="p">()</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="o">*</span><span class="nb">map</span><span class="p">(</span><span class="n">strings</span><span class="p">,</span> <span class="n">value</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span> <span class="k">if</span> <span class="n">value</span> <span class="k">else</span> <span class="nb">set</span><span class="p">()</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-            <span class="k">return</span> <span class="nb">set</span><span class="p">()</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="o">*</span><span class="nb">map</span><span class="p">(</span><span class="n">strings</span><span class="p">,</span> <span class="n">value</span><span class="p">))</span> <span class="k">if</span> <span class="n">value</span> <span class="k">else</span> <span class="nb">set</span><span class="p">()</span>
-        <span class="k">return</span> <span class="p">{</span><span class="n">value</span><span class="p">}</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">set</span><span class="p">()</span>
+<div class="viewcode-block" id="matches">
+<a class="viewcode-back" href="../../_autosummary/wads.npm_trust.html#wads.npm_trust.matches">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">matches</span><span class="p">(</span><span class="n">entry</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">publisher</span><span class="p">:</span> <span class="n">Publisher</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Whether a listed publisher is the one this workflow presents to npm."""</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"github"</span>
+        <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"repository"</span><span class="p">)</span> <span class="o">==</span> <span class="n">publisher</span><span class="o">.</span><span class="n">repo</span>
+        <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"file"</span><span class="p">)</span> <span class="o">==</span> <span class="n">publisher</span><span class="o">.</span><span class="n">workflow</span>
+        <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"environment"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="o">==</span> <span class="n">publisher</span><span class="o">.</span><span class="n">environment</span>
+        <span class="ow">and</span> <span class="s2">"publish"</span> <span class="ow">in</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"permissions"</span><span class="p">,</span> <span class="s2">"publish"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">", "</span><span class="p">)</span>
+    <span class="p">)</span></div>
 
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">listing</span><span class="p">)</span>
-    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">[</span>
-            <span class="nb">set</span><span class="p">(</span><span class="n">_TOKEN_SPLIT</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">line</span><span class="p">))</span>
-            <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">listing</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
-            <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-        <span class="p">]</span>
-    <span class="n">entries</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">data</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span>
-        <span class="k">else</span> <span class="nb">next</span><span class="p">((</span><span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">list</span><span class="p">)),</span> <span class="p">[</span><span class="n">data</span><span class="p">])</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
-        <span class="k">else</span> <span class="p">[</span><span class="n">data</span><span class="p">]</span>
-    <span class="p">)</span>
-    <span class="k">return</span> <span class="p">[</span><span class="n">strings</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="has_trust">
 <a class="viewcode-back" href="../../_autosummary/wads.npm_trust.html#wads.npm_trust.has_trust">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">has_trust</span><span class="p">(</span><span class="n">listing</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">publisher</span><span class="p">:</span> <span class="n">Publisher</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Whether an ``npm trust list`` text has an entry naming exactly this repo and workflow.</span>
+<span class="w">    </span><span class="sd">"""Whether an ``npm trust list`` text lists ``publisher``, with the right to publish.</span>
 
-<span class="sd">    Whole tokens only, so ``o/rr`` or ``release.yml.bak`` never stand in for ``o/r`` or</span>
-<span class="sd">    ``release.yml``.</span>
+<span class="sd">    A publisher that npm let expire may still be listed: npm does not say which ones have.</span>
 
 <span class="sd">    &gt;&gt;&gt; p = Publisher("pkg", "o/r", "release.yml")</span>
-<span class="sd">    &gt;&gt;&gt; has_trust("github  o/r  release.yml", p)</span>
+<span class="sd">    &gt;&gt;&gt; has_trust("type: github\\nfile: release.yml\\nrepository: o/r\\n", p)</span>
 <span class="sd">    True</span>
-<span class="sd">    &gt;&gt;&gt; has_trust("github  o/rr  release.yml.bak", p)</span>
+<span class="sd">    &gt;&gt;&gt; has_trust("type: github\\nfile: release.yml.bak\\nrepository: o/r\\n", p)</span>
 <span class="sd">    False</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">listing</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">False</span>
-    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span>
-        <span class="n">publisher</span><span class="o">.</span><span class="n">repo</span> <span class="ow">in</span> <span class="n">entry</span>
-        <span class="ow">and</span> <span class="n">publisher</span><span class="o">.</span><span class="n">workflow</span> <span class="ow">in</span> <span class="n">entry</span>
-        <span class="ow">and</span> <span class="p">(</span><span class="ow">not</span> <span class="n">publisher</span><span class="o">.</span><span class="n">environment</span> <span class="ow">or</span> <span class="n">publisher</span><span class="o">.</span><span class="n">environment</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">_listing_entries</span><span class="p">(</span><span class="n">listing</span><span class="p">)</span>
-    <span class="p">)</span></div>
+    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">matches</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="n">publisher</span><span class="p">)</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">parse_trust_list</span><span class="p">(</span><span class="n">listing</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">))</span></div>
 
 
 
@@ -1565,7 +1564,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=ce96a5a1"></script>
+</div><script src="../../_static/documentation_options.js?v=26b5e411"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

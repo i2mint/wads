@@ -5,19 +5,17 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-27 09:04 UTC** from commit <a href="https://github.com/i2mint/wads/commit/e235f17c87b8db0992e8ad7c93f370d2833f0b50"><code>e235f17</code></a> on branch <code>master</code>, for **wads 0.2.143** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-27 09:46 UTC** from commit <a href="https://github.com/i2mint/wads/commit/43526cc00fe67dd9503d9c9210fdc1c2ba543c48"><code>43526cc</code></a> on branch <code>master</code>, for **wads 0.2.144** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.143) is behind the latest release on PyPI (0.2.144): `pip install wads` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/wads/commit/e235f17c87b8db0992e8ad7c93f370d2833f0b50"><code>e235f17c87b8db0992e8ad7c93f370d2833f0b50</code></a> |
+| Commit | <a href="https://github.com/i2mint/wads/commit/43526cc00fe67dd9503d9c9210fdc1c2ba543c48"><code>43526cc00fe67dd9503d9c9210fdc1c2ba543c48</code></a> |
 | Branch | <code>master</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,9 +26,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>i2mint/wads</code> |
-| Run | <a href="https://github.com/i2mint/wads/actions/runs/52084892526">52084892526</a> |
+| Run | <a href="https://github.com/i2mint/wads/actions/runs/52089634797">52089634797</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>e235f17c87b8db0992e8ad7c93f370d2833f0b50</code> (in the history of the built commit) |
+| Event commit | <code>43526cc00fe67dd9503d9c9210fdc1c2ba543c48</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +53,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/wads/0.2.144/">0.2.144</a>, newer than the documented version (0.2.143).
+Latest release: <a href="https://pypi.org/project/wads/0.2.144/">0.2.144</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout e235f17c87b8db0992e8ad7c93f370d2833f0b50
+git checkout 43526cc00fe67dd9503d9c9210fdc1c2ba543c48
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -385,6 +385,8 @@
     <span class="n">WORKFLOWS_DIR</span><span class="p">,</span>
     <span class="n">Publisher</span><span class="p">,</span>
     <span class="n">check_publisher</span><span class="p">,</span>
+    <span class="n">matches</span><span class="p">,</span>
+    <span class="n">parse_trust_list</span><span class="p">,</span>
     <span class="n">subprocess_run</span><span class="p">,</span>
     <span class="n">trust_command</span><span class="p">,</span>
 <span class="p">)</span>
@@ -1145,44 +1147,6 @@
 
 
 
-<div class="viewcode-block" id="parse_trust_list">
-<a class="viewcode-back" href="../../_autosummary/wads.npm_sitting.html#wads.npm_sitting.parse_trust_list">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">parse_trust_list</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""The publishers in the text of ``npm trust list`` (``key: value`` lines).</span>
-
-<span class="sd">    &gt;&gt;&gt; parse_trust_list("type: github\\nid: 1\\nfile: ci.yml\\nrepository: o/r\\n")</span>
-<span class="sd">    [{'type': 'github', 'id': '1', 'file': 'ci.yml', 'repository': 'o/r'}]</span>
-<span class="sd">    """</span>
-    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">():</span>
-        <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span>
-            <span class="sa">r</span><span class="s2">"^(type|id|file|repository|environment|permissions): (.+)$"</span><span class="p">,</span> <span class="n">line</span>
-        <span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">match</span><span class="p">:</span>
-            <span class="k">continue</span>
-        <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">key</span> <span class="o">==</span> <span class="s2">"type"</span><span class="p">:</span>
-            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">({})</span>
-        <span class="k">if</span> <span class="n">found</span><span class="p">:</span>
-            <span class="n">found</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-    <span class="k">return</span> <span class="n">found</span></div>
-
-
-
-<div class="viewcode-block" id="matches">
-<a class="viewcode-back" href="../../_autosummary/wads.npm_sitting.html#wads.npm_sitting.matches">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">matches</span><span class="p">(</span><span class="n">entry</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">publisher</span><span class="p">:</span> <span class="n">Publisher</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Whether a listed publisher is the one this workflow presents to npm."""</span>
-    <span class="k">return</span> <span class="p">(</span>
-        <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"github"</span>
-        <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"repository"</span><span class="p">)</span> <span class="o">==</span> <span class="n">publisher</span><span class="o">.</span><span class="n">repo</span>
-        <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"file"</span><span class="p">)</span> <span class="o">==</span> <span class="n">publisher</span><span class="o">.</span><span class="n">workflow</span>
-        <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"environment"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="o">==</span> <span class="n">publisher</span><span class="o">.</span><span class="n">environment</span>
-        <span class="ow">and</span> <span class="s2">"publish"</span> <span class="ow">in</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"permissions"</span><span class="p">,</span> <span class="s2">"publish"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">", "</span><span class="p">)</span>
-    <span class="p">)</span></div>
-
-
-
 <div class="viewcode-block" id="NobodyThere">
 <a class="viewcode-back" href="../../_autosummary/wads.npm_sitting.html#wads.npm_sitting.NobodyThere">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">NobodyThere</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
@@ -1864,7 +1828,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=ce96a5a1"></script>
+</div><script src="../../_static/documentation_options.js?v=26b5e411"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

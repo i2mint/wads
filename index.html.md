@@ -420,7 +420,7 @@ wads npm-trust --fmt tsv        # the same rows as TSV (or --fmt json); --offlin
 wads npm-trust --apply          # run `npm trust github ...` for packages already on npm, then verify
 ```
 
-It discovers publishing workflows (`npm publish`, `pnpm -r publish`, `changeset publish` / `changesets/action`, `pnpm release`-style scripts, callers of wads `npm-ci*.yml`) and the non-private packages each publishes (single package or `workspaces` / `pnpm-workspace.yaml`), with the job’s `environment`. Status is `first-publish-needed` (publish v1 by hand first), `on-npm`, or `trusted`. `--apply` needs npm >= 11.15 and an owner login with 2FA; it continues past per-package failures and exits non-zero if one failed.
+It discovers publishing workflows (`npm publish`, `pnpm -r publish`, `changeset publish` / `changesets/action`, `pnpm release`-style scripts, callers of wads `npm-ci*.yml`) and the non-private packages each publishes (single package or `workspaces` / `pnpm-workspace.yaml`), with the job’s `environment`. Status is `first-publish-needed` (publish v1 by hand first), `on-npm`, or `trusted` (`npm trust list` names this publisher; it does not say whether one that never published has expired: see `wads npm-sitting`). `--apply` needs npm >= 11.15 and an owner login with 2FA; it continues past per-package failures and exits non-zero if one failed.
 
 ### Many packages in one sitting: `wads npm-sitting`
 

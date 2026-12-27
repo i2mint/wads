@@ -47,12 +47,14 @@ Everything that touches the world (`npm`, `git`) goes through one injectable
 | [`discover`](#wads.npm_trust.discover)([repo_dir, repo, run])                    | Every (package, workflow, environment) the repo's workflows publish to npm.                                               |
 | [`github_slug`](#wads.npm_trust.github_slug)([repo_dir, run])                       | `owner/name` of the `origin` remote of `repo_dir`, if it is a GitHub one.                                                 |
 | [`glob_dirs`](#wads.npm_trust.glob_dirs)(root, pattern, \*[, directories])        | Directories under `root` matching a workspace glob, never entering `node_modules`.                                        |
-| [`has_trust`](#wads.npm_trust.has_trust)(listing, publisher)                      | Whether an `npm trust list` text has an entry naming exactly this repo and workflow.                                      |
+| [`has_trust`](#wads.npm_trust.has_trust)(listing, publisher)                      | Whether an `npm trust list` text lists `publisher`, with the right to publish.                                            |
 | [`is_monorepo_reusable`](#wads.npm_trust.is_monorepo_reusable)(workflow)                     | Whether a wads reusable workflow is the pnpm + turbo monorepo one.                                                        |
 | [`is_on_npm`](#wads.npm_trust.is_on_npm)(package, \*[, run])                      | Whether `package` is published (`None`: could not tell, e.g. offline).                                                    |
 | [`job_calls`](#wads.npm_trust.job_calls)(job, scripts)                            | The publish calls of a workflow job: its `run` steps, changesets, a wads caller.                                          |
+| [`matches`](#wads.npm_trust.matches)(entry, publisher)                          | Whether a listed publisher is the one this workflow presents to npm.                                                      |
 | [`npm_trust`](#wads.npm_trust.npm_trust)([repo, apply, dry_run, ...])             | Find the npm packages `repo` publishes and attach Trusted Publishers (dry run by default).                                |
 | [`packages_of`](#wads.npm_trust.packages_of)(root, call)                            | Names of the non-private packages `call` publishes in the repo at `root`.                                                 |
+| [`parse_trust_list`](#wads.npm_trust.parse_trust_list)(text)                             | The publishers in the text of `npm trust list` (`key: value` lines).                                                      |
 | [`preflight`](#wads.npm_trust.preflight)(\*[, run])                               | Problems that would make every attach fail: no npm, not logged in.                                                        |
 | [`publish_calls`](#wads.npm_trust.publish_calls)(text[, scripts, directory, \_depth]) | The publish commands in a shell script text, following `cd` and package scripts.                                          |
 | [`render_rows`](#wads.npm_trust.render_rows)(rows[, fmt])                           | Rows as an aligned `table`, `tsv` (the fleet rollout's format) or `json`.                                                 |
@@ -184,16 +186,15 @@ Directories under `root` matching a workspace glob, never entering `node_modules
 
 ### wads.npm_trust.has_trust(listing, publisher)
 
-Whether an `npm trust list` text has an entry naming exactly this repo and workflow.
+Whether an `npm trust list` text lists `publisher`, with the right to publish.
 
-Whole tokens only, so `o/rr` or `release.yml.bak` never stand in for `o/r` or
-`release.yml`.
+A publisher that npm let expire may still be listed: npm does not say which ones have.
 
 ```pycon
 >>> p = Publisher("pkg", "o/r", "release.yml")
->>> has_trust("github  o/r  release.yml", p)
+>>> has_trust("type: github\nfile: release.yml\nrepository: o/r\n", p)
 True
->>> has_trust("github  o/rr  release.yml.bak", p)
+>>> has_trust("type: github\nfile: release.yml.bak\nrepository: o/r\n", p)
 False
 ```
 
@@ -220,6 +221,13 @@ The publish calls of a workflow job: its `run` steps, changesets, a wads caller.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`PublishCall`](#wads.npm_trust.PublishCall)]
+
+### wads.npm_trust.matches(entry, publisher)
+
+Whether a listed publisher is the one this workflow presents to npm.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### wads.npm_trust.npm_trust(repo='.', `*`, apply=False, dry_run=False, github_repo=None, offline=False, fmt='table')
 
@@ -250,6 +258,18 @@ Filters, `-r` and `-w` are evaluated from the workspace root above
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### wads.npm_trust.parse_trust_list(text)
+
+The publishers in the text of `npm trust list` (`key: value` lines).
+
+```pycon
+>>> parse_trust_list("type: github\nid: 1\nfile: ci.yml\nrepository: o/r\n")
+[{'type': 'github', 'id': '1', 'file': 'ci.yml', 'repository': 'o/r'}]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### wads.npm_trust.preflight(\*, run=<function subprocess_run>)
 

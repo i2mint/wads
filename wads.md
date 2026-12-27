@@ -1,4 +1,4 @@
-> built 2026-12-27 09:04 UTC from e235f17 (master) · wads 0.2.143. Details: build_info.json
+> built 2026-12-27 09:46 UTC from 43526cc (master) · wads 0.2.144. Details: build_info.json
 
 # index.html.md
 
@@ -424,7 +424,7 @@ wads npm-trust --fmt tsv        # the same rows as TSV (or --fmt json); --offlin
 wads npm-trust --apply          # run `npm trust github ...` for packages already on npm, then verify
 ```
 
-It discovers publishing workflows (`npm publish`, `pnpm -r publish`, `changeset publish` / `changesets/action`, `pnpm release`-style scripts, callers of wads `npm-ci*.yml`) and the non-private packages each publishes (single package or `workspaces` / `pnpm-workspace.yaml`), with the job’s `environment`. Status is `first-publish-needed` (publish v1 by hand first), `on-npm`, or `trusted`. `--apply` needs npm >= 11.15 and an owner login with 2FA; it continues past per-package failures and exits non-zero if one failed.
+It discovers publishing workflows (`npm publish`, `pnpm -r publish`, `changeset publish` / `changesets/action`, `pnpm release`-style scripts, callers of wads `npm-ci*.yml`) and the non-private packages each publishes (single package or `workspaces` / `pnpm-workspace.yaml`), with the job’s `environment`. Status is `first-publish-needed` (publish v1 by hand first), `on-npm`, or `trusted` (`npm trust list` names this publisher; it does not say whether one that never published has expired: see `wads npm-sitting`). `--apply` needs npm >= 11.15 and an owner login with 2FA; it continues past per-package failures and exits non-zero if one failed.
 
 ### Many packages in one sitting: `wads npm-sitting`
 
@@ -6410,12 +6410,10 @@ package that is not on npm yet.
 | [`estimate_minutes`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.estimate_minutes)(\*, uploads, attaches)          | Rough length of the sitting, builds included and the 2FA box ticked.                                                           |
 | [`fetch_package`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.fetch_package)(name)                              | npm's public document of a package, `None` when the name is not there.                                                         |
 | [`look`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.look)(plan, \*[, run, fetch, by_hand])            | An [`Item`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.Item) per package of the plan; nothing here needs an npm login.             |
-| [`matches`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.matches)(entry, publisher)                        | Whether a listed publisher is the one this workflow presents to npm.                                                           |
 | [`not_ready`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.not_ready)(package, source)                       | Why a release of `package` could not succeed now, else `""`.                                                                   |
 | [`npm_problem`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.npm_problem)(result)                              | Why an npm call failed, in words; `""` when it did not.                                                                        |
 | [`npm_sitting`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.npm_sitting)(plan, \*[, dry_run, check, by_hand]) | Do what npm needs its account owner for, in one sitting: first uploads and publishers.                                         |
 | [`parse_plan`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.parse_plan)(text)                                 | The plan in a TOML text; a mistake in it is a `ValueError` naming the package.                                                 |
-| [`parse_trust_list`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.parse_trust_list)(text)                           | The publishers in the text of `npm trust list` (`key: value` lines).                                                           |
 | [`plain_text`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.plain_text)(shown)                                | What a terminal was sent, without control sequences, spinner frames and returns.                                               |
 | [`read_plan`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.read_plan)(source, \*[, run])                     | The plan at a local path, or at `owner/repo:path` on GitHub (read with `gh`).                                                  |
 | [`read_sources`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.read_sources)(packages, \*[, run])                | [`Source`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.Source) per package name, in one GraphQL call plus one per re-run.             |
@@ -6698,13 +6696,6 @@ An [`Item`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.Item) per pac
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Item`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.Item)]
 
-### wads.npm_sitting.matches(entry, publisher)
-
-Whether a listed publisher is the one this workflow presents to npm.
-
-* **Return type:**
-  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
-
 ### wads.npm_sitting.not_ready(package, source)
 
 Why a release of `package` could not succeed now, else `""`.
@@ -6738,18 +6729,6 @@ The plan in a TOML text; a mistake in it is a `ValueError` naming the package.
 
 * **Return type:**
   [`Plan`](_autosummary/wads.npm_sitting.html.md#wads.npm_sitting.Plan)
-
-### wads.npm_sitting.parse_trust_list(text)
-
-The publishers in the text of `npm trust list` (`key: value` lines).
-
-```pycon
->>> parse_trust_list("type: github\nid: 1\nfile: ci.yml\nrepository: o/r\n")
-[{'type': 'github', 'id': '1', 'file': 'ci.yml', 'repository': 'o/r'}]
-```
-
-* **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### wads.npm_sitting.plain_text(shown)
 
@@ -6878,12 +6857,14 @@ Everything that touches the world (`npm`, `git`) goes through one injectable
 | [`discover`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.discover)([repo_dir, repo, run])                    | Every (package, workflow, environment) the repo's workflows publish to npm.                                               |
 | [`github_slug`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.github_slug)([repo_dir, run])                       | `owner/name` of the `origin` remote of `repo_dir`, if it is a GitHub one.                                                 |
 | [`glob_dirs`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.glob_dirs)(root, pattern, \*[, directories])        | Directories under `root` matching a workspace glob, never entering `node_modules`.                                        |
-| [`has_trust`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.has_trust)(listing, publisher)                      | Whether an `npm trust list` text has an entry naming exactly this repo and workflow.                                      |
+| [`has_trust`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.has_trust)(listing, publisher)                      | Whether an `npm trust list` text lists `publisher`, with the right to publish.                                            |
 | [`is_monorepo_reusable`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.is_monorepo_reusable)(workflow)                     | Whether a wads reusable workflow is the pnpm + turbo monorepo one.                                                        |
 | [`is_on_npm`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.is_on_npm)(package, \*[, run])                      | Whether `package` is published (`None`: could not tell, e.g. offline).                                                    |
 | [`job_calls`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.job_calls)(job, scripts)                            | The publish calls of a workflow job: its `run` steps, changesets, a wads caller.                                          |
+| [`matches`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.matches)(entry, publisher)                          | Whether a listed publisher is the one this workflow presents to npm.                                                      |
 | [`npm_trust`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.npm_trust)([repo, apply, dry_run, ...])             | Find the npm packages `repo` publishes and attach Trusted Publishers (dry run by default).                                |
 | [`packages_of`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.packages_of)(root, call)                            | Names of the non-private packages `call` publishes in the repo at `root`.                                                 |
+| [`parse_trust_list`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.parse_trust_list)(text)                             | The publishers in the text of `npm trust list` (`key: value` lines).                                                      |
 | [`preflight`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.preflight)(\*[, run])                               | Problems that would make every attach fail: no npm, not logged in.                                                        |
 | [`publish_calls`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.publish_calls)(text[, scripts, directory, \_depth]) | The publish commands in a shell script text, following `cd` and package scripts.                                          |
 | [`render_rows`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.render_rows)(rows[, fmt])                           | Rows as an aligned `table`, `tsv` (the fleet rollout's format) or `json`.                                                 |
@@ -7015,16 +6996,15 @@ Directories under `root` matching a workspace glob, never entering `node_modules
 
 ### wads.npm_trust.has_trust(listing, publisher)
 
-Whether an `npm trust list` text has an entry naming exactly this repo and workflow.
+Whether an `npm trust list` text lists `publisher`, with the right to publish.
 
-Whole tokens only, so `o/rr` or `release.yml.bak` never stand in for `o/r` or
-`release.yml`.
+A publisher that npm let expire may still be listed: npm does not say which ones have.
 
 ```pycon
 >>> p = Publisher("pkg", "o/r", "release.yml")
->>> has_trust("github  o/r  release.yml", p)
+>>> has_trust("type: github\nfile: release.yml\nrepository: o/r\n", p)
 True
->>> has_trust("github  o/rr  release.yml.bak", p)
+>>> has_trust("type: github\nfile: release.yml.bak\nrepository: o/r\n", p)
 False
 ```
 
@@ -7051,6 +7031,13 @@ The publish calls of a workflow job: its `run` steps, changesets, a wads caller.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`PublishCall`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.PublishCall)]
+
+### wads.npm_trust.matches(entry, publisher)
+
+Whether a listed publisher is the one this workflow presents to npm.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### wads.npm_trust.npm_trust(repo='.', `*`, apply=False, dry_run=False, github_repo=None, offline=False, fmt='table')
 
@@ -7081,6 +7068,18 @@ Filters, `-r` and `-w` are evaluated from the workspace root above
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### wads.npm_trust.parse_trust_list(text)
+
+The publishers in the text of `npm trust list` (`key: value` lines).
+
+```pycon
+>>> parse_trust_list("type: github\nid: 1\nfile: ci.yml\nrepository: o/r\n")
+[{'type': 'github', 'id': '1', 'file': 'ci.yml', 'repository': 'o/r'}]
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### wads.npm_trust.preflight(\*, run=<function subprocess_run>)
 
@@ -11543,18 +11542,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 09:04 UTC** from commit e235f17 on branch master, for **wads 0.2.143** (from pyproject.toml).
+This documentation was built on **2026-12-27 09:46 UTC** from commit 43526cc on branch master, for **wads 0.2.144** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.143) is behind the latest release on PyPI (0.2.144): `pip install wads` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e235f17c87b8db0992e8ad7c93f370d2833f0b50 |
+| Commit              | 43526cc00fe67dd9503d9c9210fdc1c2ba543c48 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -11565,9 +11562,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 52084892526                                                                   |
+| Run          | 52089634797                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | e235f17c87b8db0992e8ad7c93f370d2833f0b50 (in the history of the built commit) |
+| Event commit | 43526cc00fe67dd9503d9c9210fdc1c2ba543c48 (in the history of the built commit) |
 
 ## Tools
 
@@ -11592,13 +11589,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.2.144, newer than the documented version (0.2.143).
+Latest release: 0.2.144, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout e235f17c87b8db0992e8ad7c93f370d2833f0b50
+git checkout 43526cc00fe67dd9503d9c9210fdc1c2ba543c48
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
