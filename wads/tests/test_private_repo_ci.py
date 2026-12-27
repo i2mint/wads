@@ -11,8 +11,6 @@ from wads import github_ci_uv_path, project_setup, user_dirs
 from wads.ci_config import CIConfig
 from wads.private_repo_ci import RUNS_ON_VARIABLE
 
-ROOT = Path(__file__).parents[2]
-UV_CI = ROOT / ".github" / "workflows" / "uv-ci.yml"
 ROUTED = "${{ github.event.repository.private && vars.CI_RUNS_ON || 'ubuntu-latest' }}"
 
 
@@ -29,7 +27,7 @@ def setup(tmp_path, monkeypatch):
             return real_run(cmd, *args, **kwargs)
         calls.append(cmd)
         if setup.gh_fails:
-            raise subprocess.CalledProcessError(1, cmd)
+            raise subprocess.CalledProcessError(1, cmd, stderr="no such scope")
         return subprocess.CompletedProcess(cmd, 0, "", "")
 
     def create(name, *, org, **_):
@@ -65,7 +63,7 @@ def setup(tmp_path, monkeypatch):
 def test_nothing_changes_without_the_setting(setup):
     result, config, stub, calls = setup()
     assert config.trigger_mode == "auto" and config.test_on_windows
-    assert "pull_request" in stub and not calls
+    assert "pull_request" in stub and "uv-ci.yml@" in stub and not calls
     assert not [s for s in result["steps_completed"] if s.startswith("private_repo_ci")]
 
 
@@ -86,7 +84,9 @@ def test_the_owner_s_own_way_wins_over_the_one_for_everybody(setup):
         ]
     ]
     assert not config.test_on_windows and config.trigger_mode == "auto"
-    assert "pull_request" in stub
+    # the full workflow, owned by the repository: a called one could not use its runners
+    assert "uv-ci.yml@" not in stub and "pull_request" in stub
+    assert yaml.safe_load(stub)["jobs"]["validation"]["runs-on"] == ROUTED
     assert "private_repo_ci:runner:my-label" in result["steps_completed"]
 
 
@@ -108,8 +108,8 @@ def test_the_argument_wins_over_the_preferences(setup):
 @pytest.mark.parametrize("options", [{"public": True}, {"exists": True}])
 def test_a_public_or_existing_repository_is_left_alone(setup, options):
     preferences = '[new_private_repo_ci]\n"*" = "runner:x"\n'
-    result, config, _, calls = setup(preferences, **options)
-    assert config.test_on_windows and not calls
+    result, config, stub, calls = setup(preferences, **options)
+    assert config.test_on_windows and "uv-ci.yml@" in stub and not calls
     assert "private_repo_ci_ignored" not in result["warnings"]
 
 
@@ -130,7 +130,8 @@ def test_a_failure_is_said_and_the_project_is_still_made(setup, capsys):
     setup.gh_fails = True
     result, *_ = setup('[new_private_repo_ci]\n"*" = "runner:x"\n')
     assert "private_repo_ci_not_set" in result["warnings"]
-    assert "Every push will run it on GitHub's runners" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "no such scope" in out and "Every push will run it on GitHub's" in out
 
 
 def test_the_command_takes_the_way(monkeypatch):
@@ -146,11 +147,13 @@ def test_the_command_takes_the_way(monkeypatch):
     assert seen["private_repo_ci"] == "on-demand"
 
 
-@pytest.mark.parametrize(
-    "workflow", [UV_CI, github_ci_uv_path], ids=["reusable", "inline"]
-)
-def test_every_linux_job_follows_the_variable_of_a_private_repository_only(workflow):
-    jobs = yaml.safe_load(Path(workflow).read_text())["jobs"]
+def test_a_mistyped_way_does_not_stop_a_call_it_cannot_concern(setup):
+    result, *_ = setup('[new_private_repo_ci]\n"*" = "sometimes"\n', public=True)
+    assert "populated" in result["steps_completed"]
+
+
+def test_every_linux_job_follows_the_variable_of_a_private_repository_only():
+    jobs = yaml.safe_load(Path(github_ci_uv_path).read_text())["jobs"]
     where = {name: job["runs-on"] for name, job in jobs.items() if "runs-on" in job}
     assert where.pop("windows-validation") == "windows-latest"
-    assert len(where) == 6 and set(where.values()) == {ROUTED}
+    assert where and set(where.values()) == {ROUTED}

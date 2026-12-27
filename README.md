@@ -349,7 +349,11 @@ my-user = "runner:my-label"   # on a self-hosted runner with this label
 
 or for one repository: `wads setup-project mypackage --private-repo-ci on-demand`. Without the setting nothing changes, and it never applies to a public repository or to one that exists already.
 
-`runner:my-label` sets the repository variable `CI_RUNS_ON`, which the Linux jobs of the reusable `uv-ci.yml` follow in private repositories, and turns Windows tests off (they would still run on GitHub's runners). Register the runner before the first push: until one with that label is online, jobs wait. You can set the variable on an existing private repository too; `gh variable delete CI_RUNS_ON --repo OWNER/NAME` goes back to GitHub's runners. A public repository's variable is ignored, since anybody's pull request would run code on your machine.
+With `runner:my-label` the repository gets the full workflow instead of the stub that calls wads' (GitHub [gives a called workflow your runners](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#self-hosted-runners) only when both repositories have the same owner). Its Linux jobs run where the repository variable `CI_RUNS_ON` says, here `my-label`, and Windows tests are off, since they would still run on GitHub's runners.
+
+- Register the runner before the first push: until one with that label is online, jobs wait.
+- Use a runner that starts clean for each job, or one under an account of its own, on Debian or Ubuntu: jobs set git's global name and email, and install the system packages you declare with `sudo apt-get`.
+- `gh variable delete CI_RUNS_ON --repo OWNER/NAME` goes back to GitHub's runners. In a public repository the variable is ignored, since anybody's pull request would run code on your machine.
 
 ## On-demand CI
 

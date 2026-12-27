@@ -13,11 +13,14 @@ The ways:
 
 - ``"auto"`` (the default): as wads always has.
 - ``"on-demand"``: CI runs only when asked (:mod:`wads.ci_trigger`).
-- ``"runner:LABEL"``: the repository variable :data:`RUNS_ON_VARIABLE` is set to ``LABEL``.
-  The Linux jobs of the reusable ``uv-ci.yml`` follow it, **in a private repository only**:
-  in a public one anybody who opens a pull request would run code on that machine. Windows
-  tests are switched off, as they would still run on GitHub's metered runners. Registering
-  the runner is yours to do: until one is online with that label, jobs wait.
+- ``"runner:LABEL"``: the Linux jobs run on a self-hosted runner. The repository gets the
+  full workflow (:data:`wads.github_ci_uv_path`) and not the stub that calls wads', since
+  GitHub gives a called workflow the caller's runners only when both have the same owner.
+  Its Linux jobs follow the repository variable :data:`RUNS_ON_VARIABLE`, set to ``LABEL``,
+  **in a private repository only**: in a public one anybody who opens a pull request would
+  run code on that machine. Windows tests are switched off, as they would still run on
+  GitHub's metered runners. Registering the runner is yours to do: until one is online with
+  that label, jobs wait.
 
 With no such setting nothing changes. ``setup_project(..., private_repo_ci=...)`` and
 ``wads setup-project --private-repo-ci ...`` say it for one repository.
@@ -39,7 +42,7 @@ AUTO = "auto"
 ON_DEMAND = "on-demand"
 RUNNER_PREFIX = "runner:"
 
-#: The repository variable that the Linux jobs of ``uv-ci.yml`` read their runner from.
+#: The repository variable that the Linux jobs of the full workflow read their runner from.
 RUNS_ON_VARIABLE = "CI_RUNS_ON"
 
 GH_TIMEOUT_SEC = 60
@@ -93,12 +96,20 @@ def way_for_owner(owner: str, preferences: Mapping) -> str:
     return check_way(way, source=f"[{PREFERENCE_KEY}] in the preferences")
 
 
+def workflow_template(way: str) -> Optional[str]:
+    """The template of ``ci.yml`` that ``way`` needs, None for the usual one."""
+    from wads import github_ci_uv_path
+
+    return None if runner_label(way) is None else str(github_ci_uv_path)
+
+
 def apply_way(way: str, *, repo: str, pkg_dir) -> dict:
-    """Make CI run ``way`` in the populated ``pkg_dir`` of the private ``repo`` (``OWNER/NAME``).
+    """Make CI run ``way`` in the private ``repo`` (``OWNER/NAME``), whose ``pkg_dir`` was
+    populated with the :func:`workflow_template` of ``way``.
 
     Returns ``{"step": ..., "warning": ..., "message": ...}``: ``step`` when it was done,
-    ``warning`` when it was not (the repository then runs CI as with ``"auto"``), and one
-    line for the user. A failure is reported, never raised: the repository exists by now.
+    ``warning`` when it was not (every push and pull request then runs CI on GitHub's
+    runners), and one line for the user. A failure is reported, never raised: the repository exists by now.
     """
     label = runner_label(check_way(way))
     if way == AUTO:
@@ -107,10 +118,11 @@ def apply_way(way: str, *, repo: str, pkg_dir) -> dict:
     try:
         message = apply(repo=repo, pkg_dir=Path(pkg_dir), label=label)
     except Exception as exc:  # noqa: BLE001 - the repository is created: finish and say it
+        why = (getattr(exc, "stderr", None) or f"{type(exc).__name__}: {exc}").strip()
         return {
             "step": None,
             "warning": "private_repo_ci_not_set",
-            "message": f"WARNING: could not set CI to {way!r} ({type(exc).__name__}: {exc}). "
+            "message": f"WARNING: could not set CI to {way!r} ({why}). "
             "Every push will run it on GitHub's runners: set it by hand before pushing.",
         }
     return {"step": f"private_repo_ci:{way}", "warning": None, "message": message}

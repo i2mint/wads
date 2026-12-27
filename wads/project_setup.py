@@ -21,7 +21,13 @@ from pathlib import Path
 from typing import Iterable
 
 from wads.pack import http_get_json, validate_package_name, PYPI_PACKAGE_JSON_URL
-from wads.private_repo_ci import apply_way, check_way, way_for_owner
+from wads.private_repo_ci import (
+    AUTO,
+    apply_way,
+    check_way,
+    way_for_owner,
+    workflow_template,
+)
 from wads.user_dirs import (
     name_candidates_dir,
     read_user_preferences,
@@ -581,8 +587,10 @@ def setup_project(
     asked_for_ci = private_repo_ci is not None
     if asked_for_ci:
         check_way(private_repo_ci)
-    elif not public:
+    elif create_repo and populate and not public:
         private_repo_ci = way_for_owner(resolved_org, read_user_preferences())
+    else:
+        private_repo_ci = AUTO
 
     # 2. Create GitHub repo
     repo_created = False
@@ -630,6 +638,11 @@ def setup_project(
             root_url=root_url,
             author=author,
             license=license,
+            ci_tpl_path=(
+                workflow_template(private_repo_ci)
+                if repo_created and not public
+                else None
+            ),
         )
         steps.append("populated")
 
