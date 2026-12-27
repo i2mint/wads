@@ -30,13 +30,20 @@ def _toml():
     return tomllib
 
 
-def says_yes(root: Path) -> bool:
-    """Whether ``pyproject.toml`` in ``root`` says ``enabled = true`` for releases."""
+def ci_table(root: Path, name: str) -> dict:
+    """``[tool.wads.ci.<name>]`` of the ``pyproject.toml`` in ``root``; empty when there is
+    none, or it cannot be read. ``ImportError`` when this Python reads no TOML."""
     try:
         data = _toml().loads((root / "pyproject.toml").read_text(encoding="utf-8"))
-        return data["tool"]["wads"]["ci"]["publish"]["enabled"] is True
-    except (OSError, ValueError, LookupError, TypeError):
-        return False
+        table = data["tool"]["wads"]["ci"][name]
+    except (OSError, ValueError, LookupError, TypeError, RecursionError):
+        return {}
+    return table if isinstance(table, dict) else {}
+
+
+def says_yes(root: Path) -> bool:
+    """Whether ``pyproject.toml`` in ``root`` says ``enabled = true`` for releases."""
+    return ci_table(root, "publish").get("enabled") is True
 
 
 def main(root=".") -> int:
