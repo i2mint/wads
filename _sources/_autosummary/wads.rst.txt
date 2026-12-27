@@ -42,6 +42,7 @@
    profiles
    project_setup
    repo_audit
+   repo_visibility
    scripts
    secrets_cli
    setup_utils

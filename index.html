@@ -235,6 +235,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.profiles.html">wads.profiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.project_setup.html">wads.project_setup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.repo_audit.html">wads.repo_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.repo_visibility.html">wads.repo_visibility</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="_autosummary/wads.scripts.html">wads.scripts</a><input aria-label="Toggle navigation of wads.scripts" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.build_dist.html">wads.scripts.build_dist</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.install_deps.html">wads.scripts.install_deps</a></li>
@@ -641,7 +642,7 @@ wads<span class="w"> </span>setup-project<span class="w"> </span>mypackage<span 
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gh<span class="w"> </span>repo<span class="w"> </span>edit<span class="w"> </span>OWNER/NAME<span class="w"> </span>--visibility<span class="w"> </span>public<span class="w"> </span>--accept-visibility-change-consequences
 </pre></div>
 </div>
-<p>Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan, and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)</p>
+<p>Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan (and the site is public all the same, so <code class="docutils literal notranslate"><span class="pre">setup_project</span></code> writes <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.docs]</span> <span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">false</span></code>), and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)</p>
 <section id="ci-in-the-private-repositories-you-create">
 <h3>CI in the private repositories you create<a class="headerlink" href="#ci-in-the-private-repositories-you-create" title="Link to this heading">¶</a></h3>
 <p>By default a new private repository gets the same CI as a public one: every push and pull request, on GitHub’s runners. To have another way, say it once per owner in wads’ <code class="docutils literal notranslate"><span class="pre">preferences.toml</span></code> (<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-c</span> <span class="pre">&quot;from</span> <span class="pre">wads.user_dirs</span> <span class="pre">import</span> <span class="pre">user_preferences_path</span> <span class="pre">as</span> <span class="pre">p;</span> <span class="pre">print(p())&quot;</span></code> prints where it is):</p>
@@ -846,6 +847,13 @@ up (see i2mint/wads#90).</p>
 <span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">  </span><span class="c1"># Publish to PyPI on main/master</span>
 </pre></div>
 </div>
+<p><strong>Documentation site.</strong> On the default branch CI builds the docs and publishes them on GitHub Pages, in a <strong>public</strong> repository. A Pages site can be read by anybody even when its repository is private, so in a private or internal one CI publishes none, whatever <code class="docutils literal notranslate"><span class="pre">enabled</span></code> says, unless you ask for it:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[tool.wads.ci.docs]</span>
+<span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">       </span><span class="c1"># the default; false: no site, in any repository</span>
+<span class="n">public_site</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">   </span><span class="c1"># publish it although the repository is private (false: never publish)</span>
+</pre></div>
+</div>
+<p>The visibility is read at each run, so a repository that becomes private later stops publishing; one that cannot be read counts as private. The run’s summary says what was decided and why. CI does not take down a site that is already there: <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">api</span> <span class="pre">-X</span> <span class="pre">DELETE</span> <span class="pre">repos/OWNER/REPO/pages</span></code> does.</p>
 <p><strong>Which merges does a release contain?</strong> The publish job builds the commit its run checked out. When other PRs merged while it ran, its <code class="docutils literal notranslate"><span class="pre">**CI**</span> <span class="pre">...</span> <span class="pre">Updated</span> <span class="pre">version</span> <span class="pre">to</span> <span class="pre">X</span></code> commit is replayed onto the newer branch tip and its subject says so: <code class="docutils literal notranslate"><span class="pre">...</span> <span class="pre">Updated</span> <span class="pre">version</span> <span class="pre">to</span> <span class="pre">X</span> <span class="pre">(built</span> <span class="pre">from</span> <span class="pre">&lt;sha&gt;)</span> <span class="pre">[skip</span> <span class="pre">ci]</span></code>. The tag is on that bump commit as it was before the replay, whose parent is the built commit; do not read “the first bump commit after a merge in <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">log</span></code>” as the first release containing it. The authoritative answer is <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">tag</span> <span class="pre">--contains</span> <span class="pre">&lt;commit&gt;</span> <span class="pre">--sort=v:refname</span> <span class="pre">|</span> <span class="pre">head</span> <span class="pre">-1</span></code>.</p>
 <p>Commit-subject markers narrow what a default-branch push does. wads matches them against the commit <em>subject</em> (first line) only, case-insensitively, so a marker quoted in a squash-merged PR body does not count. The one exception is <code class="docutils literal notranslate"><span class="pre">[skip</span> <span class="pre">ci]</span></code> itself: GitHub skips the whole run when it appears <em>anywhere</em> in the pushed commit message, body included. This also means a PR whose title carries a marker skips that job on its own squash-merge, so keep markers out of PR titles unless you mean it.</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -1169,7 +1177,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 11:10 UTC from <a href="https://github.com/i2mint/wads/commit/2cccfa296630b4617c8c9fa903a131999fc57fd9">2cccfa2</a> (master) · wads 0.2.145 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 16:15 UTC from <a href="https://github.com/i2mint/wads/commit/87eb5ecf6c930137efdc514a01eeeb33640a5e15">87eb5ec</a> (master) · wads 0.2.146 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -1281,7 +1289,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=8ff59077"></script>
+</div><script src="_static/documentation_options.js?v=af440a9c"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

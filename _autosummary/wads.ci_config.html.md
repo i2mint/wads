@@ -132,6 +132,46 @@ Check if documentation generation is enabled.
 
 Get paths to ignore during documentation generation.
 
+#### *property* docs_public_site *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[bool](https://docs.python.org/3/builtins/functions.html#bool)]*
+
+may CI publish the docs on a public site?
+
+Not set (None): in a public repository only. `true`: in a private one too.
+`false`: nowhere. `enabled = false` wins over it.
+
+```pycon
+>>> CIConfig({"tool": {"wads": {"ci": {"docs": {"public_site": "yes"}}}}}).docs_public_site
+Traceback (most recent call last):
+  ...
+ValueError: [tool.wads.ci.docs].public_site must be true or false, got 'yes'
+```
+
+* **Type:**
+  `[tool.wads.ci.docs].public_site`
+
+#### docs_site(visibility)
+
+`(enabled, why)`: whether CI publishes the docs site of a repository that is
+`visibility` (`"public"`, `"private"` or `"unknown"`; see
+[`wads.repo_visibility`](wads.repo_visibility.html.md#module-wads.repo_visibility)).
+
+A GitHub Pages site is public even when its repository is not, and every
+pyproject.toml that wads writes says `enabled = true`. So outside a public
+repository only `public_site = true` publishes one.
+
+```pycon
+>>> CIConfig({}).docs_site("public")
+(True, 'the repository is public')
+>>> CIConfig({}).docs_site("private")[0], CIConfig({}).docs_site("unknown")[0]
+(False, False)
+>>> asked = CIConfig({"tool": {"wads": {"ci": {"docs": {"public_site": True}}}}})
+>>> asked.docs_site("private")
+(True, '[tool.wads.ci.docs].public_site is true')
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
 #### *property* docs_skip_marker *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
 Commit-subject substring that suppresses the GitHub Pages push only.

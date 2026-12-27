@@ -232,6 +232,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.profiles.html">wads.profiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.project_setup.html">wads.project_setup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.repo_audit.html">wads.repo_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.repo_visibility.html">wads.repo_visibility</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../_autosummary/wads.scripts.html">wads.scripts</a><input aria-label="Toggle navigation of wads.scripts" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.build_dist.html">wads.scripts.build_dist</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.install_deps.html">wads.scripts.install_deps</a></li>
@@ -1611,6 +1612,65 @@
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">docs_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"enabled"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 
     <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">docs_public_site</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""``[tool.wads.ci.docs].public_site``: may CI publish the docs on a public site?</span>
+
+<span class="sd">        Not set (None): in a public repository only. ``true``: in a private one too.</span>
+<span class="sd">        ``false``: nowhere. ``enabled = false`` wins over it.</span>
+
+<span class="sd">        &gt;&gt;&gt; CIConfig({"tool": {"wads": {"ci": {"docs": {"public_site": "yes"}}}}}).docs_public_site</span>
+<span class="sd">        Traceback (most recent call last):</span>
+<span class="sd">          ...</span>
+<span class="sd">        ValueError: [tool.wads.ci.docs].public_site must be true or false, got 'yes'</span>
+<span class="sd">        """</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">docs_config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"public_site"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"[tool.wads.ci.docs].public_site must be true or false, got </span><span class="si">{</span><span class="n">value</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">value</span>
+
+<div class="viewcode-block" id="CIConfig.docs_site">
+<a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.docs_site">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">docs_site</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">visibility</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""``(enabled, why)``: whether CI publishes the docs site of a repository that is</span>
+<span class="sd">        ``visibility`` (``"public"``, ``"private"`` or ``"unknown"``; see</span>
+<span class="sd">        :mod:`wads.repo_visibility`).</span>
+
+<span class="sd">        A GitHub Pages site is public even when its repository is not, and every</span>
+<span class="sd">        pyproject.toml that wads writes says ``enabled = true``. So outside a public</span>
+<span class="sd">        repository only ``public_site = true`` publishes one.</span>
+
+<span class="sd">        &gt;&gt;&gt; CIConfig({}).docs_site("public")</span>
+<span class="sd">        (True, 'the repository is public')</span>
+<span class="sd">        &gt;&gt;&gt; CIConfig({}).docs_site("private")[0], CIConfig({}).docs_site("unknown")[0]</span>
+<span class="sd">        (False, False)</span>
+<span class="sd">        &gt;&gt;&gt; asked = CIConfig({"tool": {"wads": {"ci": {"docs": {"public_site": True}}}}})</span>
+<span class="sd">        &gt;&gt;&gt; asked.docs_site("private")</span>
+<span class="sd">        (True, '[tool.wads.ci.docs].public_site is true')</span>
+<span class="sd">        """</span>
+        <span class="n">public_site</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">docs_public_site</span>
+        <span class="c1"># Any other value has always meant yes: the workflows compared its text.</span>
+        <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">docs_enabled</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"false"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"[tool.wads.ci.docs].enabled is false"</span>
+        <span class="k">if</span> <span class="n">public_site</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"[tool.wads.ci.docs].public_site is false"</span>
+        <span class="k">if</span> <span class="n">public_site</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"[tool.wads.ci.docs].public_site is true"</span>
+        <span class="k">if</span> <span class="n">visibility</span> <span class="o">==</span> <span class="s2">"public"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"the repository is public"</span>
+        <span class="n">what</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">"the repository is private"</span>
+            <span class="k">if</span> <span class="n">visibility</span> <span class="o">==</span> <span class="s2">"private"</span>
+            <span class="k">else</span> <span class="s2">"the visibility of the repository could not be read, so it counts as private"</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2">, and a GitHub Pages site can be read by anybody. To publish it all "</span>
+            <span class="s2">"the same, set public_site = true in [tool.wads.ci.docs]"</span>
+        <span class="p">)</span></div>
+
+
+    <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">docs_skip_marker</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Commit-subject substring that suppresses the GitHub Pages push only.</span>
 
@@ -1959,9 +2019,16 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            YAML string for GitHub Pages job, or empty string if disabled</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">docs_enabled</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">docs_enabled</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">docs_public_site</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
             <span class="k">return</span> <span class="s2">""</span>
 
+        <span class="c1"># The file outlives today's visibility, so the job itself looks at it (docs_site).</span>
+        <span class="n">public_only</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">""</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">docs_public_site</span>
+            <span class="k">else</span> <span class="s2">" &amp;&amp; github.event.repository.visibility == 'public'"</span>
+            <span class="s2">" &amp;&amp; github.run_attempt == 1"</span>  <span class="c1"># a re-run gets the event of the first attempt</span>
+        <span class="p">)</span>
         <span class="n">ignore_paths</span> <span class="o">=</span> <span class="s2">","</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">docs_ignore_paths</span><span class="p">)</span>
         <span class="n">template</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""</span>
 <span class="s2">  github-pages:</span>
@@ -1972,7 +2039,7 @@
 <span class="s2">      pages: write</span>
 <span class="s2">      id-token: write</span>
 
-<span class="s2">    if: "!contains(github.event.head_commit.message, '[skip ci]') &amp;&amp; github.ref == format('refs/heads/</span><span class="se">{{</span><span class="s2">0</span><span class="se">}}</span><span class="s2">', github.event.repository.default_branch)"</span>
+<span class="s2">    if: "!contains(github.event.head_commit.message, '[skip ci]') &amp;&amp; github.ref == format('refs/heads/</span><span class="se">{{</span><span class="s2">0</span><span class="se">}}</span><span class="s2">', github.event.repository.default_branch)</span><span class="si">{</span><span class="n">public_only</span><span class="si">}</span><span class="s2">"</span>
 <span class="s2">    needs: publish</span>
 <span class="s2">    runs-on: ubuntu-latest</span>
 
@@ -2386,7 +2453,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=8ff59077"></script>
+</div><script src="../../_static/documentation_options.js?v=af440a9c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

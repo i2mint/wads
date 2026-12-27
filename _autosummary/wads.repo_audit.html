@@ -7,7 +7,7 @@
 <link rel="alternate" type="text/markdown" href="wads.repo_audit.html.md">
 <link rel="describedby" href="../llms.txt" type="text/markdown">
 <link rel="alternate" type="text/markdown" href="wads.repo_audit.html.md">
-<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="wads.scripts" href="wads.scripts.html"><link rel="prev" title="wads.project_setup" href="wads.project_setup.html">
+<link rel="describedby" href="llms.txt"><link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="wads.repo_visibility" href="wads.repo_visibility.html"><link rel="prev" title="wads.project_setup" href="wads.project_setup.html">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
         <title>wads.repo_audit - wads</title>
@@ -235,6 +235,7 @@
 <li class="toctree-l3"><a class="reference internal" href="wads.profiles.html">wads.profiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="wads.project_setup.html">wads.project_setup</a></li>
 <li class="toctree-l3 current current-page"><a class="current reference internal" href="#">wads.repo_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="wads.repo_visibility.html">wads.repo_visibility</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="wads.scripts.html">wads.scripts</a><input aria-label="Toggle navigation of wads.scripts" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.build_dist.html">wads.scripts.build_dist</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.install_deps.html">wads.scripts.install_deps</a></li>
@@ -331,6 +332,19 @@ machine (gh calls and the PyPI lookup); it also degrades gracefully when
 <p>Needs only wads’ core dependencies. Strictly read-only: never modifies the target repo or anything
 else. The <code class="docutils literal notranslate"><span class="pre">wads-repo-doctor</span></code> skill ships a thin shim (<code class="docutils literal notranslate"><span class="pre">scripts/repo_audit.py</span></code>)
 that defers to this module.</p>
+<p class="rubric">Module Attributes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.repo_audit.PAGES_ACTIONS" title="wads.repo_audit.PAGES_ACTIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PAGES_ACTIONS</span></code></a></p></td>
+<td><p>Actions that push or upload a GitHub Pages site.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.repo_audit.PAGES_CONDITIONS" title="wads.repo_audit.PAGES_CONDITIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PAGES_CONDITIONS</span></code></a></p></td>
+<td><p>the output of <code class="docutils literal notranslate"><span class="pre">read-ci-config</span></code> that knows about the visibility, or the visibility itself.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p class="rubric">Functions</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
@@ -344,7 +358,7 @@ that defers to this module.</p>
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_git</span></code>(repo, rep)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.repo_audit.audit_github" title="wads.repo_audit.audit_github"><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_github</span></code></a>(repo_slug, rep, project, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.repo_audit.audit_github" title="wads.repo_audit.audit_github"><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_github</span></code></a>(repo_slug, rep, project, ...[, ...])</p></td>
 <td><p>gh-based checks; every step degrades silently when gh/network fail.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#wads.repo_audit.audit_inline_old_shape" title="wads.repo_audit.audit_inline_old_shape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">audit_inline_old_shape</span></code></a>(rep, text)</p></td>
@@ -408,6 +422,24 @@ that defers to this module.</p>
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="wads.repo_audit.PAGES_ACTIONS">
+<span class="sig-prename descclassname"><span class="pre">wads.repo_audit.</span></span><span class="sig-name descname"><span class="pre">PAGES_ACTIONS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('publish-github-pages&#64;',</span> <span class="pre">'actions-gh-pages&#64;',</span> <span class="pre">'github-pages-deploy-action&#64;',</span> <span class="pre">'deploy-pages&#64;')</span></span><a class="headerlink" href="#wads.repo_audit.PAGES_ACTIONS" title="Link to this definition">¶</a></dt>
+<dd><p>Actions that push or upload a GitHub Pages site.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="wads.repo_audit.PAGES_CONDITIONS">
+<span class="sig-prename descclassname"><span class="pre">wads.repo_audit.</span></span><span class="sig-name descname"><span class="pre">PAGES_CONDITIONS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('docs-enabled',</span> <span class="pre">'github.event.repository.visibility',</span> <span class="pre">'github.event.repository.private')</span></span><a class="headerlink" href="#wads.repo_audit.PAGES_CONDITIONS" title="Link to this definition">¶</a></dt>
+<dd><p>the output of
+<code class="docutils literal notranslate"><span class="pre">read-ci-config</span></code> that knows about the visibility, or the visibility itself.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>What a job’s conditions name when it asks before it publishes</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="wads.repo_audit.Report">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wads.repo_audit.</span></span><span class="sig-name descname"><span class="pre">Report</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/repo_audit.html#Report"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.repo_audit.Report" title="Link to this definition">¶</a></dt>
@@ -417,8 +449,10 @@ that defers to this module.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="wads.repo_audit.audit_github">
-<span class="sig-prename descclassname"><span class="pre">wads.repo_audit.</span></span><span class="sig-name descname"><span class="pre">audit_github</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo_slug</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rep</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">docs_enabled</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/repo_audit.html#audit_github"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.repo_audit.audit_github" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">wads.repo_audit.</span></span><span class="sig-name descname"><span class="pre">audit_github</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo_slug</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rep</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">docs_enabled</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">public_site</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/repo_audit.html#audit_github"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.repo_audit.audit_github" title="Link to this definition">¶</a></dt>
 <dd><p>gh-based checks; every step degrades silently when gh/network fail.</p>
+<p><code class="docutils literal notranslate"><span class="pre">public_site</span></code> is <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.docs].public_site</span></code>: outside a public repository CI
+publishes the docs only when it is true (<code class="docutils literal notranslate"><span class="pre">CIConfig.docs_site</span></code>).</p>
 </dd></dl>
 
 <dl class="py function">
@@ -505,12 +539,12 @@ projects are left alone.</p>
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="wads.scripts.html">
+          <a class="next-page" href="wads.repo_visibility.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">wads.scripts</div>
+                <div class="title">wads.repo_visibility</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
@@ -552,6 +586,8 @@ projects are left alone.</p>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">wads.repo_audit</a><ul>
+<li><a class="reference internal" href="#wads.repo_audit.PAGES_ACTIONS"><code class="docutils literal notranslate"><span class="pre">PAGES_ACTIONS</span></code></a></li>
+<li><a class="reference internal" href="#wads.repo_audit.PAGES_CONDITIONS"><code class="docutils literal notranslate"><span class="pre">PAGES_CONDITIONS</span></code></a></li>
 <li><a class="reference internal" href="#wads.repo_audit.Report"><code class="docutils literal notranslate"><span class="pre">Report</span></code></a></li>
 <li><a class="reference internal" href="#wads.repo_audit.audit_github"><code class="docutils literal notranslate"><span class="pre">audit_github()</span></code></a></li>
 <li><a class="reference internal" href="#wads.repo_audit.audit_inline_old_shape"><code class="docutils literal notranslate"><span class="pre">audit_inline_old_shape()</span></code></a></li>
@@ -573,7 +609,7 @@ projects are left alone.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=8ff59077"></script>
+</div><script src="../_static/documentation_options.js?v=af440a9c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

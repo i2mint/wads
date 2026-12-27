@@ -235,6 +235,7 @@
 <li class="toctree-l3"><a class="reference internal" href="wads.profiles.html">wads.profiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="wads.project_setup.html">wads.project_setup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="wads.repo_audit.html">wads.repo_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="wads.repo_visibility.html">wads.repo_visibility</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="wads.scripts.html">wads.scripts</a><input aria-label="Toggle navigation of wads.scripts" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.build_dist.html">wads.scripts.build_dist</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.install_deps.html">wads.scripts.install_deps</a></li>
@@ -529,6 +530,50 @@ line only, non-empty, single line) and it must differ from it.</p>
 <dt class="sig sig-object py" id="wads.ci_config.CIConfig.docs_ignore_paths">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">docs_ignore_paths</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#wads.ci_config.CIConfig.docs_ignore_paths" title="Link to this definition">¶</a></dt>
 <dd><p>Get paths to ignore during documentation generation.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="wads.ci_config.CIConfig.docs_public_site">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">docs_public_site</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><span class="pre">Optional</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#wads.ci_config.CIConfig.docs_public_site" title="Link to this definition">¶</a></dt>
+<dd><p>may CI publish the docs on a public site?</p>
+<p>Not set (None): in a public repository only. <code class="docutils literal notranslate"><span class="pre">true</span></code>: in a private one too.
+<code class="docutils literal notranslate"><span class="pre">false</span></code>: nowhere. <code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">false</span></code> wins over it.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">CIConfig</span><span class="p">({</span><span class="s2">"tool"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"wads"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"ci"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"docs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"public_site"</span><span class="p">:</span> <span class="s2">"yes"</span><span class="p">}}}}})</span><span class="o">.</span><span class="n">docs_public_site</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="w">  </span><span class="c">...</span>
+<span class="gr">ValueError</span>: <span class="n">[tool.wads.ci.docs].public_site must be true or false, got 'yes'</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.docs].public_site</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="wads.ci_config.CIConfig.docs_site">
+<span class="sig-name descname"><span class="pre">docs_site</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">visibility</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#CIConfig.docs_site"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.CIConfig.docs_site" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(enabled,</span> <span class="pre">why)</span></code>: whether CI publishes the docs site of a repository that is
+<code class="docutils literal notranslate"><span class="pre">visibility</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;public&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;private&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;unknown&quot;</span></code>; see
+<a class="reference internal" href="wads.repo_visibility.html#module-wads.repo_visibility" title="wads.repo_visibility"><code class="xref py py-mod docutils literal notranslate"><span class="pre">wads.repo_visibility</span></code></a>).</p>
+<p>A GitHub Pages site is public even when its repository is not, and every
+pyproject.toml that wads writes says <code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">true</span></code>. So outside a public
+repository only <code class="docutils literal notranslate"><span class="pre">public_site</span> <span class="pre">=</span> <span class="pre">true</span></code> publishes one.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">CIConfig</span><span class="p">({})</span><span class="o">.</span><span class="n">docs_site</span><span class="p">(</span><span class="s2">"public"</span><span class="p">)</span>
+<span class="go">(True, 'the repository is public')</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">CIConfig</span><span class="p">({})</span><span class="o">.</span><span class="n">docs_site</span><span class="p">(</span><span class="s2">"private"</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">CIConfig</span><span class="p">({})</span><span class="o">.</span><span class="n">docs_site</span><span class="p">(</span><span class="s2">"unknown"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="go">(False, False)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">asked</span> <span class="o">=</span> <span class="n">CIConfig</span><span class="p">({</span><span class="s2">"tool"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"wads"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"ci"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"docs"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"public_site"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}}}}})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">asked</span><span class="o">.</span><span class="n">docs_site</span><span class="p">(</span><span class="s2">"private"</span><span class="p">)</span>
+<span class="go">(True, '[tool.wads.ci.docs].public_site is true')</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
@@ -1701,6 +1746,8 @@ indirectly still warns); with no workflow files at all there is nothing to judge
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.docs_config"><code class="docutils literal notranslate"><span class="pre">CIConfig.docs_config</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.docs_enabled"><code class="docutils literal notranslate"><span class="pre">CIConfig.docs_enabled</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.docs_ignore_paths"><code class="docutils literal notranslate"><span class="pre">CIConfig.docs_ignore_paths</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.CIConfig.docs_public_site"><code class="docutils literal notranslate"><span class="pre">CIConfig.docs_public_site</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.CIConfig.docs_site"><code class="docutils literal notranslate"><span class="pre">CIConfig.docs_site()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.docs_skip_marker"><code class="docutils literal notranslate"><span class="pre">CIConfig.docs_skip_marker</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.env_secret_aliases"><code class="docutils literal notranslate"><span class="pre">CIConfig.env_secret_aliases</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.env_vars_all"><code class="docutils literal notranslate"><span class="pre">CIConfig.env_vars_all</span></code></a></li>
@@ -1803,7 +1850,7 @@ indirectly still warns); with no workflow files at all there is nothing to judge
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=8ff59077"></script>
+</div><script src="../_static/documentation_options.js?v=af440a9c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

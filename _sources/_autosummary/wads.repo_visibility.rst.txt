@@ -1,0 +1,14 @@
+wads.repo\_visibility
+=====================
+
+.. automodule:: wads.repo_visibility
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      in_github_actions
+      repository_visibility
+      visibility_of
+   

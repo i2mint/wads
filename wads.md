@@ -1,4 +1,4 @@
-> built 2026-12-27 11:10 UTC from 2cccfa2 (master) · wads 0.2.145. Details: build_info.json
+> built 2026-12-27 16:15 UTC from 87eb5ec (master) · wads 0.2.146. Details: build_info.json
 
 # index.html.md
 
@@ -344,7 +344,7 @@ A repository’s first push is a publication: commits that were force-pushed awa
 gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences
 ```
 
-Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan, and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)
+Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan (and the site is public all the same, so `setup_project` writes `[tool.wads.ci.docs] enabled = false`), and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)
 
 ### CI in the private repositories you create
 
@@ -573,6 +573,16 @@ wheel = true
 [tool.wads.ci.publish]
 enabled = true  # Publish to PyPI on main/master
 ```
+
+**Documentation site.** On the default branch CI builds the docs and publishes them on GitHub Pages, in a **public** repository. A Pages site can be read by anybody even when its repository is private, so in a private or internal one CI publishes none, whatever `enabled` says, unless you ask for it:
+
+```toml
+[tool.wads.ci.docs]
+enabled = true       # the default; false: no site, in any repository
+public_site = true   # publish it although the repository is private (false: never publish)
+```
+
+The visibility is read at each run, so a repository that becomes private later stops publishing; one that cannot be read counts as private. The run’s summary says what was decided and why. CI does not take down a site that is already there: `gh api -X DELETE repos/OWNER/REPO/pages` does.
 
 **Which merges does a release contain?** The publish job builds the commit its run checked out. When other PRs merged while it ran, its `**CI** ... Updated version to X` commit is replayed onto the newer branch tip and its subject says so: `... Updated version to X (built from <sha>) [skip ci]`. The tag is on that bump commit as it was before the replay, whose parent is the built commit; do not read “the first bump commit after a merge in `git log`” as the first release containing it. The authoritative answer is `git tag --contains <commit> --sort=v:refname | head -1`.
 
@@ -951,6 +961,7 @@ wads --help
 | [`profiles`](_autosummary/wads.profiles.html.md#module-wads.profiles)                       | Declarative generation *profiles* and *overlays* built on the engine.                                                            |
 | [`project_setup`](_autosummary/wads.project_setup.html.md#module-wads.project_setup)             | Project setup utilities: name checking, GitHub operations, and orchestration.                                                    |
 | [`repo_audit`](_autosummary/wads.repo_audit.html.md#module-wads.repo_audit)                   | Read-only health audit of a (wads-managed) Python repo.                                                                          |
+| [`repo_visibility`](_autosummary/wads.repo_visibility.html.md#module-wads.repo_visibility)         | Who can read the repository a GitHub Actions run belongs to: public, private or unknown.                                         |
 | [`scripts`](_autosummary/wads.scripts.html.md#module-wads.scripts)                         | CI and automation scripts for wads.                                                                                              |
 | [`secrets_cli`](_autosummary/wads.secrets_cli.html.md#module-wads.secrets_cli)                 | `wads-secrets` — manage the CI secrets/env vars of a wads-managed repo.                                                          |
 | [`setup_utils`](_autosummary/wads.setup_utils.html.md#module-wads.setup_utils)                 | Utilities for setting up packages based on pyproject.toml configuration.                                                         |
@@ -1580,6 +1591,46 @@ Check if documentation generation is enabled.
 #### *property* docs_ignore_paths *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
 
 Get paths to ignore during documentation generation.
+
+#### *property* docs_public_site *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[bool](https://docs.python.org/3/builtins/functions.html#bool)]*
+
+may CI publish the docs on a public site?
+
+Not set (None): in a public repository only. `true`: in a private one too.
+`false`: nowhere. `enabled = false` wins over it.
+
+```pycon
+>>> CIConfig({"tool": {"wads": {"ci": {"docs": {"public_site": "yes"}}}}}).docs_public_site
+Traceback (most recent call last):
+  ...
+ValueError: [tool.wads.ci.docs].public_site must be true or false, got 'yes'
+```
+
+* **Type:**
+  `[tool.wads.ci.docs].public_site`
+
+#### docs_site(visibility)
+
+`(enabled, why)`: whether CI publishes the docs site of a repository that is
+`visibility` (`"public"`, `"private"` or `"unknown"`; see
+[`wads.repo_visibility`](_autosummary/wads.repo_visibility.html.md#module-wads.repo_visibility)).
+
+A GitHub Pages site is public even when its repository is not, and every
+pyproject.toml that wads writes says `enabled = true`. So outside a public
+repository only `public_site = true` publishes one.
+
+```pycon
+>>> CIConfig({}).docs_site("public")
+(True, 'the repository is public')
+>>> CIConfig({}).docs_site("private")[0], CIConfig({}).docs_site("unknown")[0]
+(False, False)
+>>> asked = CIConfig({"tool": {"wads": {"ci": {"docs": {"public_site": True}}}}})
+>>> asked.docs_site("private")
+(True, '[tool.wads.ci.docs].public_site is true')
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
 
 #### *property* docs_skip_marker *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
@@ -8551,24 +8602,25 @@ Key capabilities:
 
 ### Functions
 
-| [`check_name_availability`](_autosummary/wads.project_setup.html.md#wads.project_setup.check_name_availability)(name, \*[, org, npm, ...])   | Check a package name's validity and availability on PyPI (and optionally npm, GitHub).          |
-|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
-| [`check_names`](_autosummary/wads.project_setup.html.md#wads.project_setup.check_names)(names, \*[, org])                        | Check multiple names for availability (kwargs: `npm`, `github`, see `check_name_availability`). |
-| [`create_github_repo`](_autosummary/wads.project_setup.html.md#wads.project_setup.create_github_repo)(name, \*[, org, ...])             | Create a GitHub repository via the `gh` CLI.                                                    |
-| [`create_misc_docs`](_autosummary/wads.project_setup.html.md#wads.project_setup.create_misc_docs)(pkg_dir, \*[, sections])            | Create misc/docs/ directory with template markdown files.                                       |
-| [`detect_github_username`](_autosummary/wads.project_setup.html.md#wads.project_setup.detect_github_username)()                             | Detect the current GitHub username.                                                             |
-| [`disable_publishing`](_autosummary/wads.project_setup.html.md#wads.project_setup.disable_publishing)(pyproject)                        | Set `enabled = false` in `[tool.wads.ci.publish]` of *pyproject*, keeping its comments.         |
-| [`ensure_pypi_secret`](_autosummary/wads.project_setup.html.md#wads.project_setup.ensure_pypi_secret)(repo, \*, pyproject[, ...])       | Give `repo` a `PYPI_PASSWORD` Actions secret when its CI will need one.                         |
-| [`github_repo_url`](_autosummary/wads.project_setup.html.md#wads.project_setup.github_repo_url)(name, \*[, org])                     | Return the GitHub repository URL for org/name.                                                  |
-| [`is_available_on_github`](_autosummary/wads.project_setup.html.md#wads.project_setup.is_available_on_github)(name, \*[, org])              | Check if a repository name is available on GitHub.                                              |
-| [`is_available_on_npm`](_autosummary/wads.project_setup.html.md#wads.project_setup.is_available_on_npm)(name, \*[, timeout])             | Check if a package name is unclaimed on the npm registry (HTTP 404 = free).                     |
-| [`is_available_on_pypi`](_autosummary/wads.project_setup.html.md#wads.project_setup.is_available_on_pypi)(name)                           | Check if a package name is unclaimed on PyPI.                                                   |
-| [`list_name_candidate_files`](_autosummary/wads.project_setup.html.md#wads.project_setup.list_name_candidate_files)()                          | List all name candidate files in the name_candidates directory.                                 |
-| [`load_name_candidates`](_autosummary/wads.project_setup.html.md#wads.project_setup.load_name_candidates)([filepath])                     | Load name candidates from a file or all files in the name_candidates directory.                 |
-| [`pypi_project_url`](_autosummary/wads.project_setup.html.md#wads.project_setup.pypi_project_url)(name)                               | Return the PyPI project page URL for a package name.                                            |
-| [`repo_exists`](_autosummary/wads.project_setup.html.md#wads.project_setup.repo_exists)(name, \*[, org])                         | Check if a GitHub repository exists at org/name.                                                |
-| [`setup_opsward_for_project`](_autosummary/wads.project_setup.html.md#wads.project_setup.setup_opsward_for_project)(pkg_dir)                   | Set up AI agent configuration using opsward, if available.                                      |
-| [`setup_project`](_autosummary/wads.project_setup.html.md#wads.project_setup.setup_project)(name, \*[, description, org, ...])     | Orchestrate full project creation.                                                              |
+| [`check_name_availability`](_autosummary/wads.project_setup.html.md#wads.project_setup.check_name_availability)(name, \*[, org, npm, ...])   | Check a package name's validity and availability on PyPI (and optionally npm, GitHub).                                                                                                                                                          |
+|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`check_names`](_autosummary/wads.project_setup.html.md#wads.project_setup.check_names)(names, \*[, org])                        | Check multiple names for availability (kwargs: `npm`, `github`, see `check_name_availability`).                                                                                                                                                 |
+| [`create_github_repo`](_autosummary/wads.project_setup.html.md#wads.project_setup.create_github_repo)(name, \*[, org, ...])             | Create a GitHub repository via the `gh` CLI.                                                                                                                                                                                                    |
+| [`create_misc_docs`](_autosummary/wads.project_setup.html.md#wads.project_setup.create_misc_docs)(pkg_dir, \*[, sections])            | Create misc/docs/ directory with template markdown files.                                                                                                                                                                                       |
+| [`detect_github_username`](_autosummary/wads.project_setup.html.md#wads.project_setup.detect_github_username)()                             | Detect the current GitHub username.                                                                                                                                                                                                             |
+| [`disable_docs`](_autosummary/wads.project_setup.html.md#wads.project_setup.disable_docs)(pyproject)                              | Set `enabled = false` in `[tool.wads.ci.docs]` of *pyproject*, as [`disable_publishing()`](_autosummary/wads.project_setup.html.md#wads.project_setup.disable_publishing) does for the releases: a GitHub Pages site is public even when its repository is not (i2mint/wads#338). |
+| [`disable_publishing`](_autosummary/wads.project_setup.html.md#wads.project_setup.disable_publishing)(pyproject)                        | Set `enabled = false` in `[tool.wads.ci.publish]` of *pyproject*, keeping its comments.                                                                                                                                                         |
+| [`ensure_pypi_secret`](_autosummary/wads.project_setup.html.md#wads.project_setup.ensure_pypi_secret)(repo, \*, pyproject[, ...])       | Give `repo` a `PYPI_PASSWORD` Actions secret when its CI will need one.                                                                                                                                                                         |
+| [`github_repo_url`](_autosummary/wads.project_setup.html.md#wads.project_setup.github_repo_url)(name, \*[, org])                     | Return the GitHub repository URL for org/name.                                                                                                                                                                                                  |
+| [`is_available_on_github`](_autosummary/wads.project_setup.html.md#wads.project_setup.is_available_on_github)(name, \*[, org])              | Check if a repository name is available on GitHub.                                                                                                                                                                                              |
+| [`is_available_on_npm`](_autosummary/wads.project_setup.html.md#wads.project_setup.is_available_on_npm)(name, \*[, timeout])             | Check if a package name is unclaimed on the npm registry (HTTP 404 = free).                                                                                                                                                                     |
+| [`is_available_on_pypi`](_autosummary/wads.project_setup.html.md#wads.project_setup.is_available_on_pypi)(name)                           | Check if a package name is unclaimed on PyPI.                                                                                                                                                                                                   |
+| [`list_name_candidate_files`](_autosummary/wads.project_setup.html.md#wads.project_setup.list_name_candidate_files)()                          | List all name candidate files in the name_candidates directory.                                                                                                                                                                                 |
+| [`load_name_candidates`](_autosummary/wads.project_setup.html.md#wads.project_setup.load_name_candidates)([filepath])                     | Load name candidates from a file or all files in the name_candidates directory.                                                                                                                                                                 |
+| [`pypi_project_url`](_autosummary/wads.project_setup.html.md#wads.project_setup.pypi_project_url)(name)                               | Return the PyPI project page URL for a package name.                                                                                                                                                                                            |
+| [`repo_exists`](_autosummary/wads.project_setup.html.md#wads.project_setup.repo_exists)(name, \*[, org])                         | Check if a GitHub repository exists at org/name.                                                                                                                                                                                                |
+| [`setup_opsward_for_project`](_autosummary/wads.project_setup.html.md#wads.project_setup.setup_opsward_for_project)(pkg_dir)                   | Set up AI agent configuration using opsward, if available.                                                                                                                                                                                      |
+| [`setup_project`](_autosummary/wads.project_setup.html.md#wads.project_setup.setup_project)(name, \*[, description, org, ...])     | Orchestrate full project creation.                                                                                                                                                                                                              |
 
 ### wads.project_setup.check_name_availability(name, `*`, org=None, npm=False, github=False)
 
@@ -8644,6 +8696,15 @@ Returns None if detection fails.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### wads.project_setup.disable_docs(pyproject)
+
+Set `enabled = false` in `[tool.wads.ci.docs]` of *pyproject*, as
+[`disable_publishing()`](_autosummary/wads.project_setup.html.md#wads.project_setup.disable_publishing) does for the releases: a GitHub Pages site is public even
+when its repository is not (i2mint/wads#338).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### wads.project_setup.disable_publishing(pyproject)
 
@@ -8852,34 +8913,52 @@ Needs only wads’ core dependencies. Strictly read-only: never modifies the tar
 else. The `wads-repo-doctor` skill ships a thin shim (`scripts/repo_audit.py`)
 that defers to this module.
 
+### Module Attributes
+
+| [`PAGES_ACTIONS`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.PAGES_ACTIONS)    | Actions that push or upload a GitHub Pages site.                                          |
+|-------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`PAGES_CONDITIONS`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.PAGES_CONDITIONS) | the output of `read-ci-config` that knows about the visibility, or the visibility itself. |
+
 ### Functions
 
-| `audit_ci`(repo, rep)                                                                            |                                                                                           |
-|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
-| `audit_files`(repo, rep)                                                                         |                                                                                           |
-| `audit_git`(repo, rep)                                                                           |                                                                                           |
-| [`audit_github`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_github)(repo_slug, rep, project, ...)      | gh-based checks; every step degrades silently when gh/network fail.                       |
-| [`audit_inline_old_shape`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_inline_old_shape)(rep, text)               | Flag an inline workflow copy that predates the `[skip publish]` marker (i2mint/wads#262). |
-| [`audit_inline_trigger_gate`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_inline_trigger_gate)(repo, rep, text)      | Flag an inline workflow copy that predates the trigger gate while pyproject is on-demand. |
-| `audit_package`(repo, rep, project_name)                                                         |                                                                                           |
-| `audit_pypi`(rep, project)                                                                       |                                                                                           |
-| `audit_pyproject`(repo, rep)                                                                     |                                                                                           |
-| [`audit_repo`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_repo)([repo, network])                     | Audit a repo and return the machine-readable report dict.                                 |
-| `audit_skills`(repo, rep, project_name)                                                          |                                                                                           |
-| [`audit_staleness`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_staleness)(repo, rep)                      | Fetch origin and flag a local checkout that is behind its upstream.                       |
-| [`audit_trigger_drift`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_trigger_drift)(repo, rep, stub_text)       | Flag a stub whose on-demand pre-filter markers differ from `[tool.wads.ci.trigger]`.      |
-| [`audit_url_owners`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_url_owners)(repo, rep, project, repo_slug) | Flag URLs (pyproject urls, README) whose owner differs from the git remote's.             |
-| [`classify_workflow`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.classify_workflow)(text)                         | Classify one workflow file's text into a wads CI generation.                              |
-| `find_package_dir`(repo, project_name)                                                           |                                                                                           |
-| `main`([argv])                                                                                   |                                                                                           |
-| [`owner_mismatched_urls`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.owner_mismatched_urls)(text, repo_slug)          | GitHub / Pages URLs in *text* naming this repo under a different owner.                   |
-| `read_pyproject`(repo)                                                                           |                                                                                           |
-| `render_text`(rep)                                                                               |                                                                                           |
+| `audit_ci`(repo, rep)                                                                              |                                                                                           |
+|----------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| `audit_files`(repo, rep)                                                                           |                                                                                           |
+| `audit_git`(repo, rep)                                                                             |                                                                                           |
+| [`audit_github`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_github)(repo_slug, rep, project, ...[, ...]) | gh-based checks; every step degrades silently when gh/network fail.                       |
+| [`audit_inline_old_shape`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_inline_old_shape)(rep, text)                 | Flag an inline workflow copy that predates the `[skip publish]` marker (i2mint/wads#262). |
+| [`audit_inline_trigger_gate`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_inline_trigger_gate)(repo, rep, text)        | Flag an inline workflow copy that predates the trigger gate while pyproject is on-demand. |
+| `audit_package`(repo, rep, project_name)                                                           |                                                                                           |
+| `audit_pypi`(rep, project)                                                                         |                                                                                           |
+| `audit_pyproject`(repo, rep)                                                                       |                                                                                           |
+| [`audit_repo`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_repo)([repo, network])                       | Audit a repo and return the machine-readable report dict.                                 |
+| `audit_skills`(repo, rep, project_name)                                                            |                                                                                           |
+| [`audit_staleness`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_staleness)(repo, rep)                        | Fetch origin and flag a local checkout that is behind its upstream.                       |
+| [`audit_trigger_drift`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_trigger_drift)(repo, rep, stub_text)         | Flag a stub whose on-demand pre-filter markers differ from `[tool.wads.ci.trigger]`.      |
+| [`audit_url_owners`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.audit_url_owners)(repo, rep, project, repo_slug)   | Flag URLs (pyproject urls, README) whose owner differs from the git remote's.             |
+| [`classify_workflow`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.classify_workflow)(text)                           | Classify one workflow file's text into a wads CI generation.                              |
+| `find_package_dir`(repo, project_name)                                                             |                                                                                           |
+| `main`([argv])                                                                                     |                                                                                           |
+| [`owner_mismatched_urls`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.owner_mismatched_urls)(text, repo_slug)            | GitHub / Pages URLs in *text* naming this repo under a different owner.                   |
+| `read_pyproject`(repo)                                                                             |                                                                                           |
+| `render_text`(rep)                                                                                 |                                                                                           |
 
 ### Classes
 
 | [`Report`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.Report)(repo)   | Accumulates facts and findings; renders text or JSON.   |
 |-----------------------------------------------------------------|---------------------------------------------------------|
+
+### wads.repo_audit.PAGES_ACTIONS *= ('publish-github-pages@', 'actions-gh-pages@', 'github-pages-deploy-action@', 'deploy-pages@')*
+
+Actions that push or upload a GitHub Pages site.
+
+### wads.repo_audit.PAGES_CONDITIONS *= ('docs-enabled', 'github.event.repository.visibility', 'github.event.repository.private')*
+
+the output of
+`read-ci-config` that knows about the visibility, or the visibility itself.
+
+* **Type:**
+  What a job’s conditions name when it asks before it publishes
 
 ### *class* wads.repo_audit.Report(repo)
 
@@ -8887,9 +8966,12 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Accumulates facts and findings; renders text or JSON.
 
-### wads.repo_audit.audit_github(repo_slug, rep, project, docs_enabled)
+### wads.repo_audit.audit_github(repo_slug, rep, project, docs_enabled, `*`, public_site=None)
 
 gh-based checks; every step degrades silently when gh/network fail.
+
+`public_site` is `[tool.wads.ci.docs].public_site`: outside a public repository CI
+publishes the docs only when it is true (`CIConfig.docs_site`).
 
 ### wads.repo_audit.audit_inline_old_shape(rep, text)
 
@@ -8960,6 +9042,80 @@ projects are left alone.
 >>> owner_mismatched_urls("https://github.com/new/pkg", "new/pkg")
 []
 ```
+
+
+# _autosummary/wads.repo_visibility.html.md
+
+# wads.repo_visibility
+
+Who can read the repository a GitHub Actions run belongs to: public, private or unknown.
+
+What CI puts on a public site is public, whatever the repository is. So the defaults that
+publish ([`wads.ci_config.CIConfig.docs_site()`](_autosummary/wads.ci_config.html.md#wads.ci_config.CIConfig.docs_site)) ask here first, and only
+`PUBLIC` lets a default publish: `PRIVATE` (GitHub’s “internal” included) and
+`UNKNOWN` do not.
+
+Two readings, the newest wins:
+
+- **live**: GitHub’s API, asked when the caller gives a token. Three short attempts.
+- **the event** that started the run. It is a snapshot: a re-run gets the event of the
+  first attempt, however long ago that was, so the event only answers for a first attempt.
+
+It runs inside an action, from a checkout: the standard library only.
+
+### Functions
+
+| [`in_github_actions`](_autosummary/wads.repo_visibility.html.md#wads.repo_visibility.in_github_actions)([environ])                 | Whether this process is a step of a workflow run.                       |
+|-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| [`repository_visibility`](_autosummary/wads.repo_visibility.html.md#wads.repo_visibility.repository_visibility)([environ, token, ...]) | `PUBLIC`, `PRIVATE` or `UNKNOWN`, for the run `environ` describes.      |
+| [`visibility_of`](_autosummary/wads.repo_visibility.html.md#wads.repo_visibility.visibility_of)(repository)                    | The visibility in a `repository` object of GitHub's API or of an event. |
+
+### wads.repo_visibility.in_github_actions(environ=environ({'SHELL': '/bin/bash', 'SELENIUM_JAR_PATH': '/usr/share/java/selenium-server.jar', 'GITHUB_WORKSPACE': '/home/runner/work/wads/wads', 'JAVA_HOME_11_X64': '/usr/lib/jvm/temurin-11-jdk-amd64', 'JAVA_HOME_25_X64': '/usr/lib/jvm/temurin-25-jdk-amd64', 'PROJECT_NAME': 'wads', 'PKG_CONFIG_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig', 'GITHUB_PATH': '/home/runner/work/_temp/_runner_file_commands/add_path_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_ACTION': '_\_i2mint_epythet', 'JAVA_HOME': '/usr/lib/jvm/temurin-25-jdk-amd64', 'GITHUB_RUN_NUMBER': '1106', 'RUNNER_NAME': 'GitHub Actions 1000050028', 'GRADLE_HOME': '/usr/share/gradle-9.9.4', 'GITHUB_REPOSITORY_OWNER_ID': '47563785', 'ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE': '/opt/actionarchivecache', 'XDG_CONFIG_HOME': '/home/runner/.config', 'Python_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'MEMORY_PRESSURE_WRITE': 'c29tZSAyMDAwMDAgMjAwMDAwMAA=', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE': '1', 'ANT_HOME': '/usr/share/ant', 'GITHUB_TRIGGERING_ACTOR': 'thorwhalen', 'pythonLocation': '/opt/hostedtoolcache/Python/3.12.16/x64', 'GITHUB_REF_TYPE': 'branch', 'HOMEBREW_CLEANUP_PERIODIC_FULL_DAYS': '3650', 'ACTIONS_RUNNER_RETURN_JOB_RESULT_FOR_HOSTED': '1', 'ANDROID_NDK': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'BOOTSTRAP_HASKELL_NONINTERACTIVE': '1', 'PWD': '/home/runner/work/wads/wads', 'PIPX_BIN_DIR': '/opt/pipx_bin', 'LOGNAME': 'runner', 'GITHUB_ARTIFACTS_LIST': '/home/runner/work/_temp/_runner_file_commands/artifacts_list_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_REPOSITORY_ID': '302777703', 'GITHUB_ACTIONS': 'true', 'USE_BAZEL_FALLBACK_VERSION': 'silent:', 'ANDROID_NDK_LATEST_HOME': '/usr/local/lib/android/sdk/ndk/30.0.16248370', 'SYSTEMD_EXEC_PID': '1987', 'GITHUB_SHA': '87eb5ecf6c930137efdc514a01eeeb33640a5e15', 'GITHUB_WORKFLOW_REF': 'i2mint/wads/.github/workflows/ci.yml@refs/heads/master', 'POWERSHELL_DISTRIBUTION_CHANNEL': 'GitHub-Actions-Linux', 'RUNNER_ENVIRONMENT': 'github-hosted', 'DOTNET_MULTILEVEL_LOOKUP': '0', 'GOROOT_1_27_X64': '/opt/hostedtoolcache/go/1.27.5/x64', 'GITHUB_REF': 'refs/heads/master', 'RUNNER_OS': 'Linux', 'GITHUB_REF_PROTECTED': 'false', 'HOME': '/home/runner', 'GITHUB_API_URL': 'https://api.github.com', 'LANG': 'C.UTF-8', 'GOROOT_1_25_X64': '/opt/hostedtoolcache/go/1.25.14/x64', 'RUNNER_TRACKING_ID': 'github_cc6b1bdc-c937-4250-ab5a-9e6aa82a6d1f', 'RUNNER_ARCH': 'X64', 'MEMORY_PRESSURE_WATCH': '/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.pressure', 'RUNNER_TEMP': '/home/runner/work/_temp', 'GITHUB_STATE': '/home/runner/work/_temp/_runner_file_commands/save_state_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'EDGEWEBDRIVER': '/usr/local/share/edge_driver', 'JAVA_HOME_21_X64': '/usr/lib/jvm/temurin-21-jdk-amd64', 'GITHUB_ENV': '/home/runner/work/_temp/_runner_file_commands/set_env_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_EVENT_PATH': '/home/runner/work/_temp/_github_workflow/event.json', 'INVOCATION_ID': 'dc77bee44f3a4ee0801b152b300b85c3', 'GITHUB_EVENT_NAME': 'push', 'GITHUB_RUN_ID': '52135314772', 'JAVA_HOME_17_X64': '/usr/lib/jvm/temurin-17-jdk-amd64', 'ANDROID_NDK_HOME': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_STEP_SUMMARY': '/home/runner/work/_temp/_runner_file_commands/step_summary_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'HOMEBREW_NO_AUTO_UPDATE': '1', 'GITHUB_ACTOR': 'thorwhalen', 'NVM_DIR': '/home/runner/.nvm', 'SGX_AESM_ADDR': '1', 'GITHUB_RUN_ATTEMPT': '1', 'ANDROID_HOME': '/usr/local/lib/android/sdk', 'GITHUB_GRAPHQL_URL': 'https://api.github.com/graphql', 'ACCEPT_EULA': 'Y', 'USER': 'runner', 'PSModulePath': '/root/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/microsoft/powershell/7/Modules:/usr/share/az_15.6.1', 'GITHUB_ACTION_PATH': '/home/runner/work/_actions/i2mint/epythet/master/actions/publish-github-pages', 'GITHUB_SERVER_URL': 'https://github.com', 'PIPX_HOME': '/opt/pipx', 'GECKOWEBDRIVER': '/usr/local/share/gecko_driver', 'CHROMEWEBDRIVER': '/usr/local/share/chromedriver-linux64', 'SHLVL': '1', 'ANDROID_SDK_ROOT': '/usr/local/lib/android/sdk', 'VCPKG_INSTALLATION_ROOT': '/usr/local/share/vcpkg', 'GITHUB_ACTOR_ID': '1906276', 'ACTIONS_ORCHESTRATION_ID': 'e1ae5e26-52b8-81cb-9080-9b2bdccdbaf1.ci.github-pages._\_default', 'RUNNER_TOOL_CACHE': '/opt/hostedtoolcache', 'ImageVersion': '20261214.36.1', 'Python3_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'DOTNET_NOLOGO': '1', 'GITHUB_ARTIFACTS': '/home/runner/work/_temp/_runner_file_commands/artifacts_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_WORKFLOW_SHA': '87eb5ecf6c930137efdc514a01eeeb33640a5e15', 'GITHUB_REF_NAME': 'master', 'GITHUB_JOB': 'github-pages', 'LD_LIBRARY_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib:/opt/hostedtoolcache/Python/3.11.18/x64/lib', 'XDG_RUNTIME_DIR': '/run/user/1001', 'AZURE_EXTENSION_DIR': '/opt/az/azcliextensions', 'GOROOT_1_26_X64': '/opt/hostedtoolcache/go/1.26.12/x64', 'GITHUB_REPOSITORY': 'i2mint/wads', 'Python2_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'CHROME_BIN': '/usr/bin/google-chrome', 'ANDROID_NDK_ROOT': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_RETENTION_DAYS': '90', 'JOURNAL_STREAM': '10:13094', 'RUNNER_WORKSPACE': '/home/runner/work/wads', 'GITHUB_ACTION_REPOSITORY': '', 'HCA_CLOUD_PROVIDER': 'azure', 'PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/bin:/opt/hostedtoolcache/Python/3.12.16/x64:/opt/hostedtoolcache/Python/3.11.18/x64/bin:/opt/hostedtoolcache/Python/3.11.18/x64:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin', 'GITHUB_BASE_REF': '', 'GHCUP_INSTALL_BASE_PREFIX': '/usr/local', 'CI': 'true', 'SWIFT_PATH': '/usr/share/swift/usr/bin', 'ImageOS': 'ubuntu26', 'GITHUB_REPOSITORY_OWNER': 'i2mint', 'GITHUB_HEAD_REF': '', 'GITHUB_ACTION_REF': '', 'ENABLE_RUNNER_TRACING': 'true', 'GITHUB_WORKFLOW': 'Continuous Integration', 'DEBIAN_FRONTEND': 'noninteractive', 'GITHUB_OUTPUT': '/home/runner/work/_temp/_runner_file_commands/set_output_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'AGENT_TOOLSDIRECTORY': '/opt/hostedtoolcache', '_': '/opt/hostedtoolcache/Python/3.12.16/x64/bin/epythet', 'EPYTHET_PROJECT_DIR': '/home/runner/work/wads/wads', 'EPYTHET_OVERRIDES': '{"api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"]}', 'EPYTHET_BUILD_INFO': '{"schema_version": 1, "built_at": "2026-12-27T16:15:29Z", "package": {"name": "wads", "version": "0.2.146", "display_name": "wads", "source": "pyproject.toml"}, "git": {"available": true, "commit": "87eb5ecf6c930137efdc514a01eeeb33640a5e15", "short_commit": "87eb5ec", "branch": "master", "tags": [], "dirty": false, "remote_url": "https://github.com/i2mint/wads", "commit_url": "https://github.com/i2mint/wads/commit/87eb5ecf6c930137efdc514a01eeeb33640a5e15", "error": null}, "ci": {"provider": "github", "repository": "i2mint/wads", "sha": "87eb5ecf6c930137efdc514a01eeeb33640a5e15", "sha_in_history": true, "ref": "refs/heads/master", "ref_name": "master", "run_id": "52135314772", "run_url": "https://github.com/i2mint/wads/actions/runs/52135314772", "server_url": "https://github.com"}, "tools": {"epythet": "0.2.32", "sphinx": "9.1.1", "docutils": "0.22.4", "python": "3.12.16"}, "config": {"theme": "auto", "html_theme": "furo", "accent": "#00648f", "mode": "auto", "api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"], "agent_outputs": true, "aggregates": ["md"], "ai_artifacts": true, "provenance": true, "docs_dir": "docsrc"}, "site": {"modules_documented": null, "objects_documented": null}, "pypi": {"checked": true, "latest": "0.2.147", "relation": "behind", "error": null}, "reproduce": "git clone https://github.com/i2mint/wads && cd wads\\\\ngit checkout 87eb5ecf6c930137efdc514a01eeeb33640a5e15\\\\npip install \\\\"epythet==0.2.32\\\\"\\\\nepythet quickstart . --ignore tests/ scrap/ examples/", "warnings": [], "alignment": {"aligned": false, "notes": ["The documented version (0.2.146) is behind the latest release on PyPI (0.2.147): \`pip install wads\` gives newer code than these docs describe."]}}', 'DOCUTILSCONFIG': '/home/runner/work/wads/wads/docsrc/docutils.conf', 'SPHINX_LLM_SUMMARY_EXTRA_BODY': '{"reasoning_effort": "none"}'}))
+
+Whether this process is a step of a workflow run.
+
+```pycon
+>>> in_github_actions({"GITHUB_ACTIONS": "true"}), in_github_actions({})
+(True, False)
+```
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### wads.repo_visibility.repository_visibility(environ=environ({'SHELL': '/bin/bash', 'SELENIUM_JAR_PATH': '/usr/share/java/selenium-server.jar', 'GITHUB_WORKSPACE': '/home/runner/work/wads/wads', 'JAVA_HOME_11_X64': '/usr/lib/jvm/temurin-11-jdk-amd64', 'JAVA_HOME_25_X64': '/usr/lib/jvm/temurin-25-jdk-amd64', 'PROJECT_NAME': 'wads', 'PKG_CONFIG_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig', 'GITHUB_PATH': '/home/runner/work/_temp/_runner_file_commands/add_path_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_ACTION': '_\_i2mint_epythet', 'JAVA_HOME': '/usr/lib/jvm/temurin-25-jdk-amd64', 'GITHUB_RUN_NUMBER': '1106', 'RUNNER_NAME': 'GitHub Actions 1000050028', 'GRADLE_HOME': '/usr/share/gradle-9.9.4', 'GITHUB_REPOSITORY_OWNER_ID': '47563785', 'ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE': '/opt/actionarchivecache', 'XDG_CONFIG_HOME': '/home/runner/.config', 'Python_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'MEMORY_PRESSURE_WRITE': 'c29tZSAyMDAwMDAgMjAwMDAwMAA=', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE': '1', 'ANT_HOME': '/usr/share/ant', 'GITHUB_TRIGGERING_ACTOR': 'thorwhalen', 'pythonLocation': '/opt/hostedtoolcache/Python/3.12.16/x64', 'GITHUB_REF_TYPE': 'branch', 'HOMEBREW_CLEANUP_PERIODIC_FULL_DAYS': '3650', 'ACTIONS_RUNNER_RETURN_JOB_RESULT_FOR_HOSTED': '1', 'ANDROID_NDK': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'BOOTSTRAP_HASKELL_NONINTERACTIVE': '1', 'PWD': '/home/runner/work/wads/wads', 'PIPX_BIN_DIR': '/opt/pipx_bin', 'LOGNAME': 'runner', 'GITHUB_ARTIFACTS_LIST': '/home/runner/work/_temp/_runner_file_commands/artifacts_list_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_REPOSITORY_ID': '302777703', 'GITHUB_ACTIONS': 'true', 'USE_BAZEL_FALLBACK_VERSION': 'silent:', 'ANDROID_NDK_LATEST_HOME': '/usr/local/lib/android/sdk/ndk/30.0.16248370', 'SYSTEMD_EXEC_PID': '1987', 'GITHUB_SHA': '87eb5ecf6c930137efdc514a01eeeb33640a5e15', 'GITHUB_WORKFLOW_REF': 'i2mint/wads/.github/workflows/ci.yml@refs/heads/master', 'POWERSHELL_DISTRIBUTION_CHANNEL': 'GitHub-Actions-Linux', 'RUNNER_ENVIRONMENT': 'github-hosted', 'DOTNET_MULTILEVEL_LOOKUP': '0', 'GOROOT_1_27_X64': '/opt/hostedtoolcache/go/1.27.5/x64', 'GITHUB_REF': 'refs/heads/master', 'RUNNER_OS': 'Linux', 'GITHUB_REF_PROTECTED': 'false', 'HOME': '/home/runner', 'GITHUB_API_URL': 'https://api.github.com', 'LANG': 'C.UTF-8', 'GOROOT_1_25_X64': '/opt/hostedtoolcache/go/1.25.14/x64', 'RUNNER_TRACKING_ID': 'github_cc6b1bdc-c937-4250-ab5a-9e6aa82a6d1f', 'RUNNER_ARCH': 'X64', 'MEMORY_PRESSURE_WATCH': '/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.pressure', 'RUNNER_TEMP': '/home/runner/work/_temp', 'GITHUB_STATE': '/home/runner/work/_temp/_runner_file_commands/save_state_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'EDGEWEBDRIVER': '/usr/local/share/edge_driver', 'JAVA_HOME_21_X64': '/usr/lib/jvm/temurin-21-jdk-amd64', 'GITHUB_ENV': '/home/runner/work/_temp/_runner_file_commands/set_env_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_EVENT_PATH': '/home/runner/work/_temp/_github_workflow/event.json', 'INVOCATION_ID': 'dc77bee44f3a4ee0801b152b300b85c3', 'GITHUB_EVENT_NAME': 'push', 'GITHUB_RUN_ID': '52135314772', 'JAVA_HOME_17_X64': '/usr/lib/jvm/temurin-17-jdk-amd64', 'ANDROID_NDK_HOME': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_STEP_SUMMARY': '/home/runner/work/_temp/_runner_file_commands/step_summary_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'HOMEBREW_NO_AUTO_UPDATE': '1', 'GITHUB_ACTOR': 'thorwhalen', 'NVM_DIR': '/home/runner/.nvm', 'SGX_AESM_ADDR': '1', 'GITHUB_RUN_ATTEMPT': '1', 'ANDROID_HOME': '/usr/local/lib/android/sdk', 'GITHUB_GRAPHQL_URL': 'https://api.github.com/graphql', 'ACCEPT_EULA': 'Y', 'USER': 'runner', 'PSModulePath': '/root/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/microsoft/powershell/7/Modules:/usr/share/az_15.6.1', 'GITHUB_ACTION_PATH': '/home/runner/work/_actions/i2mint/epythet/master/actions/publish-github-pages', 'GITHUB_SERVER_URL': 'https://github.com', 'PIPX_HOME': '/opt/pipx', 'GECKOWEBDRIVER': '/usr/local/share/gecko_driver', 'CHROMEWEBDRIVER': '/usr/local/share/chromedriver-linux64', 'SHLVL': '1', 'ANDROID_SDK_ROOT': '/usr/local/lib/android/sdk', 'VCPKG_INSTALLATION_ROOT': '/usr/local/share/vcpkg', 'GITHUB_ACTOR_ID': '1906276', 'ACTIONS_ORCHESTRATION_ID': 'e1ae5e26-52b8-81cb-9080-9b2bdccdbaf1.ci.github-pages._\_default', 'RUNNER_TOOL_CACHE': '/opt/hostedtoolcache', 'ImageVersion': '20261214.36.1', 'Python3_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'DOTNET_NOLOGO': '1', 'GITHUB_ARTIFACTS': '/home/runner/work/_temp/_runner_file_commands/artifacts_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_WORKFLOW_SHA': '87eb5ecf6c930137efdc514a01eeeb33640a5e15', 'GITHUB_REF_NAME': 'master', 'GITHUB_JOB': 'github-pages', 'LD_LIBRARY_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib:/opt/hostedtoolcache/Python/3.11.18/x64/lib', 'XDG_RUNTIME_DIR': '/run/user/1001', 'AZURE_EXTENSION_DIR': '/opt/az/azcliextensions', 'GOROOT_1_26_X64': '/opt/hostedtoolcache/go/1.26.12/x64', 'GITHUB_REPOSITORY': 'i2mint/wads', 'Python2_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'CHROME_BIN': '/usr/bin/google-chrome', 'ANDROID_NDK_ROOT': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_RETENTION_DAYS': '90', 'JOURNAL_STREAM': '10:13094', 'RUNNER_WORKSPACE': '/home/runner/work/wads', 'GITHUB_ACTION_REPOSITORY': '', 'HCA_CLOUD_PROVIDER': 'azure', 'PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/bin:/opt/hostedtoolcache/Python/3.12.16/x64:/opt/hostedtoolcache/Python/3.11.18/x64/bin:/opt/hostedtoolcache/Python/3.11.18/x64:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin', 'GITHUB_BASE_REF': '', 'GHCUP_INSTALL_BASE_PREFIX': '/usr/local', 'CI': 'true', 'SWIFT_PATH': '/usr/share/swift/usr/bin', 'ImageOS': 'ubuntu26', 'GITHUB_REPOSITORY_OWNER': 'i2mint', 'GITHUB_HEAD_REF': '', 'GITHUB_ACTION_REF': '', 'ENABLE_RUNNER_TRACING': 'true', 'GITHUB_WORKFLOW': 'Continuous Integration', 'DEBIAN_FRONTEND': 'noninteractive', 'GITHUB_OUTPUT': '/home/runner/work/_temp/_runner_file_commands/set_output_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'AGENT_TOOLSDIRECTORY': '/opt/hostedtoolcache', '_': '/opt/hostedtoolcache/Python/3.12.16/x64/bin/epythet', 'EPYTHET_PROJECT_DIR': '/home/runner/work/wads/wads', 'EPYTHET_OVERRIDES': '{"api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"]}', 'EPYTHET_BUILD_INFO': '{"schema_version": 1, "built_at": "2026-12-27T16:15:29Z", "package": {"name": "wads", "version": "0.2.146", "display_name": "wads", "source": "pyproject.toml"}, "git": {"available": true, "commit": "87eb5ecf6c930137efdc514a01eeeb33640a5e15", "short_commit": "87eb5ec", "branch": "master", "tags": [], "dirty": false, "remote_url": "https://github.com/i2mint/wads", "commit_url": "https://github.com/i2mint/wads/commit/87eb5ecf6c930137efdc514a01eeeb33640a5e15", "error": null}, "ci": {"provider": "github", "repository": "i2mint/wads", "sha": "87eb5ecf6c930137efdc514a01eeeb33640a5e15", "sha_in_history": true, "ref": "refs/heads/master", "ref_name": "master", "run_id": "52135314772", "run_url": "https://github.com/i2mint/wads/actions/runs/52135314772", "server_url": "https://github.com"}, "tools": {"epythet": "0.2.32", "sphinx": "9.1.1", "docutils": "0.22.4", "python": "3.12.16"}, "config": {"theme": "auto", "html_theme": "furo", "accent": "#00648f", "mode": "auto", "api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"], "agent_outputs": true, "aggregates": ["md"], "ai_artifacts": true, "provenance": true, "docs_dir": "docsrc"}, "site": {"modules_documented": null, "objects_documented": null}, "pypi": {"checked": true, "latest": "0.2.147", "relation": "behind", "error": null}, "reproduce": "git clone https://github.com/i2mint/wads && cd wads\\\\ngit checkout 87eb5ecf6c930137efdc514a01eeeb33640a5e15\\\\npip install \\\\"epythet==0.2.32\\\\"\\\\nepythet quickstart . --ignore tests/ scrap/ examples/", "warnings": [], "alignment": {"aligned": false, "notes": ["The documented version (0.2.146) is behind the latest release on PyPI (0.2.147): \`pip install wads\` gives newer code than these docs describe."]}}', 'DOCUTILSCONFIG': '/home/runner/work/wads/wads/docsrc/docutils.conf', 'SPHINX_LLM_SUMMARY_EXTRA_BODY': '{"reasoning_effort": "none"}'}), `*`, token='', read_live=None)
+
+`PUBLIC`, `PRIVATE` or `UNKNOWN`, for the run `environ` describes.
+
+`token` lets the API be asked; without one only the event answers.
+
+```pycon
+>>> live = lambda answer: lambda environ, token: answer
+>>> repository_visibility({}, token="t", read_live=live("private"))
+'private'
+>>> repository_visibility({}, token="t", read_live=live("unknown"))
+'unknown'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.repo_visibility.visibility_of(repository)
+
+The visibility in a `repository` object of GitHub’s API or of an event.
+
+Public only when nothing in it says otherwise; an “internal” repository is private.
+
+```pycon
+>>> visibility_of({"private": False, "visibility": "public"})
+'public'
+>>> visibility_of({"private": True, "visibility": "internal"})
+'private'
+>>> visibility_of({}), visibility_of(None), visibility_of({"private": None})
+('unknown', 'unknown', 'unknown')
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
 # _autosummary/wads.scripts.html.md
@@ -9116,10 +9272,22 @@ Environment:
 
 ### Functions
 
-| [`main`](_autosummary/wads.scripts.read_ci_config.html.md#wads.scripts.read_ci_config.main)()                                      | Main entry point.                                                           |
+| [`docs_site_here`](_autosummary/wads.scripts.read_ci_config.html.md#wads.scripts.read_ci_config.docs_site_here)(config)                      | `(enabled, why)` of `CIConfig.docs_site` for the repository of this run.    |
 |----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| [`main`](_autosummary/wads.scripts.read_ci_config.html.md#wads.scripts.read_ci_config.main)()                                      | Main entry point.                                                           |
 | [`pinned_runs_matrix_include`](_autosummary/wads.scripts.read_ci_config.html.md#wads.scripts.read_ci_config.pinned_runs_matrix_include)(config)          | The validation matrix's `include` entries, one per pinned run (issue #189). |
 | [`read_and_export_ci_config`](_autosummary/wads.scripts.read_ci_config.html.md#wads.scripts.read_ci_config.read_and_export_ci_config)([pyproject_path]) | Read CI configuration and export to GitHub Actions.                         |
+
+### wads.scripts.read_ci_config.docs_site_here(config)
+
+`(enabled, why)` of `CIConfig.docs_site` for the repository of this run.
+
+The visibility is asked for only when the answer depends on it. Outside a workflow run
+nothing is published and there is no repository to ask about: `pyproject.toml` alone
+answers.
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
 
 ### wads.scripts.read_ci_config.main()
 
@@ -11600,16 +11768,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 11:10 UTC** from commit 2cccfa2 on branch master, for **wads 0.2.145** (from pyproject.toml).
+This documentation was built on **2026-12-27 16:15 UTC** from commit 87eb5ec on branch master, for **wads 0.2.146** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.2.146) is behind the latest release on PyPI (0.2.147): `pip install wads` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 2cccfa296630b4617c8c9fa903a131999fc57fd9 |
+| Commit              | 87eb5ecf6c930137efdc514a01eeeb33640a5e15 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -11620,9 +11790,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 52099145008                                                                   |
+| Run          | 52135314772                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 2cccfa296630b4617c8c9fa903a131999fc57fd9 (in the history of the built commit) |
+| Event commit | 87eb5ecf6c930137efdc514a01eeeb33640a5e15 (in the history of the built commit) |
 
 ## Tools
 
@@ -11647,13 +11817,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.145, the same as the documented version.
+Latest release: 0.2.147, newer than the documented version (0.2.146).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 2cccfa296630b4617c8c9fa903a131999fc57fd9
+git checkout 87eb5ecf6c930137efdc514a01eeeb33640a5e15
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

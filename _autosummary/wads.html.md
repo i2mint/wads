@@ -42,6 +42,7 @@ wads --help
 | [`profiles`](wads.profiles.html.md#module-wads.profiles)                       | Declarative generation *profiles* and *overlays* built on the engine.                                                            |
 | [`project_setup`](wads.project_setup.html.md#module-wads.project_setup)             | Project setup utilities: name checking, GitHub operations, and orchestration.                                                    |
 | [`repo_audit`](wads.repo_audit.html.md#module-wads.repo_audit)                   | Read-only health audit of a (wads-managed) Python repo.                                                                          |
+| [`repo_visibility`](wads.repo_visibility.html.md#module-wads.repo_visibility)         | Who can read the repository a GitHub Actions run belongs to: public, private or unknown.                                         |
 | [`scripts`](wads.scripts.html.md#module-wads.scripts)                         | CI and automation scripts for wads.                                                                                              |
 | [`secrets_cli`](wads.secrets_cli.html.md#module-wads.secrets_cli)                 | `wads-secrets` — manage the CI secrets/env vars of a wads-managed repo.                                                          |
 | [`setup_utils`](wads.setup_utils.html.md#module-wads.setup_utils)                 | Utilities for setting up packages based on pyproject.toml configuration.                                                         |

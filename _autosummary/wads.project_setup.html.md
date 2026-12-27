@@ -15,24 +15,25 @@ Key capabilities:
 
 ### Functions
 
-| [`check_name_availability`](#wads.project_setup.check_name_availability)(name, \*[, org, npm, ...])   | Check a package name's validity and availability on PyPI (and optionally npm, GitHub).          |
-|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
-| [`check_names`](#wads.project_setup.check_names)(names, \*[, org])                        | Check multiple names for availability (kwargs: `npm`, `github`, see `check_name_availability`). |
-| [`create_github_repo`](#wads.project_setup.create_github_repo)(name, \*[, org, ...])             | Create a GitHub repository via the `gh` CLI.                                                    |
-| [`create_misc_docs`](#wads.project_setup.create_misc_docs)(pkg_dir, \*[, sections])            | Create misc/docs/ directory with template markdown files.                                       |
-| [`detect_github_username`](#wads.project_setup.detect_github_username)()                             | Detect the current GitHub username.                                                             |
-| [`disable_publishing`](#wads.project_setup.disable_publishing)(pyproject)                        | Set `enabled = false` in `[tool.wads.ci.publish]` of *pyproject*, keeping its comments.         |
-| [`ensure_pypi_secret`](#wads.project_setup.ensure_pypi_secret)(repo, \*, pyproject[, ...])       | Give `repo` a `PYPI_PASSWORD` Actions secret when its CI will need one.                         |
-| [`github_repo_url`](#wads.project_setup.github_repo_url)(name, \*[, org])                     | Return the GitHub repository URL for org/name.                                                  |
-| [`is_available_on_github`](#wads.project_setup.is_available_on_github)(name, \*[, org])              | Check if a repository name is available on GitHub.                                              |
-| [`is_available_on_npm`](#wads.project_setup.is_available_on_npm)(name, \*[, timeout])             | Check if a package name is unclaimed on the npm registry (HTTP 404 = free).                     |
-| [`is_available_on_pypi`](#wads.project_setup.is_available_on_pypi)(name)                           | Check if a package name is unclaimed on PyPI.                                                   |
-| [`list_name_candidate_files`](#wads.project_setup.list_name_candidate_files)()                          | List all name candidate files in the name_candidates directory.                                 |
-| [`load_name_candidates`](#wads.project_setup.load_name_candidates)([filepath])                     | Load name candidates from a file or all files in the name_candidates directory.                 |
-| [`pypi_project_url`](#wads.project_setup.pypi_project_url)(name)                               | Return the PyPI project page URL for a package name.                                            |
-| [`repo_exists`](#wads.project_setup.repo_exists)(name, \*[, org])                         | Check if a GitHub repository exists at org/name.                                                |
-| [`setup_opsward_for_project`](#wads.project_setup.setup_opsward_for_project)(pkg_dir)                   | Set up AI agent configuration using opsward, if available.                                      |
-| [`setup_project`](#wads.project_setup.setup_project)(name, \*[, description, org, ...])     | Orchestrate full project creation.                                                              |
+| [`check_name_availability`](#wads.project_setup.check_name_availability)(name, \*[, org, npm, ...])   | Check a package name's validity and availability on PyPI (and optionally npm, GitHub).                                                                                                                                                          |
+|-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`check_names`](#wads.project_setup.check_names)(names, \*[, org])                        | Check multiple names for availability (kwargs: `npm`, `github`, see `check_name_availability`).                                                                                                                                                 |
+| [`create_github_repo`](#wads.project_setup.create_github_repo)(name, \*[, org, ...])             | Create a GitHub repository via the `gh` CLI.                                                                                                                                                                                                    |
+| [`create_misc_docs`](#wads.project_setup.create_misc_docs)(pkg_dir, \*[, sections])            | Create misc/docs/ directory with template markdown files.                                                                                                                                                                                       |
+| [`detect_github_username`](#wads.project_setup.detect_github_username)()                             | Detect the current GitHub username.                                                                                                                                                                                                             |
+| [`disable_docs`](#wads.project_setup.disable_docs)(pyproject)                              | Set `enabled = false` in `[tool.wads.ci.docs]` of *pyproject*, as [`disable_publishing()`](#wads.project_setup.disable_publishing) does for the releases: a GitHub Pages site is public even when its repository is not (i2mint/wads#338). |
+| [`disable_publishing`](#wads.project_setup.disable_publishing)(pyproject)                        | Set `enabled = false` in `[tool.wads.ci.publish]` of *pyproject*, keeping its comments.                                                                                                                                                         |
+| [`ensure_pypi_secret`](#wads.project_setup.ensure_pypi_secret)(repo, \*, pyproject[, ...])       | Give `repo` a `PYPI_PASSWORD` Actions secret when its CI will need one.                                                                                                                                                                         |
+| [`github_repo_url`](#wads.project_setup.github_repo_url)(name, \*[, org])                     | Return the GitHub repository URL for org/name.                                                                                                                                                                                                  |
+| [`is_available_on_github`](#wads.project_setup.is_available_on_github)(name, \*[, org])              | Check if a repository name is available on GitHub.                                                                                                                                                                                              |
+| [`is_available_on_npm`](#wads.project_setup.is_available_on_npm)(name, \*[, timeout])             | Check if a package name is unclaimed on the npm registry (HTTP 404 = free).                                                                                                                                                                     |
+| [`is_available_on_pypi`](#wads.project_setup.is_available_on_pypi)(name)                           | Check if a package name is unclaimed on PyPI.                                                                                                                                                                                                   |
+| [`list_name_candidate_files`](#wads.project_setup.list_name_candidate_files)()                          | List all name candidate files in the name_candidates directory.                                                                                                                                                                                 |
+| [`load_name_candidates`](#wads.project_setup.load_name_candidates)([filepath])                     | Load name candidates from a file or all files in the name_candidates directory.                                                                                                                                                                 |
+| [`pypi_project_url`](#wads.project_setup.pypi_project_url)(name)                               | Return the PyPI project page URL for a package name.                                                                                                                                                                                            |
+| [`repo_exists`](#wads.project_setup.repo_exists)(name, \*[, org])                         | Check if a GitHub repository exists at org/name.                                                                                                                                                                                                |
+| [`setup_opsward_for_project`](#wads.project_setup.setup_opsward_for_project)(pkg_dir)                   | Set up AI agent configuration using opsward, if available.                                                                                                                                                                                      |
+| [`setup_project`](#wads.project_setup.setup_project)(name, \*[, description, org, ...])     | Orchestrate full project creation.                                                                                                                                                                                                              |
 
 ### wads.project_setup.check_name_availability(name, `*`, org=None, npm=False, github=False)
 
@@ -108,6 +109,15 @@ Returns None if detection fails.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### wads.project_setup.disable_docs(pyproject)
+
+Set `enabled = false` in `[tool.wads.ci.docs]` of *pyproject*, as
+[`disable_publishing()`](#wads.project_setup.disable_publishing) does for the releases: a GitHub Pages site is public even
+when its repository is not (i2mint/wads#338).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 ### wads.project_setup.disable_publishing(pyproject)
 

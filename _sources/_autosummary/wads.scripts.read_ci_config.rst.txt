@@ -8,6 +8,7 @@ wads.scripts.read\_ci\_config
 
    .. autosummary::
    
+      docs_site_here
       main
       pinned_runs_matrix_include
       read_and_export_ci_config

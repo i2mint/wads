@@ -13,6 +13,7 @@ wads.project\_setup
       create_github_repo
       create_misc_docs
       detect_github_username
+      disable_docs
       disable_publishing
       ensure_pypi_secret
       github_repo_url

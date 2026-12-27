@@ -33,6 +33,7 @@
 - [wads.profiles](wads.profiles.html.md): Declarative generation profiles and overlays built on the engine.
 - [wads.project_setup](wads.project_setup.html.md): Project setup utilities: name checking, GitHub operations, and orchestration.
 - [wads.repo_audit](wads.repo_audit.html.md): Read-only health audit of a (wads-managed) Python repo.
+- [wads.repo_visibility](wads.repo_visibility.html.md): Who can read the repository a GitHub Actions run belongs to: public, private or unknown.
 - [wads.scripts](wads.scripts.html.md): CI and automation scripts for wads.
 - [wads.scripts.build_dist](wads.scripts.build_dist.html.md): Build Python Distribution Packages
 - [wads.scripts.install_deps](wads.scripts.install_deps.html.md): Install Dependencies

@@ -35,6 +35,7 @@
 - [wads.profiles](_autosummary/wads.profiles.html.md): Declarative generation profiles and overlays built on the engine.
 - [wads.project_setup](_autosummary/wads.project_setup.html.md): Project setup utilities: name checking, GitHub operations, and orchestration.
 - [wads.repo_audit](_autosummary/wads.repo_audit.html.md): Read-only health audit of a (wads-managed) Python repo.
+- [wads.repo_visibility](_autosummary/wads.repo_visibility.html.md): Who can read the repository a GitHub Actions run belongs to: public, private or unknown.
 - [wads.scripts](_autosummary/wads.scripts.html.md): CI and automation scripts for wads.
 - [wads.scripts.build_dist](_autosummary/wads.scripts.build_dist.html.md): Build Python Distribution Packages
 - [wads.scripts.install_deps](_autosummary/wads.scripts.install_deps.html.md): Install Dependencies
@@ -60,7 +61,7 @@
 - [wads.version_sync](_autosummary/wads.version_sync.html.md): One version number for a Python package and its npm twin (i2mint/wads#210).
 - [wads.workdirs](_autosummary/wads.workdirs.html.md): Temporary work directories that record their owner, and a sweep for the ones left behind.
 - [For AI agents](ai-agents.html.md): wads ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-27 11:10 UTC from commit 2cccfa2 on branch master, for wads ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-27 16:15 UTC from commit 87eb5ec on branch master, for wads ...
 
 ## Optional
 

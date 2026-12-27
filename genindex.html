@@ -231,6 +231,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.profiles.html">wads.profiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.project_setup.html">wads.project_setup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.repo_audit.html">wads.repo_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/wads.repo_visibility.html">wads.repo_visibility</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="_autosummary/wads.scripts.html">wads.scripts</a><input aria-label="Toggle navigation of wads.scripts" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.build_dist.html">wads.scripts.build_dist</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.install_deps.html">wads.scripts.install_deps</a></li>
@@ -597,12 +598,12 @@
 </li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.DFLT_JOB_TIMEOUT_MINUTES">DFLT_JOB_TIMEOUT_MINUTES (in module wads.ci_config)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.install_system_deps.html#wads.install_system_deps.DFLT_KILL_GRACE">DFLT_KILL_GRACE (in module wads.install_system_deps)</a>
 </li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.DFLT_NODE_VERSIONS">DFLT_NODE_VERSIONS (in module wads.profiles)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.DFLT_NON_COMMERCIAL">DFLT_NON_COMMERCIAL (in module wads.licence_check)</a>
 </li>
         <li><a href="_autosummary/wads.profiles.html#wads.profiles.DFLT_RUST_DIR">DFLT_RUST_DIR (in module wads.profiles)</a>
@@ -637,6 +638,8 @@
 </li>
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.FlipResult.diff">diff() (wads.ci_trigger.FlipResult method)</a>
 </li>
+        <li><a href="_autosummary/wads.project_setup.html#wads.project_setup.disable_docs">disable_docs() (in module wads.project_setup)</a>
+</li>
         <li><a href="_autosummary/wads.project_setup.html#wads.project_setup.disable_publishing">disable_publishing() (in module wads.project_setup)</a>
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.discover">discover() (in module wads.npm_trust)</a>
@@ -648,6 +651,12 @@
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.docs_enabled">docs_enabled (wads.ci_config.CIConfig property)</a>
 </li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.docs_ignore_paths">docs_ignore_paths (wads.ci_config.CIConfig property)</a>
+</li>
+        <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.docs_public_site">docs_public_site (wads.ci_config.CIConfig property)</a>
+</li>
+        <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.docs_site">docs_site() (wads.ci_config.CIConfig method)</a>
+</li>
+        <li><a href="_autosummary/wads.scripts.read_ci_config.html#wads.scripts.read_ci_config.docs_site_here">docs_site_here() (in module wads.scripts.read_ci_config)</a>
 </li>
         <li><a href="_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.docs_skip_marker">docs_skip_marker (wads.ci_config.CIConfig property)</a>
 </li>
@@ -926,6 +935,8 @@
         <li><a href="_autosummary/wads.undeclared_imports.html#wads.undeclared_imports.IMPORT_TO_DISTRIBUTION">IMPORT_TO_DISTRIBUTION (in module wads.undeclared_imports)</a>
 </li>
         <li><a href="_autosummary/wads.undeclared_imports.html#wads.undeclared_imports.imported_top_level_names">imported_top_level_names() (in module wads.undeclared_imports)</a>
+</li>
+        <li><a href="_autosummary/wads.repo_visibility.html#wads.repo_visibility.in_github_actions">in_github_actions() (in module wads.repo_visibility)</a>
 </li>
         <li><a href="_autosummary/wads.pack.html#wads.pack.increment_configs_version">increment_configs_version() (in module wads.pack)</a>
 </li>
@@ -1231,6 +1242,8 @@
 </li>
           <li><a href="_autosummary/wads.repo_audit.html#module-wads.repo_audit">wads.repo_audit</a>
 </li>
+          <li><a href="_autosummary/wads.repo_visibility.html#module-wads.repo_visibility">wads.repo_visibility</a>
+</li>
           <li><a href="_autosummary/wads.scripts.html#module-wads.scripts">wads.scripts</a>
 </li>
           <li><a href="_autosummary/wads.scripts.build_dist.html#module-wads.scripts.build_dist">wads.scripts.build_dist</a>
@@ -1430,6 +1443,10 @@
 </li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.packages_of">packages_of() (in module wads.npm_trust)</a>
 </li>
+        <li><a href="_autosummary/wads.repo_audit.html#wads.repo_audit.PAGES_ACTIONS">PAGES_ACTIONS (in module wads.repo_audit)</a>
+</li>
+        <li><a href="_autosummary/wads.repo_audit.html#wads.repo_audit.PAGES_CONDITIONS">PAGES_CONDITIONS (in module wads.repo_audit)</a>
+</li>
         <li><a href="_autosummary/wads.agents.ci_debug_agent.html#wads.agents.ci_debug_agent.parse_ci_warnings">parse_ci_warnings() (in module wads.agents.ci_debug_agent)</a>
 </li>
         <li><a href="_autosummary/wads.agents.dependency_resolver.html#wads.agents.dependency_resolver.parse_error_message">parse_error_message() (in module wads.agents.dependency_resolver)</a>
@@ -1488,10 +1505,10 @@
 </li>
         <li><a href="_autosummary/wads.populate.html#wads.populate.PopulateTracker">PopulateTracker (class in wads.populate)</a>
 </li>
-        <li><a href="_autosummary/wads.pack.html#wads.pack.postprocess_ini_section_items">postprocess_ini_section_items() (in module wads.pack)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="_autosummary/wads.pack.html#wads.pack.postprocess_ini_section_items">postprocess_ini_section_items() (in module wads.pack)</a>
+</li>
         <li><a href="_autosummary/wads.npm_trust.html#wads.npm_trust.preflight">preflight() (in module wads.npm_trust)</a>
 </li>
         <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Sitting.prepare">prepare() (wads.npm_sitting.Sitting method)</a>
@@ -1648,10 +1665,10 @@
 </li>
         <li><a href="_autosummary/wads.ci_secrets.html#wads.ci_secrets.render_workflow_call_secrets">render_workflow_call_secrets() (in module wads.ci_secrets)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.util.html#wads.util.replace_import_names">replace_import_names() (in module wads.util)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.project_setup.html#wads.project_setup.repo_exists">repo_exists() (in module wads.project_setup)</a>
 </li>
         <li><a href="_autosummary/wads.ci_trigger.html#wads.ci_trigger.repo_pyproject_for">repo_pyproject_for() (in module wads.ci_trigger)</a>
@@ -1665,6 +1682,8 @@
         <li><a href="_autosummary/wads.repo_audit.html#wads.repo_audit.Report">Report (class in wads.repo_audit)</a>
 </li>
         <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.repository_slug">repository_slug() (in module wads.npm_sitting)</a>
+</li>
+        <li><a href="_autosummary/wads.repo_visibility.html#wads.repo_visibility.repository_visibility">repository_visibility() (in module wads.repo_visibility)</a>
 </li>
         <li><a href="_autosummary/wads.licensing.html#wads.licensing.require_license">require_license() (in module wads.licensing)</a>
 </li>
@@ -2010,10 +2029,10 @@
 </li>
         <li><a href="_autosummary/wads.ci_local.html#wads.ci_local.venv_python">venv_python() (in module wads.ci_local)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.Verdict">Verdict (class in wads.licence_check)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="_autosummary/wads.licence_check.html#wads.licence_check.verdict">verdict() (in module wads.licence_check)</a>
 </li>
         <li><a href="_autosummary/wads.npm_sitting.html#wads.npm_sitting.Item.version">version (wads.npm_sitting.Item property)</a>
@@ -2025,6 +2044,8 @@
         <li><a href="_autosummary/wads.version_sync.html#wads.version_sync.version_mismatches">version_mismatches() (in module wads.version_sync)</a>
 </li>
         <li><a href="_autosummary/wads.pack.html#wads.pack.versions_from_pypi">versions_from_pypi() (in module wads.pack)</a>
+</li>
+        <li><a href="_autosummary/wads.repo_visibility.html#wads.repo_visibility.visibility_of">visibility_of() (in module wads.repo_visibility)</a>
 </li>
     </ul></td>
   </tr></table>
@@ -2235,6 +2256,13 @@
 
         <ul>
           <li><a href="_autosummary/wads.repo_audit.html#module-wads.repo_audit">module</a>
+</li>
+        </ul></li>
+        <li>
+    wads.repo_visibility
+
+        <ul>
+          <li><a href="_autosummary/wads.repo_visibility.html#module-wads.repo_visibility">module</a>
 </li>
         </ul></li>
         <li>
@@ -2485,7 +2513,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=8ff59077"></script>
+</div><script src="_static/documentation_options.js?v=af440a9c"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

@@ -4,6 +4,13 @@ wads.repo\_audit
 .. automodule:: wads.repo_audit
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      PAGES_ACTIONS
+      PAGES_CONDITIONS
+   
    .. rubric:: Functions
 
    .. autosummary::

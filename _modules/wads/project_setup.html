@@ -232,6 +232,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.profiles.html">wads.profiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.project_setup.html">wads.project_setup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.repo_audit.html">wads.repo_audit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../_autosummary/wads.repo_visibility.html">wads.repo_visibility</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../_autosummary/wads.scripts.html">wads.scripts</a><input aria-label="Toggle navigation of wads.scripts" class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" role="switch" type="checkbox"/><label for="toctree-checkbox-4"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.build_dist.html">wads.scripts.build_dist</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.install_deps.html">wads.scripts.install_deps</a></li>
@@ -829,6 +830,23 @@
 <span class="sd">    &gt;&gt;&gt; disable_publishing(p), open(p).read().splitlines()[2]</span>
 <span class="sd">    (True, 'enabled = false  # private repository: set true when you make it public')</span>
 <span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">_switch_off</span><span class="p">(</span><span class="n">pyproject</span><span class="p">,</span> <span class="s2">"tool.wads.ci.publish"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="disable_docs">
+<a class="viewcode-back" href="../../_autosummary/wads.project_setup.html#wads.project_setup.disable_docs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">disable_docs</span><span class="p">(</span><span class="n">pyproject</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set ``enabled = false`` in ``[tool.wads.ci.docs]`` of *pyproject*, as</span>
+<span class="sd">    :func:`disable_publishing` does for the releases: a GitHub Pages site is public even</span>
+<span class="sd">    when its repository is not (i2mint/wads#338).</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">_switch_off</span><span class="p">(</span><span class="n">pyproject</span><span class="p">,</span> <span class="s2">"tool.wads.ci.docs"</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_switch_off</span><span class="p">(</span><span class="n">pyproject</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">table</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``enabled = false`` in ``[table]`` of *pyproject*; True when the file now says so."""</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 
     <span class="k">try</span><span class="p">:</span>
@@ -837,7 +855,7 @@
     <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
     <span class="n">section</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span>
-        <span class="sa">r</span><span class="s2">"^\[tool\.wads\.ci\.publish\][ \t]*(#[^\r\n]*)?\r?$"</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span>
+        <span class="sa">rf</span><span class="s2">"^\[</span><span class="si">{</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">table</span><span class="p">)</span><span class="si">}</span><span class="s2">\][ \t]*(#[^\r\n]*)?\r?$"</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span>
     <span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">section</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
@@ -857,8 +875,7 @@
         <span class="k">return</span> <span class="kc">False</span>
     <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">pyproject</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
         <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">text</span><span class="p">[:</span> <span class="n">section</span><span class="o">.</span><span class="n">end</span><span class="p">()]</span> <span class="o">+</span> <span class="n">new_body</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">end</span><span class="p">:])</span>
-    <span class="k">return</span> <span class="kc">True</span></div>
-
+    <span class="k">return</span> <span class="kc">True</span>
 
 
 <div class="viewcode-block" id="setup_project">
@@ -1019,6 +1036,18 @@
                 <span class="s2">"WARNING: could not set [tool.wads.ci.publish] enabled = false in "</span>
                 <span class="s2">"pyproject.toml; set it by hand before pushing, or the first push publishes."</span>
             <span class="p">)</span>
+        <span class="k">if</span> <span class="n">disable_docs</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="s2">"pyproject.toml"</span><span class="p">)):</span>
+            <span class="n">steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"docs_site_disabled_private"</span><span class="p">)</span>
+            <span class="n">log</span><span class="p">(</span>
+                <span class="s2">"[tool.wads.ci.docs] enabled = false: a GitHub Pages site is public even "</span>
+                <span class="s2">"when its repository is private. When you make it public: set enabled = true."</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"docs_site_not_disabled_private"</span><span class="p">)</span>
+            <span class="n">log</span><span class="p">(</span>
+                <span class="s2">"Note: could not set [tool.wads.ci.docs] enabled = false in pyproject.toml. "</span>
+                <span class="s2">"CI publishes no docs site of a private repository unless public_site = true."</span>
+            <span class="p">)</span>
         <span class="k">if</span> <span class="n">set_pypi_secret</span><span class="p">:</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"pypi_secret_skipped_private"</span><span class="p">)</span>
         <span class="n">ci</span> <span class="o">=</span> <span class="n">apply_way</span><span class="p">(</span><span class="n">private_repo_ci</span><span class="p">,</span> <span class="n">repo</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">resolved_org</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">pkg_dir</span><span class="o">=</span><span class="n">pkg_dir</span><span class="p">)</span>
@@ -1169,7 +1198,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=8ff59077"></script>
+</div><script src="../../_static/documentation_options.js?v=af440a9c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
