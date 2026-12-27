@@ -6,7 +6,6 @@ workflow that wads ships reads. These tests run the action's script as the actio
 the event file that GitHub gives a run.
 """
 
-import http.server
 import json
 import os
 import socketserver
@@ -81,37 +80,6 @@ def read(tmp_path):
         return outputs["docs-enabled"], summary.read_text()
 
     return read
-
-
-@pytest.fixture
-def api():
-    """``api(status, body)`` -> the env that makes a local server stand for GitHub's API."""
-    servers = []
-
-    def api(status, body):
-        class Handler(http.server.BaseHTTPRequestHandler):
-            def do_GET(self):
-                asked.append((self.path, self.headers["Authorization"]))
-                self.send_response(status)
-                self.end_headers()
-                self.wfile.write(json.dumps(body).encode())
-
-            def log_message(self, *args):
-                pass
-
-        asked = []
-        server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        servers.append(server)
-        return {
-            "GITHUB_API_URL": f"http://127.0.0.1:{server.server_port}",
-            "WADS_VISIBILITY_TOKEN": "t",
-        }, asked
-
-    yield api
-    for server in servers:
-        server.shutdown()
-        server.server_close()
 
 
 @pytest.mark.parametrize("repository", [PRIVATE, INTERNAL])

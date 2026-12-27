@@ -108,7 +108,7 @@ outputs:
     description: 'Substring that suppresses the publish job and the GitHub Pages job, matched against the commit SUBJECT LINE (never the full message, which a squash-merge fills with the PR body). Defaults to "[skip ci]". Set via [tool.wads.ci.publish].skip_ci_marker.'
     value: ${{ steps.config.outputs.skip-ci-marker }}
   publish-marker:
-    description: 'Substring that forces the publish job even when publishing is disabled, matched against the commit SUBJECT LINE (never the full message, which a squash-merge fills with the PR body). Defaults to "[publish]". Set via [tool.wads.ci.publish].publish_marker.'
+    description: 'Substring that forces the publish job even when publishing is disabled, in a public repository only (in any other: words that no commit subject has, unless enabled = true), matched against the commit SUBJECT LINE (never the full message, which a squash-merge fills with the PR body). Defaults to "[publish]". Set via [tool.wads.ci.publish].publish_marker.'
     value: ${{ steps.config.outputs.publish-marker }}
   skip-publish-marker:
     description: 'Substring that suppresses ONLY the publish job (validation and Pages still run), matched against the commit SUBJECT LINE. Defaults to "[skip publish]". Set via [tool.wads.ci.publish].skip_publish_marker.'

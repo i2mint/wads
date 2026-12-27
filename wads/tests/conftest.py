@@ -2,9 +2,44 @@
 Pytest configuration and hooks for wads tests.
 """
 
+import http.server
+import json
+import threading
+
 import pytest
 from collections import Counter
 from pathlib import Path
+
+
+@pytest.fixture
+def api():
+    """``api(status, body)`` -> the env that makes a local server stand for GitHub's API."""
+    servers = []
+
+    def api(status, body):
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                asked.append((self.path, self.headers["Authorization"]))
+                self.send_response(status)
+                self.end_headers()
+                self.wfile.write(json.dumps(body).encode())
+
+            def log_message(self, *args):
+                pass
+
+        asked = []
+        server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        servers.append(server)
+        return {
+            "GITHUB_API_URL": f"http://127.0.0.1:{server.server_port}",
+            "WADS_VISIBILITY_TOKEN": "t",
+        }, asked
+
+    yield api
+    for server in servers:
+        server.shutdown()
+        server.server_close()
 
 
 @pytest.fixture(autouse=True)

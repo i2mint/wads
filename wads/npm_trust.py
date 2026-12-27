@@ -55,7 +55,8 @@ WADS_REUSABLE_DEFAULT_DIR = {"npm-ci.yml": "js", "npm-ci-monorepo.yml": "."}
 _WADS_REUSABLE_RE = re.compile(r"i2mint/wads/\.github/workflows/(npm-ci[\w-]*\.yml)")
 _GITHUB_REMOTE_RE = re.compile(
     r"^\s*(?:(?:https?|ssh|git)://)?(?:[^@/\s]+@)?(?:www\.|ssh\.)?github\.com"
-    r"(?::\d+/|[:/])/?([^/\s]+)/([^/\s]+?)(?:\.git)?/?\s*$"
+    r"(?::\d+/|[:/])/?([^/\s]+)/([^/\s]+?)(?:\.git)?/?\s*$",
+    re.IGNORECASE,
 )
 _SPLIT_RE = re.compile(r"\s*(?:&&|\|\||;|\|)\s*")
 _NPM_NAME_RE = re.compile(r"^(@[a-z0-9~][a-z0-9._~-]*/)?[a-z0-9~][a-z0-9._~-]*$")

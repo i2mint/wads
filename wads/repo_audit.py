@@ -915,7 +915,14 @@ PAGES_CONDITIONS = (
 
 #: Actions that release to PyPI and do not ask by themselves, and what releases in a `run`.
 RELEASE_ACTIONS = ("isee/actions/publish@", "gh-action-pypi-publish@")
-RELEASE_COMMANDS = ("uv publish", "twine upload", "pack go")
+RELEASE_COMMANDS = (
+    "uv publish",
+    "twine upload",
+    "pack go",
+    "poetry publish",
+    "hatch publish",
+    "maturin publish",
+)
 RELEASE_CONDITIONS = ("publish-enabled", *PAGES_CONDITIONS[1:])
 
 
@@ -1269,8 +1276,11 @@ def _audit(repo, *, network=True):
         docs_enabled, public_site, publish_enabled = True, None, None
         if rep.facts.get("pyproject_parsed"):
             ci_cfg = read_pyproject(repo).get("tool", {}).get("wads", {}).get("ci", {})
-            publish_enabled = ci_cfg.get("publish", {}).get("enabled")
-            docs_cfg = ci_cfg.get("docs", {})
+            publish_cfg, docs_cfg = (
+                table if isinstance(table := ci_cfg.get(name), dict) else {}
+                for name in ("publish", "docs")
+            )
+            publish_enabled = publish_cfg.get("enabled")
             docs_enabled = docs_cfg.get("enabled", True)
             public_site = docs_cfg.get("public_site")
         audit_staleness(repo, rep)

@@ -76,7 +76,7 @@ def test_a_missing_setting_is_a_no_outside_a_public_repository(
 ):
     enabled, summary = read(publish_table, repository)
     assert enabled == "false"
-    assert "**Release to PyPI:** not released: the " in summary
+    assert "**Release to PyPI:** off: the " in summary
     assert "write `enabled = true` under [tool.wads.ci.publish]" in summary
 
 
@@ -84,7 +84,7 @@ def test_a_missing_setting_is_a_no_outside_a_public_repository(
 def test_a_missing_setting_is_a_yes_in_a_public_repository(read, publish_table):
     enabled, summary = read(publish_table, PUBLIC)
     assert enabled == "true"
-    assert "**Release to PyPI:** released: the repository is public" in summary
+    assert "**Release to PyPI:** on: the repository is public" in summary
 
 
 @pytest.mark.parametrize("repository", [PRIVATE, INTERNAL, None, PUBLIC])
@@ -122,6 +122,10 @@ def may_release(tmp_path):
     """``may_release(pyproject, repository, **env)`` -> the result of the action's step."""
     (step,) = _steps("may-release")
     assert step["env"] == {"WADS_VISIBILITY_TOKEN": "${{ github.token }}"}
+    assert step["run"] == (
+        'python3 -I "$GITHUB_ACTION_PATH/../../wads/scripts/may_release.py" '
+        '"$GITHUB_WORKSPACE"'
+    )
 
     def may_release(pyproject, repository, **env):
         root, event = tmp_path / "root", tmp_path / "event.json"
@@ -130,7 +134,6 @@ def may_release(tmp_path):
         if pyproject is not None:
             (root / "pyproject.toml").write_text(pyproject)
         script = ROOT / "wads" / "scripts" / "may_release.py"
-        assert "/wads/scripts/may_release.py" in step["run"]
         kept = {
             k: v
             for k, v in os.environ.items()
@@ -177,6 +180,16 @@ def test_an_upload_from_any_other_needs_a_yes(may_release, repository, pyproject
     result = may_release(pyproject, repository)
     assert result.returncode == (0 if goes else 1), result.stdout + result.stderr
     assert goes or result.stdout.startswith("::error title=Not released::")
+
+
+@pytest.mark.parametrize("attempt", ["1", "2"])
+@pytest.mark.parametrize("now, code", [(PUBLIC, 0), (PRIVATE, 1)])
+def test_what_github_says_now_decides_the_upload(may_release, api, now, code, attempt):
+    env, asked = api(200, now)
+    then = PRIVATE if now is PUBLIC else PUBLIC
+    result = may_release(NOT_SAID[0], then, GITHUB_RUN_ATTEMPT=attempt, **env)
+    assert result.returncode == code, result.stdout + result.stderr
+    assert asked == [("/repos/me/x", "Bearer t")]
 
 
 def test_an_upload_in_a_re_run_does_not_go_by_the_event(may_release):
@@ -298,7 +311,9 @@ def test_publishing_is_switched_off_where_the_line_is_missing(tmp_path, eol):
     assert disable_publishing(str(path)) is True
     config = CIConfig.from_file(path)
     assert config.publish_enabled is False and config.publish_skip_ci_marker == "[x]"
-    assert "# why" in path.read_text()
+    line = "enabled = false  # private repository: set true when you make it public\n"
+    written = text.replace("\n", "\n" + line, 1).replace("\n", eol).encode()
+    assert path.read_bytes() == written
 
 
 def test_the_summary_of_a_public_repository_says_what_holds_there(read):
@@ -316,6 +331,7 @@ def test_the_summary_of_a_public_repository_says_what_holds_there(read):
         "https://github.com/me/x/",
         "https://github.com/me/x.git",
         "git@github.com:me/x.git",
+        "https://GitHub.com/me/x",
     ],
 )
 def test_the_forms_of_a_github_remote(remote):
@@ -347,6 +363,45 @@ def test_ci_local_looks_at_where_origin_is_pushed_too(tmp_path, pushed_to):
     step = ci_local._release_on_purpose_step(CIConfig({}))
     said = step.check(ci_local._Context(tmp_path, answer, {}, {}))
     assert (said is None) == (pushed_to == "public")
+
+
+def test_ci_local_looks_at_every_address_of_origin(tmp_path):
+    def answer(argv, **_):
+        if argv[0] == "git":
+            second = "git@github.com:me/b.git\n" if "--all" in argv else ""
+            return ci_local.RunResult(0, "git@github.com:me/a.git\n" + second)
+        return ci_local.RunResult(0, "private" if argv[2] == "repos/me/b" else "public")
+
+    step = ci_local._release_on_purpose_step(CIConfig({}))
+    said = step.check(ci_local._Context(tmp_path, answer, {}, {}))
+    assert said and "is private" in said
+
+
+def test_a_switch_inside_a_string_is_not_the_switch(tmp_path):
+    path = tmp_path / "pyproject.toml"
+    path.write_text(
+        '[tool.wads.ci.publish]\nenabled = true\nx = """\nenabled = false\n"""\n'
+    )
+    before = path.read_text()
+    assert disable_publishing(str(path)) is False and path.read_text() == before
+
+
+@pytest.mark.parametrize(
+    "table, handed_on",
+    [
+        ("[tool.wads.ci.publish]\nenabled = true\n", True),
+        ("[tool.wads.ci]\npublish = true\ndocs = 3\n", None),
+        ("[[tool.wads.ci.publish]]\nenabled = true\n", None),
+    ],
+)
+def test_the_audit_hands_on_the_publish_setting(monkeypatch, tmp_path, table, handed_on):
+    (tmp_path / "pyproject.toml").write_text(f'[project]\nname = "x"\n\n{table}')
+    handed = {}
+    for name in ("audit_staleness", "audit_pypi"):
+        monkeypatch.setattr(repo_audit, name, lambda *a, **k: None)
+    monkeypatch.setattr(repo_audit, "audit_github", lambda *a, **k: handed.update(k))
+    repo_audit.audit_repo(tmp_path)
+    assert handed["publish_enabled"] is handed_on
 
 
 @pytest.mark.parametrize("line", ['"enabled" = true', "enabled = 1", "enabled.x = true"])

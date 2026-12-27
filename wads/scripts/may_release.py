@@ -35,7 +35,7 @@ def says_yes(root: Path) -> bool:
     try:
         data = _toml().loads((root / "pyproject.toml").read_text(encoding="utf-8"))
         return data["tool"]["wads"]["ci"]["publish"]["enabled"] is True
-    except (OSError, ImportError, ValueError, LookupError, TypeError):
+    except (OSError, ValueError, LookupError, TypeError):
         return False
 
 
@@ -43,8 +43,17 @@ def main(root=".") -> int:
     known = load_wads_module("repo_visibility")
     token = os.environ.get("WADS_VISIBILITY_TOKEN", "")
     visibility = known.repository_visibility(token=token)
-    if visibility == known.PUBLIC or says_yes(Path(root)):
+    if visibility == known.PUBLIC:
         return 0
+    try:
+        if says_yes(Path(root)):
+            return 0
+    except ImportError:
+        print(
+            "::error title=Not released::Nothing was uploaded: this Python cannot read "
+            "pyproject.toml. Use Python 3.11 or later, or install tomli."
+        )
+        return 1
     why, hint = "the repository is private", ""
     if visibility == known.UNKNOWN:
         why = "the visibility of the repository could not be read"

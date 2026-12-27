@@ -390,7 +390,7 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         print(f"   Python versions: {config.python_versions}")
         print(f"   Coverage: {config.coverage_enabled}")
         print(f"   Test on Windows: {config.test_on_windows}")
-        release_verdict = "released" if publish_enabled else "not released"
+        release_verdict = "on" if publish_enabled else "off"
         print(f"   Release to PyPI: {release_verdict} ({publish_why})")
         docs_verdict = "published" if docs_enabled else "not published"
         print(f"   Docs site: {docs_verdict} ({docs_why})")

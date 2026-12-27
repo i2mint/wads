@@ -524,8 +524,7 @@ def _switch_off(pyproject: str, table: str) -> bool:
     nxt = re.search(r"^\[", text[section.end() :], re.MULTILINE)
     end = section.end() + nxt.start() if nxt else len(text)
     body = text[section.end() : end]
-    if re.search(r"^[ \t]*enabled\s*=\s*false\b", body, re.MULTILINE):
-        return True
+    already = re.search(r"^[ \t]*enabled\s*=\s*false\b", body, re.MULTILINE)
     new_body, n = re.subn(
         r"^[ \t]*enabled\s*=\s*true\b[^\r\n]*",
         OFF_WHILE_PRIVATE,
@@ -533,7 +532,9 @@ def _switch_off(pyproject: str, table: str) -> bool:
         count=1,
         flags=re.MULTILINE,
     )
-    if not n:
+    if already:
+        new_body = body
+    elif not n:
         if re.search(r"^[ \t]*enabled\s*=", body, re.MULTILINE):
             return False  # neither true nor false: not for this function to settle
         eol = "\r\n" if "\r\n" in text else "\n"
