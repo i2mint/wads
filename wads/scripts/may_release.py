@@ -45,19 +45,19 @@ def main(root=".") -> int:
     visibility = known.repository_visibility(token=token)
     if visibility == known.PUBLIC:
         return 0
+    why, hint = "the repository is private", ""
+    if visibility == known.UNKNOWN:
+        why = "the visibility of the repository could not be read"
+        hint = " If the repository is public, run this job again."
     try:
         if says_yes(Path(root)):
             return 0
     except ImportError:
         print(
-            "::error title=Not released::Nothing was uploaded: this Python cannot read "
-            "pyproject.toml. Use Python 3.11 or later, or install tomli."
+            f"::error title=Not released::Nothing was uploaded: {why} and this Python "
+            f"cannot read pyproject.toml. Use Python 3.11 or later, or install tomli.{hint}"
         )
         return 1
-    why, hint = "the repository is private", ""
-    if visibility == known.UNKNOWN:
-        why = "the visibility of the repository could not be read"
-        hint = " If the repository is public, run this job again."
     print(
         f"::error title=Not released::Nothing was uploaded: {why} and its pyproject.toml "
         "does not say `enabled = true` under [tool.wads.ci.publish]. To release it on "

@@ -192,6 +192,24 @@ def test_what_github_says_now_decides_the_upload(may_release, api, now, code, at
     assert asked == [("/repos/me/x", "Bearer t")]
 
 
+@pytest.mark.parametrize("visibility, code", [("public", 0), ("private", 1)])
+def test_a_python_that_reads_no_toml(monkeypatch, tmp_path, capsys, visibility, code):
+    from wads import repo_visibility
+    from wads.scripts import may_release
+
+    def no_toml():
+        raise ImportError
+
+    (tmp_path / "pyproject.toml").write_text(YES)
+    monkeypatch.setattr(may_release, "_toml", no_toml)
+    monkeypatch.setattr(may_release, "load_wads_module", lambda name: repo_visibility)
+    monkeypatch.setattr(
+        repo_visibility, "repository_visibility", lambda **_: visibility
+    )
+    assert may_release.main(tmp_path) == code
+    assert ("cannot read pyproject.toml" in capsys.readouterr().out) == bool(code)
+
+
 def test_an_upload_in_a_re_run_does_not_go_by_the_event(may_release):
     result = may_release(NOT_SAID[0], PUBLIC, GITHUB_RUN_ATTEMPT="2")
     assert result.returncode == 1 and "run this job again" in result.stdout
@@ -418,6 +436,11 @@ def test_a_line_that_cannot_be_switched_off_leaves_the_file_alone(tmp_path, line
     [
         ("PRIVATE", "uses: i2mint/isee/actions/publish@master", "true", None, 1),
         ("PRIVATE", "run: twine upload dist/*", "true", False, 1),
+        *(
+            ("PRIVATE", f"run: {command} --x", "true", None, 1)
+            for command in repo_audit.RELEASE_COMMANDS
+        ),
+        ("PRIVATE", "run: maturin publish", "true", None, 1),
         ("PRIVATE", "run: uv publish dist/*", "true", True, 0),
         ("PUBLIC", "run: uv publish dist/*", "true", None, 0),
         ("PRIVATE", "run: uv publish dist/*", "needs.s.outputs.publish-enabled", None, 0),
