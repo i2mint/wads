@@ -888,22 +888,38 @@ class CIConfig:
                 "[tool.wads.ci].project_name)"
             )
         for token in given:
-            if re.match(r"-c|--config-file\b|(-o|--override-ini=)?testpaths=", token):
+            if re.match(
+                r"-c|--config-file\b|--pyargs|@|(-o|--override-ini=)?testpaths=", token
+            ):
                 refuse(f"the pytest arguments have {token!r}")
         for path in _positional_args(given):
-            if (root / path.split("::")[0]).exists() or re.search(r"[/*]|\.py$", path):
-                refuse(f"the pytest arguments name a path, {path!r}")
+            if (root / path.split("::")[0]).exists() or re.search(
+                r"[/*$`]|\.py$", path
+            ):
+                refuse(
+                    f"the pytest arguments name a path, {path!r} (if it is an option's "
+                    "value, write --option=value)"
+                )
         testpaths = _testpaths(self.data)
-        if not testpaths or any(_is_under(package, path) for path in testpaths):
-            return []  # collected already
-        for path in (*testpaths, package):
-            if not re.fullmatch(r"[\w./-]+", path):  # it goes through a shell
-                refuse(f"the path {path!r} is not made of letters, digits and _ . / -")
-        inside = [path for path in testpaths if _is_under(path, package)]
-        if files := [path for path in inside if (root / path).is_file()]:
-            refuse(f"testpaths names a file of the package, {files[0]!r}")
-        others = [path for path in testpaths if path not in inside]
-        return [f"-o 'testpaths={' '.join([*others, package])}'"]
+        # what goes through a shell as it is; a glob is for pytest to read
+        if odd := [p for p in testpaths if not re.fullmatch(r"[\w./-]+", p)]:
+            if any(_is_under(package, path) for path in testpaths):
+                return []
+            refuse(f"testpaths has {odd[0]!r}, not just letters, digits and _ . / -")
+        if not re.fullmatch(r"[\w./-]+", package):
+            refuse(f"the package directory {package!r} is not a plain name")
+        existing = [_norm_path(path) for path in testpaths if (root / path).exists()]
+        if not existing:  # pytest collects the whole repository
+            return []
+        paths = list(dict.fromkeys([*existing, package]))
+        inner = [p for p in paths if any(p != q and _is_under(p, q) for q in paths)]
+        if files := [path for path in inner if (root / path).is_file()]:
+            refuse(f"testpaths names a file inside another entry, {files[0]!r}")
+        # overlapping paths: pytest 8 collects one of them in part
+        paths = [path for path in paths if path not in inner]
+        if paths == existing:
+            return []
+        return [f"-o 'testpaths={' '.join(path or '.' for path in paths)}'"]
 
     @property
     def coverage_enabled(self) -> bool:

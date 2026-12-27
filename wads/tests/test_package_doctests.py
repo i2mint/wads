@@ -93,22 +93,40 @@ def test_the_plugin_step_is_the_only_new_one_and_needs_the_marker():
 
 
 @pytest.mark.parametrize(
-    "pytest_table, testpaths",
+    "entries, testpaths",
     [
-        ('testpaths = ["tests"]', "tests my_pkg"),
-        ('testpaths = "tests other"', "tests other my_pkg"),
-        ('testpaths = ["tests", "my_pkg/tests"]', "tests my_pkg"),  # inside: once
-        ('testpaths = ["my_pkg_tests"]', "my_pkg_tests my_pkg"),  # not inside
-        ('testpaths = ["my_pkg"]', None),
-        ('testpaths = ["./my_pkg/", "tests"]', None),
-        ('testpaths = ["."]', None),
-        ("", None),  # pytest collects the whole repository
+        (["tests"], "tests my_pkg"),
+        ("tests other", "tests other my_pkg"),
+        (["tests", "my_pkg/tests"], "tests my_pkg"),  # inside: once
+        (["my_pkg_tests"], "my_pkg_tests my_pkg"),  # not inside
+        (["my_pkg"], None),
+        (["./my_pkg/", "tests"], None),
+        (["my_pkg", "my tests"], None),
+        (["."], None),
+        ([], None),  # pytest collects the whole repository
+        # pytest 8 loses the package where the repository's own entries overlap
+        (["my_pkg/tests", "my_pkg"], "my_pkg"),
+        (["tests", "."], "."),
     ],
 )
-def test_the_package_joins_the_paths_pytest_collects(tmp_path, pytest_table, testpaths):
-    args = _args(tmp_path, testing=ON, pytest_table=pytest_table)
+def test_the_package_joins_the_paths_pytest_collects(tmp_path, entries, testpaths):
+    table = f"testpaths = {json.dumps(entries)}"
+    root = _repo(tmp_path, testing=ON, pytest_table=table)
+    for entry in entries.split() if isinstance(entries, str) else entries:
+        (root / entry).mkdir(exist_ok=True)
+    args = shlex.split(" ".join(CIConfig.from_file(root).pytest_args))
     added = ["-o", f"testpaths={testpaths}"] if testpaths else []
     assert args == [*added, *PLUGIN, LIMIT, *DFLT_ARGS]
+
+
+def test_an_entry_that_does_not_exist_is_as_pytest_takes_it(tmp_path):
+    """pytest skips one, and collects the whole repository when none exists."""
+    some = _args(
+        tmp_path / "a", testing=ON, pytest_table='testpaths = ["gone", "tests"]'
+    )
+    assert some[:2] == ["-o", "testpaths=tests my_pkg"]
+    none = _args(tmp_path / "b", testing=ON, pytest_table='testpaths = ["gone"]')
+    assert none == [*PLUGIN, LIMIT, *DFLT_ARGS]
 
 
 @pytest.mark.parametrize(
@@ -122,6 +140,11 @@ def test_the_package_joins_the_paths_pytest_collects(tmp_path, pytest_table, tes
         (["-cother.ini"], ""),
         (["--config-file=other.ini"], ""),
         (["-o testpaths=tests"], ""),
+        (["-otestpaths=tests"], ""),
+        (["test_gone.py"], ""),
+        (["--pyargs", "my_pkg.tests"], ""),
+        (["@list.txt"], ""),
+        (["$(echo tests)"], ""),
         (["--override-ini=testpaths=tests"], ""),
         ([], 'addopts = "-v tests"'),
         ([], 'addopts = ["-v", "tests"]'),
@@ -172,12 +195,13 @@ def test_a_src_layout_and_a_named_package_are_found(tmp_path):
         (ON, "timeout = 0", []),
         (ON, 'addopts = "--timeout 9"', []),
         (f'{ON}\npytest_args = ["--timeout=5"]', "", ["--timeout=5"]),
-        (ON, "", [LIMIT]),
+        (ON, "", ["--timeout=300"]),
+        (f'{ON}\npytest_args = ["--timeout-method=thread"]', "", [LIMIT]),
     ],
 )
 def test_the_time_limit(tmp_path, testing, pytest_table, limits):
     args = _args(tmp_path, testing=testing, pytest_table=pytest_table)
-    assert [a for a in args if a.startswith("--timeout")] == limits
+    assert [a for a in args if a.startswith("--timeout=")] == limits
     assert args[args.index("-p") :][:2] == PLUGIN
 
 
@@ -202,6 +226,9 @@ def test_the_opt_in_is_refused_where_it_could_not_work(tmp_path):
     no_package = _repo(tmp_path / "a", testing=on, pkg="elsewhere")
     with pytest.raises(CIConfigError, match="my-pkg.*project_name"):
         CIConfig.from_file(no_package).pytest_args
+    testing = {"testing": {"package_doctests": True}}
+    with pytest.raises(CIConfigError, match="no package directory ''"):
+        CIConfig({"tool": {"wads": {"ci": testing}}}, root=tmp_path).pytest_args
 
 
 @pytest.mark.parametrize(
@@ -351,6 +378,20 @@ def test_the_action_collects_the_package_only_after_the_opt_in(tmp_path):
     after = _run_action(_repo(tmp_path / "on", testing="package_doctests = true"))
     assert after.returncode == 0 and "2 passed" in after.stdout, after.stdout
     assert "my_pkg/m.py::my_pkg.m PASSED" in after.stdout
+
+
+@posix
+@pytest.mark.parametrize("entries", [["gone"], ["my_pkg/tests", "my_pkg"]])
+def test_the_opt_in_never_collects_less(tmp_path, entries):
+    root = _repo(
+        tmp_path, testing=ON, pytest_table=f"testpaths = {json.dumps(entries)}"
+    )
+    (root / "my_pkg" / "tests").mkdir()
+    (root / "my_pkg" / "tests" / "test_in.py").write_text("def test_in():\n    pass\n")
+    done = _run_action(root)
+    assert "my_pkg/m.py::my_pkg.m PASSED" in done.stdout, done.stdout
+    assert "test_in.py::test_in PASSED" in done.stdout
+    assert ("test_it.py::test_it PASSED" in done.stdout) is (entries == ["gone"])
 
 
 @posix
