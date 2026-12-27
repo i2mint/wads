@@ -50,7 +50,7 @@ jobs:
 
   publish:
     name: Publish
-    if: "!contains(github.event.head_commit.message, '[skip ci]') && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')"
+    if: "!contains(github.event.head_commit.message, '[skip ci]') && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event.repository.visibility == 'public'"
     needs: validation
     runs-on: ubuntu-latest
     strategy:

@@ -29,6 +29,7 @@ PUBLIC = "public"
 PRIVATE = "private"
 UNKNOWN = "unknown"
 
+API_URL = "https://api.github.com"
 LIVE_ATTEMPTS = 3
 LIVE_TIMEOUT_SEC = 10
 LIVE_PAUSE_SEC = 2
@@ -109,14 +110,20 @@ def _read_live(environ: Mapping[str, str], token: str) -> str:
     repo = environ.get("GITHUB_REPOSITORY")
     if not repo:
         return UNKNOWN
-    api = environ.get("GITHUB_API_URL") or "https://api.github.com"
-    request = urllib.request.Request(
-        f"{api}/repos/{repo}",
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
-        },
+    return visibility_on_github(
+        repo, token=token, api_url=environ.get("GITHUB_API_URL") or API_URL
     )
+
+
+def visibility_on_github(repo: str, *, token: str = "", api_url: str = API_URL) -> str:
+    """The visibility of ``repo`` (``OWNER/NAME``) now, as GitHub's API tells it.
+
+    Without a ``token`` a public repository is seen, and any other is :data:`UNKNOWN`.
+    """
+    headers = {"Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(f"{api_url}/repos/{repo}", headers=headers)
     for attempt in range(LIVE_ATTEMPTS):
         if attempt:
             time.sleep(LIVE_PAUSE_SEC)

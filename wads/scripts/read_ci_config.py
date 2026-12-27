@@ -14,8 +14,10 @@ Environment:
     GITHUB_STEP_SUMMARY - Path to GitHub Actions step summary file
 """
 
+import functools
 import json
 import os
+import secrets
 import sys
 import warnings
 from pathlib import Path
@@ -105,27 +107,49 @@ def pinned_runs_matrix_include(config) -> list[dict]:
     ]
 
 
-def docs_site_here(config) -> tuple:
-    """``(enabled, why)`` of ``CIConfig.docs_site`` for the repository of this run.
+def decided_here(decide, visibility) -> tuple:
+    """``decide(visibility)``, a ``(verdict, why)``, for the repository of this run.
 
-    The visibility is asked for only when the answer depends on it. Outside a workflow run
-    nothing is published and there is no repository to ask about: ``pyproject.toml`` alone
-    answers.
+    ``visibility`` is a function, called only when the answer depends on it. Outside a
+    workflow run nothing is published and there is no repository to ask about:
+    ``pyproject.toml`` alone answers.
     """
-    visibility = load_wads_module("repo_visibility")
-    if not visibility.in_github_actions():
-        return config.docs_site(visibility.PUBLIC)[0], "not in a workflow run"
-    enabled, why = config.docs_site(visibility.PRIVATE)
-    if enabled or not config.docs_site(visibility.PUBLIC)[0]:
-        return enabled, why
+    known = load_wads_module("repo_visibility")
+    if not known.in_github_actions():
+        return decide(known.PUBLIC)[0], "not in a workflow run"
+    verdict, why = decide(known.PRIVATE)
+    if verdict or not decide(known.PUBLIC)[0]:
+        return verdict, why
+    return decide(visibility())
+
+
+@functools.lru_cache(maxsize=None)
+def _visibility_now() -> str:
+    known = load_wads_module("repo_visibility")
     token = os.environ.get("WADS_VISIBILITY_TOKEN", "")
-    known = visibility.repository_visibility(token=token)
-    if known == visibility.UNKNOWN:
+    now = known.repository_visibility(token=token)
+    if now == known.UNKNOWN:
         print(
             "::warning title=Repository visibility::It could not be read, so this run "
             "takes the repository for a private one. If it is public, run it again."
         )
-    return config.docs_site(known)
+    return now
+
+
+def _publish_marker_here(config) -> str:
+    """The marker that releases a commit here. Where none does, words nobody can write in
+    a commit subject: the workflows ask ``contains(subject, marker)``, which is true of an
+    empty marker."""
+    marker = config.publish_marker  # validated wherever this runs
+    if config.release("private")[0]:
+        return marker  # released in any repository: nothing to ask
+    kept, _ = decided_here(
+        lambda visibility: (config.release_marker(visibility) is not None, ""),
+        _visibility_now,
+    )
+    if kept:
+        return marker
+    return f"no marker releases this repository {secrets.token_hex(16)}"
 
 
 def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
@@ -149,6 +173,7 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
 
         # Read configuration
         config = read_ci_config(pyproject_path)
+        _visibility_now.cache_clear()  # one reading per run of this function
 
         # Export as outputs and environment variables
 
@@ -224,7 +249,7 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         _set_output("ruff-enabled", config.is_ruff_enabled())
         _set_output("black-enabled", config.is_black_enabled())
         _set_output("mypy-enabled", config.is_mypy_enabled())
-        docs_enabled, docs_why = docs_site_here(config)
+        docs_enabled, docs_why = decided_here(config.docs_site, _visibility_now)
         _set_output("docs-enabled", docs_enabled)
 
         # Licence perimeter gate. Opt-in (default false) so adding it to the
@@ -232,9 +257,10 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         _set_output("licence-enabled", config.licence_enabled)
 
         # Publish gate + commit-message markers (consumed by the publish job)
-        _set_output("publish-enabled", config.publish_enabled)
+        publish_enabled, publish_why = decided_here(config.release, _visibility_now)
+        _set_output("publish-enabled", publish_enabled)
         _set_output("skip-ci-marker", config.publish_skip_ci_marker)
-        _set_output("publish-marker", config.publish_marker)
+        _set_output("publish-marker", _publish_marker_here(config))
         _set_output("skip-publish-marker", config.publish_skip_publish_marker)
         _set_output("skip-pages-marker", config.docs_skip_marker)
 
@@ -362,6 +388,8 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         print(f"   Python versions: {config.python_versions}")
         print(f"   Coverage: {config.coverage_enabled}")
         print(f"   Test on Windows: {config.test_on_windows}")
+        release_verdict = "released" if publish_enabled else "not released"
+        print(f"   Release to PyPI: {release_verdict} ({publish_why})")
         docs_verdict = "published" if docs_enabled else "not published"
         print(f"   Docs site: {docs_verdict} ({docs_why})")
 
@@ -374,6 +402,7 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
                 f.write(f"- **Python Versions:** {config.python_versions}\n")
                 f.write(f"- **Coverage Enabled:** {config.coverage_enabled}\n")
                 f.write(f"- **Test on Windows:** {config.test_on_windows}\n")
+                f.write(f"- **Release to PyPI:** {release_verdict}: {publish_why}\n")
                 f.write(f"- **Docs site:** {docs_verdict}: {docs_why}\n")
                 f.write("\n")
 

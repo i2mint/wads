@@ -198,7 +198,7 @@ def test_without_an_answer_only_a_first_attempt_may_trust_the_event(
 @pytest.mark.parametrize("docs_table", [SWITCHED_OFF, ASKED, REFUSED])
 def test_nothing_is_asked_when_the_answer_does_not_depend_on_it(read, api, docs_table):
     env, asked = api(200, PUBLIC)
-    read(docs_table, PUBLIC, **env)
+    read("[tool.wads.ci.publish]\nenabled = true\n\n" + docs_table, PUBLIC, **env)
     assert asked == []
 
 

@@ -28,6 +28,21 @@ inputs:
 runs:
   using: 'composite'
   steps:
+    # A release on PyPI can be read by anybody. The workflows that call this action (copies
+    # of the 2025 template) do not look at `publish-enabled`, so outside a public repository
+    # the action does: it uploads only with [tool.wads.ci.publish].enabled = true.
+    - name: Read the publish setting (repositories that are not public)
+      id: config
+      if: github.event.repository.visibility != 'public'
+      uses: i2mint/wads/actions/read-ci-config@master
+
+    - name: Refuse a release nobody asked for
+      if: github.event.repository.visibility != 'public' && steps.config.outputs.publish-enabled != 'true'
+      shell: bash
+      run: |
+        echo "::error title=Not released::Nothing was uploaded: the repository is not public, and a release on PyPI can be read by anybody. To release it all the same, set enabled = true in [tool.wads.ci.publish]. To run CI without a release, move to the current workflow: wads-migrate ci-to-stub"
+        exit 1
+
     - name: Upload to PyPI
       shell: bash
       env:

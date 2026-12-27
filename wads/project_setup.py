@@ -476,6 +476,11 @@ def ensure_pypi_secret(
 # ---------------------------------------------------------------------------
 
 
+OFF_WHILE_PRIVATE = (
+    "enabled = false  # private repository: set true when you make it public"
+)
+
+
 def disable_publishing(pyproject: str) -> bool:
     """Set ``enabled = false`` in ``[tool.wads.ci.publish]`` of *pyproject*, keeping its comments.
 
@@ -522,13 +527,16 @@ def _switch_off(pyproject: str, table: str) -> bool:
         return True
     new_body, n = re.subn(
         r"^[ \t]*enabled\s*=\s*true\b[^\r\n]*",
-        "enabled = false  # private repository: set true when you make it public",
+        OFF_WHILE_PRIVATE,
         body,
         count=1,
         flags=re.MULTILINE,
     )
     if not n:
-        return False
+        if re.search(r"^[ \t]*enabled\s*=", body, re.MULTILINE):
+            return False  # neither true nor false: not for this function to settle
+        eol = "\r\n" if "\r\n" in text else "\n"
+        new_body = f"{eol}{OFF_WHILE_PRIVATE}" + body
     with open(pyproject, "w", encoding="utf-8", newline="") as f:
         f.write(text[: section.end()] + new_body + text[end:])
     return True

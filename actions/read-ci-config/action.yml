@@ -102,7 +102,7 @@ outputs:
     description: 'Whether the licence-perimeter gate should run in CI (true/false). Defaults to FALSE; set [tool.wads.licence].enabled = true in pyproject.toml to opt in.'
     value: ${{ steps.config.outputs.licence-enabled }}
   publish-enabled:
-    description: 'Whether the publish job should run (true/false). Defaults to true; set [tool.wads.ci.publish].enabled = false in pyproject.toml to disable. Can be overridden per-commit via publish-marker in the commit subject line.'
+    description: 'Whether the publish job should run (true/false). Defaults to true in a public repository; set [tool.wads.ci.publish].enabled = false in pyproject.toml to disable. In a private or internal repository, or when the visibility cannot be read, true only when enabled = true is written there, since a release on PyPI is public. Can be overridden per-commit via publish-marker in the commit subject line.'
     value: ${{ steps.config.outputs.publish-enabled }}
   skip-ci-marker:
     description: 'Substring that suppresses the publish job and the GitHub Pages job, matched against the commit SUBJECT LINE (never the full message, which a squash-merge fills with the PR body). Defaults to "[skip ci]". Set via [tool.wads.ci.publish].skip_ci_marker.'

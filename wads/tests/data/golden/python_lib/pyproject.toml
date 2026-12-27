@@ -155,7 +155,6 @@ sdist = true
 wheel = true
 
 [tool.wads.ci.publish]
-enabled = true
 skip_ci_marker = "[skip ci]"
 publish_marker = "[publish]"
 skip_publish_marker = "[skip publish]"
