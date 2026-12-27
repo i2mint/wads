@@ -202,9 +202,10 @@ def test_nothing_is_asked_when_the_answer_does_not_depend_on_it(read, api, docs_
     assert asked == []
 
 
-def test_a_server_error_is_asked_again(api, monkeypatch):
+@pytest.mark.parametrize("status", [502, 429])
+def test_a_passing_trouble_is_asked_again(api, monkeypatch, status):
     monkeypatch.setattr(repo_visibility, "LIVE_PAUSE_SEC", 0)
-    env, asked = api(502, {})
+    env, asked = api(status, {})
     environ = {"GITHUB_REPOSITORY": "me/x", **env}
     assert repo_visibility.repository_visibility(environ, token="t") == "unknown"
     assert len(asked) == repo_visibility.LIVE_ATTEMPTS
@@ -337,26 +338,91 @@ def test_the_audit_asks_for_no_site_of_a_private_repository(
     assert found == ([severity] if severity else [])
 
 
+UNASKED = """
+jobs:
+  setup:
+    outputs:
+      docs-enabled: ${{ steps.config.outputs.docs-enabled }}
+    steps: []
+  docs:
+    steps:
+      - %s
+"""
+A_TEMPLATE = "github_ci_tpl_publish.yml"
+AN_ACTION = UNASKED % "uses: i2mint/epythet/actions/publish-github-pages@master"
+
+
+@pytest.fixture
+def audited(monkeypatch, tmp_path):
+    """``audited(metadata, workflow, **kwargs)`` -> severities of the docs findings."""
+
+    def audited(metadata, workflow, **kwargs):
+        folder = tmp_path / ".github" / "workflows"
+        folder.mkdir(parents=True)
+        if workflow.endswith(".yml"):
+            workflow = (Path(wads.data_dir) / workflow).read_text(encoding="utf-8")
+        (folder / "ci.yml").write_text(workflow, encoding="utf-8")
+        monkeypatch.setattr(repo_audit, "_run", lambda *a, **k: (0, ""))
+        monkeypatch.setattr(
+            repo_audit, "_gh_json", lambda args: {"repo": metadata}.get(args[0])
+        )
+        report = repo_audit.Report(tmp_path)
+        repo_audit.audit_github("me/x", report, {}, True, **kwargs)
+        found = [f for f in report.findings if f["dimension"] == "docs-publishing"]
+        return [f["severity"] for f in found]
+
+    return audited
+
+
 @pytest.mark.parametrize(
-    "visibility, workflow, expected",
+    "workflow, expected",
     [
-        ("PRIVATE", "github_ci_tpl_publish.yml", ["HIGH"]),
-        ("PRIVATE", "github_ci_uv.yml", []),
-        ("PRIVATE", "github_ci_uv_stub.yml", []),
-        ("PUBLIC", "github_ci_tpl_publish.yml", ["MEDIUM"]),  # Pages is not configured
+        (AN_ACTION, ["HIGH"]),
+        (UNASKED % "uses: JamesIves/github-pages-deploy-action@v4", ["HIGH"]),
+        (UNASKED % "run: mkdocs gh-deploy --force", ["HIGH"]),
+        (UNASKED % "run: make docs  # uses: actions/deploy-pages@v4", []),
+        ("not: a workflow", []),
+        ("[broken", []),
+        (A_TEMPLATE, []),
+        ("github_ci_publish_2025.yml", []),
+        ("github_ci_uv.yml", []),
+        ("github_ci_uv_stub.yml", []),
     ],
 )
 def test_the_audit_names_a_workflow_that_publishes_docs_unasked(
-    monkeypatch, tmp_path, visibility, workflow, expected
+    audited, workflow, expected
 ):
-    folder = tmp_path / ".github" / "workflows"
-    folder.mkdir(parents=True)
-    text = (Path(wads.data_dir) / workflow).read_text(encoding="utf-8")
-    (folder / "ci.yml").write_text(text, encoding="utf-8")
-    answers = {"repo": {"visibility": visibility}}
-    monkeypatch.setattr(repo_audit, "_run", lambda *a, **k: (0, ""))
-    monkeypatch.setattr(repo_audit, "_gh_json", lambda args: answers.get(args[0]))
-    report = repo_audit.Report(tmp_path)
-    repo_audit.audit_github("me/x", report, {}, True)
-    found = [f for f in report.findings if f["dimension"] == "docs-publishing"]
-    assert [f["severity"] for f in found] == expected
+    assert audited({"visibility": "PRIVATE"}, workflow) == expected
+
+
+def test_the_audit_names_no_workflow_where_a_site_is_wanted(audited):
+    assert audited({"visibility": "PRIVATE"}, AN_ACTION, public_site=True) == ["MEDIUM"]
+
+
+def test_the_audit_asks_for_no_site_when_it_cannot_tell(audited):
+    assert audited(None, AN_ACTION) == []
+
+
+def test_the_run_says_when_the_visibility_is_not_github_s_own_answer(api, capsys):
+    env, _ = api(403, {})
+    environ = {"GITHUB_REPOSITORY": "me/x", "GITHUB_RUN_ATTEMPT": "1", **env}
+    repo_visibility.repository_visibility(environ, token="t")
+    assert "::notice title=Repository visibility::" in capsys.readouterr().out
+
+
+def test_the_run_warns_when_the_visibility_cannot_be_read(read):
+    result = read(NOTHING_SAID, None, check=False)
+    assert result.returncode == 0
+    assert "::warning title=Repository visibility::" in result.stdout
+
+
+def test_the_audit_hands_on_what_pyproject_says(monkeypatch, tmp_path):
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "x"\n\n[tool.wads.ci.docs]\npublic_site = true\n'
+    )
+    handed = {}
+    for name in ("audit_staleness", "audit_pypi"):
+        monkeypatch.setattr(repo_audit, name, lambda *a, **k: None)
+    monkeypatch.setattr(repo_audit, "audit_github", lambda *a, **k: handed.update(k))
+    repo_audit.audit_repo(tmp_path)
+    assert handed == {"public_site": True}

@@ -124,7 +124,7 @@ def _read_live(environ: Mapping[str, str], token: str) -> str:
             with urllib.request.urlopen(request, timeout=LIVE_TIMEOUT_SEC) as response:
                 return visibility_of(json.load(response))
         except urllib.error.HTTPError as e:
-            if e.code < 500:  # refused, not a hiccup: asking again changes nothing
+            if e.code < 500 and e.code != 429:  # refused: asking again changes nothing
                 return UNKNOWN
         except (OSError, ValueError, http.client.HTTPException):
             pass  # no answer, or one cut short
