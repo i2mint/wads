@@ -16,6 +16,7 @@ It runs inside an action, from a checkout: the standard library only.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
@@ -87,6 +88,11 @@ def repository_visibility(
             return live
     if environ.get("GITHUB_RUN_ATTEMPT") != "1":
         return UNKNOWN
+    if token:
+        print(
+            "::notice title=Repository visibility::GitHub's API did not say whether the "
+            "repository is public: the event that started this run answers."
+        )
     return _read_event(environ)
 
 
@@ -120,6 +126,6 @@ def _read_live(environ: Mapping[str, str], token: str) -> str:
         except urllib.error.HTTPError as e:
             if e.code < 500:  # refused, not a hiccup: asking again changes nothing
                 return UNKNOWN
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError, http.client.HTTPException):
+            pass  # no answer, or one cut short
     return UNKNOWN

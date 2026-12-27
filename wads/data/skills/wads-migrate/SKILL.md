@@ -294,7 +294,7 @@ when the commit isn't `[skip ci]`, and when `[tool.wads.ci.publish].enabled`.
 A migrated repo's CI publishes docs to the `gh-pages` branch via epythet, so —
 just like on a fresh `populate` — make sure GitHub Pages is serving from
 `gh-pages` and that Discussions is on. **Requires the `gh` CLI**; if `gh` isn't
-installed, skip this and note the user can run `epythet configure-pages ORG/REPO`
+installed, skip this and note the user can run `epythet configure-pages ORG/REPO` (public repositories only)
 (or set Pages manually) later. `ORG/REPO` is the repo's `owner/name`.
 
 **A private or internal repository gets no Pages site by default**: the site can be read by anybody. Check first (`gh repo view ORG/REPO --json visibility`), and unless it prints `PUBLIC` or the user explicitly asks for a public site (`[tool.wads.ci.docs] public_site = true`, which CI needs too), skip the Pages steps below: neither enable Pages nor create a `gh-pages` branch.
@@ -352,5 +352,5 @@ gh repo edit ORG/REPO --enable-discussions       # enable when false
 - [ ] `PYPI_PASSWORD` secret is a PyPI API token
 - [ ] `setup.cfg` and `setup.py` removed (if migrated from old format)
 - [ ] Push to non-main branch to test CI before merging
-- [ ] GitHub Pages serves from `gh-pages` / `/ (root)` (see Post-Migration above)
+- [ ] Public repository: GitHub Pages serves from `gh-pages` / `/ (root)` (see Post-Migration above). Private or internal: no Pages site, unless the user asked for a public one
 - [ ] GitHub Discussions enabled (default, unless the user opted out)

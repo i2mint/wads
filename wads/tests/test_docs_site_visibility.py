@@ -9,6 +9,7 @@ the event file that GitHub gives a run.
 import http.server
 import json
 import os
+import socketserver
 import subprocess
 import sys
 import threading
@@ -153,7 +154,7 @@ def test_a_no_is_a_no_everywhere(read, repository, docs_table):
         (AS_THE_TEMPLATE, "true"),
         (SWITCHED_OFF, "false"),
         ('[tool.wads.ci.docs]\nenabled = "false"\n', "false"),
-        ("[tool.wads.ci.docs]\nenabled = 0\n", "0"),
+        ("[tool.wads.ci.docs]\nenabled = 0\n", "true"),  # as before: not "false"
     ],
 )
 def test_a_public_repository_keeps_its_answer(read, docs_table, expected):
@@ -209,6 +210,43 @@ def test_a_server_error_is_asked_again(api, monkeypatch):
     assert len(asked) == repo_visibility.LIVE_ATTEMPTS
 
 
+def test_a_refusal_is_not_asked_again(api):
+    env, asked = api(403, {})
+    environ = {"GITHUB_REPOSITORY": "me/x", **env}
+    assert repo_visibility.repository_visibility(environ, token="t") == "unknown"
+    assert len(asked) == 1
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        b"HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{",  # cut short
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nff\r\n{",
+        b"nonsense\r\n\r\n",
+        b"",
+    ],
+)
+def test_a_garbled_answer_is_no_answer(monkeypatch, reply):
+    monkeypatch.setattr(repo_visibility, "LIVE_PAUSE_SEC", 0)
+
+    class Handler(socketserver.BaseRequestHandler):
+        def handle(self):
+            self.request.recv(65536)
+            self.request.sendall(reply)
+
+    with socketserver.TCPServer(("127.0.0.1", 0), Handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        environ = {
+            "GITHUB_REPOSITORY": "me/x",
+            "GITHUB_API_URL": f"http://127.0.0.1:{server.server_address[1]}",
+        }
+        try:
+            answer = repo_visibility.repository_visibility(environ, token="t")
+        finally:
+            server.shutdown()
+    assert answer == "unknown"
+
+
 def test_outside_a_run_pyproject_answers_alone(read):
     assert read(AS_THE_TEMPLATE, PRIVATE, GITHUB_ACTIONS="")[0] == "true"
 
@@ -216,7 +254,7 @@ def test_outside_a_run_pyproject_answers_alone(read):
 # ----------------------------------------------------------------------------------------
 # Every workflow that wads ships
 
-PAGES_WRITERS = ("publish-github-pages@", "actions-gh-pages@", "deploy-pages@")
+PAGES_WRITERS = repo_audit.PAGES_ACTIONS
 
 
 def _shipped_workflows():
@@ -238,15 +276,18 @@ def _pages_jobs():
 @pytest.mark.parametrize("job", list(_pages_jobs()))
 def test_every_job_that_writes_a_pages_branch_asks_first(job):
     if "github.event.repository.visibility == 'public'" in job["if"]:
+        # A re-run gets the event of the first attempt.
+        assert "github.run_attempt == 1" in job["if"]
         return
-    assert "needs.setup.outputs.docs-enabled != 'false'" in job["if"]
-    # Setup's answer may be of an earlier attempt: a re-run reads it again, first.
-    names = [step.get("id") for step in job["steps"]]
-    again = job["steps"][names.index("again")]
+    assert "needs.setup.outputs.docs-enabled == 'true'" in job["if"]
+    # Setup's answer may be old: the job asks again, of the commit the site is built from.
+    checkout, again, *rest = job["steps"]
+    assert checkout["with"] == {"ref": "${{ github.ref }}"}
+    assert again["id"] == "again" and "if" not in again
     assert again["uses"] == "i2mint/wads/actions/read-ci-config@master"
-    assert again["if"] == "github.run_attempt > 1"
-    for step in job["steps"][names.index("again") + 1 :]:
-        assert step["if"] == "steps.again.outputs.docs-enabled != 'false'"
+    assert rest
+    for step in rest:
+        assert step["if"] == "steps.again.outputs.docs-enabled == 'true'"
 
 
 def test_the_action_gives_the_script_a_token():
@@ -262,7 +303,7 @@ def test_the_generated_job_looks_at_the_visibility():
         config = CIConfig({"tool": {"wads": {"ci": {"docs": docs}}}})
         return config.generate_github_pages_job()
 
-    asks = "github.event.repository.visibility == 'public'"
+    asks = "github.event.repository.visibility == 'public' && github.run_attempt == 1"
     assert asks in job() and asks in job(enabled=True)
     assert job(public_site=True) and asks not in job(public_site=True)
     assert job(public_site=False) == "" == job(enabled=False, public_site=True)
@@ -294,3 +335,28 @@ def test_the_audit_asks_for_no_site_of_a_private_repository(
     repo_audit.audit_github("me/x", report, {}, True, public_site=public_site)
     found = [f["severity"] for f in report.findings if f["dimension"] == "docs-publishing"]
     assert found == ([severity] if severity else [])
+
+
+@pytest.mark.parametrize(
+    "visibility, workflow, expected",
+    [
+        ("PRIVATE", "github_ci_tpl_publish.yml", ["HIGH"]),
+        ("PRIVATE", "github_ci_uv.yml", []),
+        ("PRIVATE", "github_ci_uv_stub.yml", []),
+        ("PUBLIC", "github_ci_tpl_publish.yml", ["MEDIUM"]),  # Pages is not configured
+    ],
+)
+def test_the_audit_names_a_workflow_that_publishes_docs_unasked(
+    monkeypatch, tmp_path, visibility, workflow, expected
+):
+    folder = tmp_path / ".github" / "workflows"
+    folder.mkdir(parents=True)
+    text = (Path(wads.data_dir) / workflow).read_text(encoding="utf-8")
+    (folder / "ci.yml").write_text(text, encoding="utf-8")
+    answers = {"repo": {"visibility": visibility}}
+    monkeypatch.setattr(repo_audit, "_run", lambda *a, **k: (0, ""))
+    monkeypatch.setattr(repo_audit, "_gh_json", lambda args: answers.get(args[0]))
+    report = repo_audit.Report(tmp_path)
+    repo_audit.audit_github("me/x", report, {}, True)
+    found = [f for f in report.findings if f["dimension"] == "docs-publishing"]
+    assert [f["severity"] for f in found] == expected

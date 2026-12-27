@@ -275,7 +275,7 @@ After the main setup, offer (don't force) these extras:
 Run this after the repo exists on GitHub (after the initial push, ideally after
 the first CI run that creates `gh-pages`). **Requires the `gh` CLI** — if `gh` is
 not installed, skip Pages/Discussions here, tell the user to install it
-(https://cli.github.com/), and note they can run `epythet configure-pages ORG/REPO`
+(https://cli.github.com/), and note they can run `epythet configure-pages ORG/REPO` (public repositories only)
 (or set Pages manually) later. Throughout, `ORG/REPO` is the repo's `owner/name`.
 
 **A private or internal repository gets no Pages site by default**: the site can be read by anybody. Check first (`gh repo view ORG/REPO --json visibility`), and unless it prints `PUBLIC` or the user explicitly asks for a public site (`[tool.wads.ci.docs] public_site = true`, which CI needs too), skip the Pages steps below: neither enable Pages nor create a `gh-pages` branch.

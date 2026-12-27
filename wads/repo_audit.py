@@ -895,6 +895,22 @@ def _gh_json(args, *, timeout=25):
         return None
 
 
+#: Actions that push or upload a GitHub Pages site.
+PAGES_ACTIONS = ("publish-github-pages@", "actions-gh-pages@", "deploy-pages@")
+
+
+def _workflows_that_publish_docs_unasked(repo) -> list:
+    """The workflows of *repo* that publish a Pages site and never read ``docs-enabled``,
+    the output of ``read-ci-config`` that knows about the repository's visibility."""
+    folder = Path(repo) / ".github" / "workflows"
+    found = []
+    for path in sorted(folder.glob("*.y*ml")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if any(a in text for a in PAGES_ACTIONS) and "docs-enabled" not in text:
+            found.append(path.name)
+    return found
+
+
 def audit_github(repo_slug, rep, project, docs_enabled, *, public_site=None):
     """gh-based checks; every step degrades silently when gh/network fail.
 
@@ -917,7 +933,8 @@ def audit_github(repo_slug, rep, project, docs_enabled, *, public_site=None):
         ]
     )
     is_public = str((meta or {}).get("visibility")).upper() == "PUBLIC"
-    docs_enabled = docs_enabled and (public_site is True or is_public)
+    if meta:  # else the visibility is not known: audit as for a public repository
+        docs_enabled = docs_enabled and (public_site is True or is_public)
     pages = _gh_json(["api", f"repos/{repo_slug}/pages"])
     rep.facts["github_pages"] = (
         {
@@ -939,6 +956,17 @@ def audit_github(repo_slug, rep, project, docs_enabled, *, public_site=None):
             "[tool.wads.ci.docs].public_site = true if it is meant to be public",
             "wads-repo-doctor (inline)",
         )
+
+    if meta and not is_public:
+        for workflow in _workflows_that_publish_docs_unasked(rep.repo):
+            rep.add(
+                "HIGH",
+                "docs-publishing",
+                f"the repository is not public, and {workflow} publishes a GitHub Pages "
+                "site without reading [tool.wads.ci.docs]; a Pages site can be read by "
+                "anybody. Convert it (`wads-migrate ci-to-stub`) or remove that job",
+                "wads-migrate",
+            )
 
     if docs_enabled:
         if pages is None:

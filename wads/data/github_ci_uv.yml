@@ -793,7 +793,7 @@ jobs:
     permissions:
       contents: write
       pages: write
-    if: "needs.setup.outputs.skip-pages == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.setup.outputs.docs-enabled != 'false' && needs.setup.outputs.deploy == 'true'"
+    if: "needs.setup.outputs.skip-pages == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.setup.outputs.docs-enabled == 'true' && needs.setup.outputs.deploy == 'true'"
     needs: [setup, validation]
     runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON || 'ubuntu-latest' }}
 
@@ -802,12 +802,14 @@ jobs:
       # pyproject.toml. The epythet action self-checks-out again internally;
       # apt-installed system deps persist across that re-checkout.
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref }}
 
-      # A re-run of this job alone keeps what setup read in an earlier attempt, when
-      # the repository may have been public: read again before anything is pushed.
-      - name: Read the docs setting again (re-runs)
+      # Setup's answer may be old by now: the tests ran since, and a re-run of this job
+      # alone keeps the answer of an earlier attempt. So ask again before anything is
+      # pushed, of the commit that the site is built from: the tip of the branch.
+      - name: Read the docs setting again
         id: again
-        if: github.run_attempt > 1
         uses: i2mint/wads/actions/read-ci-config@master
         with:
           pyproject-path: .
@@ -817,13 +819,13 @@ jobs:
       # docstrings, doesn't fail on a missing native library at import time.
       # No-op when the package declares no system deps.
       - name: Install System Dependencies
-        if: steps.again.outputs.docs-enabled != 'false'
+        if: steps.again.outputs.docs-enabled == 'true'
         uses: i2mint/wads/actions/install-system-deps@master
         with:
           pyproject-path: .
 
       - uses: i2mint/epythet/actions/publish-github-pages@master
-        if: steps.again.outputs.docs-enabled != 'false'
+        if: steps.again.outputs.docs-enabled == 'true'
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           ignore: "tests/,scrap/,examples/"

@@ -1311,15 +1311,15 @@ class CIConfig:
         (True, '[tool.wads.ci.docs].public_site is true')
         """
         public_site = self.docs_public_site
-        # As the workflow compares it: the text of the value, whatever its case.
+        # Any other value has always meant yes: the workflows compared its text.
         if str(self.docs_enabled).lower() == "false":
             return False, "[tool.wads.ci.docs].enabled is false"
         if public_site is False:
             return False, "[tool.wads.ci.docs].public_site is false"
         if public_site:
-            return self.docs_enabled, "[tool.wads.ci.docs].public_site is true"
+            return True, "[tool.wads.ci.docs].public_site is true"
         if visibility == "public":
-            return self.docs_enabled, "the repository is public"
+            return True, "the repository is public"
         what = (
             "the repository is private"
             if visibility == "private"
@@ -1664,6 +1664,7 @@ class CIConfig:
             ""
             if self.docs_public_site
             else " && github.event.repository.visibility == 'public'"
+            " && github.run_attempt == 1"  # a re-run gets the event of the first attempt
         )
         ignore_paths = ",".join(self.docs_ignore_paths)
         template = f"""

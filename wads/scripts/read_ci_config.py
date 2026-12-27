@@ -116,10 +116,16 @@ def docs_site_here(config) -> tuple:
     if not visibility.in_github_actions():
         return config.docs_site(visibility.PUBLIC)[0], "not in a workflow run"
     enabled, why = config.docs_site(visibility.PRIVATE)
-    if enabled is not False or config.docs_site(visibility.PUBLIC)[0] is False:
+    if enabled or not config.docs_site(visibility.PUBLIC)[0]:
         return enabled, why
     token = os.environ.get("WADS_VISIBILITY_TOKEN", "")
-    return config.docs_site(visibility.repository_visibility(token=token))
+    known = visibility.repository_visibility(token=token)
+    if known == visibility.UNKNOWN:
+        print(
+            "::warning title=Repository visibility::It could not be read, so this run "
+            "takes the repository for a private one. If it is public, run it again."
+        )
+    return config.docs_site(known)
 
 
 def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
