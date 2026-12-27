@@ -344,6 +344,8 @@ jobs:
     outputs:
       docs-enabled: ${{ steps.config.outputs.docs-enabled }}
     steps: []
+  tests:
+    uses: ./.github/workflows/tests.yml
   docs:
     steps:
       - %s
@@ -383,6 +385,7 @@ def audited(monkeypatch, tmp_path):
         (UNASKED % "run: make docs  # uses: actions/deploy-pages@v4", []),
         ("not: a workflow", []),
         ("[broken", []),
+        ("[" * 5000, []),
         (A_TEMPLATE, []),
         ("github_ci_publish_2025.yml", []),
         ("github_ci_uv.yml", []),
@@ -393,6 +396,11 @@ def test_the_audit_names_a_workflow_that_publishes_docs_unasked(
     audited, workflow, expected
 ):
     assert audited({"visibility": "PRIVATE"}, workflow) == expected
+
+
+def test_the_audit_names_no_workflow_of_a_public_repository(audited):
+    # What it says there is that Pages is not configured.
+    assert audited({"visibility": "PUBLIC"}, AN_ACTION) == ["MEDIUM"]
 
 
 def test_the_audit_names_no_workflow_where_a_site_is_wanted(audited):

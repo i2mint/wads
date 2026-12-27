@@ -906,7 +906,11 @@ PAGES_ACTIONS = (
 )
 #: What a job's conditions name when it asks before it publishes: the output of
 #: ``read-ci-config`` that knows about the visibility, or the visibility itself.
-PAGES_CONDITIONS = ("docs-enabled", "github.event.repository.visibility")
+PAGES_CONDITIONS = (
+    "docs-enabled",
+    "github.event.repository.visibility",
+    "github.event.repository.private",
+)
 
 
 def _workflows_that_publish_docs_unasked(repo) -> list:
@@ -920,6 +924,7 @@ def _workflows_that_publish_docs_unasked(repo) -> list:
             unasked = any(_publishes_docs_unasked(job) for job in jobs)
         except (
             OSError,
+            RecursionError,
             ValueError,
             yaml.YAMLError,
             TypeError,
