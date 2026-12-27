@@ -880,57 +880,50 @@ def trust_listing(package: str, *, run: Run = subprocess_run) -> Optional[str]:
     return result.stdout if result.returncode == 0 else None
 
 
-_TOKEN_SPLIT = re.compile(r"""[\s,"'\[\]{}:=()]+""")
+def parse_trust_list(text: str) -> list[dict]:
+    """The publishers in the text of ``npm trust list`` (``key: value`` lines).
+
+    >>> parse_trust_list("type: github\\nid: 1\\nfile: ci.yml\\nrepository: o/r\\n")
+    [{'type': 'github', 'id': '1', 'file': 'ci.yml', 'repository': 'o/r'}]
+    """
+    found = []
+    for line in text.splitlines():
+        match = re.match(
+            r"^(type|id|file|repository|environment|permissions): (.+)$", line
+        )
+        if not match:
+            continue
+        key, value = match.groups()
+        if key == "type":
+            found.append({})
+        if found:
+            found[-1][key] = value.strip()
+    return found
 
 
-def _listing_entries(listing: str) -> list[set]:
-    """One set of exact tokens per entry of an ``npm trust list`` text (JSON or lines)."""
-
-    def strings(value) -> set:
-        if isinstance(value, dict):
-            return set().union(*map(strings, value.values())) if value else set()
-        if isinstance(value, list):
-            return set().union(*map(strings, value)) if value else set()
-        return {value} if isinstance(value, str) else set()
-
-    try:
-        data = json.loads(listing)
-    except ValueError:
-        return [
-            set(_TOKEN_SPLIT.split(line))
-            for line in listing.splitlines()
-            if line.strip()
-        ]
-    entries = (
-        data
-        if isinstance(data, list)
-        else next((v for v in data.values() if isinstance(v, list)), [data])
-        if isinstance(data, dict)
-        else [data]
+def matches(entry: dict, publisher: Publisher) -> bool:
+    """Whether a listed publisher is the one this workflow presents to npm."""
+    return (
+        entry.get("type") == "github"
+        and entry.get("repository") == publisher.repo
+        and entry.get("file") == publisher.workflow
+        and entry.get("environment", "") == publisher.environment
+        and "publish" in entry.get("permissions", "publish").split(", ")
     )
-    return [strings(entry) for entry in entries]
 
 
 def has_trust(listing: Optional[str], publisher: Publisher) -> bool:
-    """Whether an ``npm trust list`` text has an entry naming exactly this repo and workflow.
+    """Whether an ``npm trust list`` text lists ``publisher``, with the right to publish.
 
-    Whole tokens only, so ``o/rr`` or ``release.yml.bak`` never stand in for ``o/r`` or
-    ``release.yml``.
+    A publisher that npm let expire may still be listed: npm does not say which ones have.
 
     >>> p = Publisher("pkg", "o/r", "release.yml")
-    >>> has_trust("github  o/r  release.yml", p)
+    >>> has_trust("type: github\\nfile: release.yml\\nrepository: o/r\\n", p)
     True
-    >>> has_trust("github  o/rr  release.yml.bak", p)
+    >>> has_trust("type: github\\nfile: release.yml.bak\\nrepository: o/r\\n", p)
     False
     """
-    if not listing:
-        return False
-    return any(
-        publisher.repo in entry
-        and publisher.workflow in entry
-        and (not publisher.environment or publisher.environment in entry)
-        for entry in _listing_entries(listing)
-    )
+    return any(matches(entry, publisher) for entry in parse_trust_list(listing or ""))
 
 
 def survey(

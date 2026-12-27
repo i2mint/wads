@@ -87,6 +87,8 @@ from wads.npm_trust import (
     WORKFLOWS_DIR,
     Publisher,
     check_publisher,
+    matches,
+    parse_trust_list,
     subprocess_run,
     trust_command,
 )
@@ -779,38 +781,6 @@ def npm_problem(result: "subprocess.CompletedProcess") -> str:
     lines = [ln.strip() for ln in text.splitlines() if "npm error" in ln]
     lines = [ln for ln in lines if not ln.startswith("npm error code")]
     return lines[0].removeprefix("npm error").strip() if lines else "npm failed"
-
-
-def parse_trust_list(text: str) -> list[dict]:
-    """The publishers in the text of ``npm trust list`` (``key: value`` lines).
-
-    >>> parse_trust_list("type: github\\nid: 1\\nfile: ci.yml\\nrepository: o/r\\n")
-    [{'type': 'github', 'id': '1', 'file': 'ci.yml', 'repository': 'o/r'}]
-    """
-    found = []
-    for line in text.splitlines():
-        match = re.match(
-            r"^(type|id|file|repository|environment|permissions): (.+)$", line
-        )
-        if not match:
-            continue
-        key, value = match.groups()
-        if key == "type":
-            found.append({})
-        if found:
-            found[-1][key] = value.strip()
-    return found
-
-
-def matches(entry: dict, publisher: Publisher) -> bool:
-    """Whether a listed publisher is the one this workflow presents to npm."""
-    return (
-        entry.get("type") == "github"
-        and entry.get("repository") == publisher.repo
-        and entry.get("file") == publisher.workflow
-        and entry.get("environment", "") == publisher.environment
-        and "publish" in entry.get("permissions", "publish").split(", ")
-    )
 
 
 class NobodyThere(Exception):
