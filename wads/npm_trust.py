@@ -913,7 +913,9 @@ def matches(entry: dict, publisher: Publisher) -> bool:
 
 
 def has_trust(listing: Optional[str], publisher: Publisher) -> bool:
-    """Whether an ``npm trust list`` text has an entry that lets ``publisher`` publish.
+    """Whether an ``npm trust list`` text lists ``publisher``, with the right to publish.
+
+    A publisher that npm let expire may still be listed: npm does not say which ones have.
 
     >>> p = Publisher("pkg", "o/r", "release.yml")
     >>> has_trust("type: github\\nfile: release.yml\\nrepository: o/r\\n", p)

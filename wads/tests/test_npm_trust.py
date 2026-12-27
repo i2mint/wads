@@ -378,7 +378,7 @@ def test_unresolved_and_unsafe_values_are_reported_and_never_run(tmp_path):
 def test_has_trust_needs_whole_tokens_in_one_entry():
     p = Publisher("pkg", "o/r", "release.yml", "npm")
     assert has_trust(_listed("o/r", "release.yml", "npm"), p)
-    assert not has_trust(_listed("o/rr", "release.yml"), p)
+    assert not has_trust(_listed("o/rr", "release.yml", "npm"), p)
     assert not has_trust(_listed("o/r", "release.yml.bak", "npm"), p)
     assert not has_trust(
         _listed("o/r", "release.yml") + _listed("other/x", "ci.yml", "npm"), p
@@ -386,7 +386,7 @@ def test_has_trust_needs_whole_tokens_in_one_entry():
     assert has_trust(
         _listed("other/x", "ci.yml") + _listed("o/r", "release.yml", "npm"), p
     )
-    assert not has_trust(_listed("o/r", "other.yml"), p)
+    assert not has_trust(_listed("o/r", "other.yml", "npm"), p)
 
 
 def test_the_dry_run_lists_only_the_commands_apply_would_run(tmp_path):
@@ -928,6 +928,23 @@ def test_a_listed_environment_must_be_the_workflows_own():
     p = Publisher("a-package", "someone/a-package", "ci.yml")
     assert has_trust(listing, replace(p, environment="npm"))
     assert not has_trust(listing, p)
+
+
+def test_each_listed_publisher_is_read_on_its_own():
+    p = Publisher("a-package", "someone/a-package", "ci.yml")
+    assert has_trust(REAL_LISTING + _listed("other/x", "other.yml"), p)
+    assert has_trust(_listed("other/x", "other.yml") + REAL_LISTING, p)
+    # one publisher with the repository, another with the workflow
+    listing = _listed("someone/a-package", "x.yml") + _listed("other/x", "ci.yml")
+    assert not has_trust(listing, p)
+    assert not has_trust(REAL_LISTING.replace("type: github", "type: gitlab"), p)
+
+
+def test_an_unread_listing_lists_nobody_and_permissions_may_be_missing():
+    p = Publisher("a-package", "someone/a-package", "ci.yml")
+    assert not has_trust(None, p)
+    no_permissions = REAL_LISTING.replace("permissions: publish, stage publish\n", "")
+    assert "permissions" not in no_permissions and has_trust(no_permissions, p)
 
 
 def test_a_publisher_that_may_only_stage_is_not_one_that_publishes():
