@@ -487,7 +487,11 @@ exclude_paths = ["examples", "scrap"]        # Paths to exclude
 test_on_windows = true                       # Run Windows tests
 windows_blocking = false                     # true = a failing Windows leg reddens the run
 job_timeout_minutes = 60                     # validation jobs stop after this (GitHub's default is 6 h)
+package_doctests = false                     # true = also collect the package's own directory
+# test_timeout_seconds = 300                 # a test that takes longer fails (unset: no limit)
 ```
+
+`package_doctests = true` is for a repo whose `testpaths` names only `tests`: CI runs `pytest --doctest-modules` with no path, so there the package's own doctests never run, and CI is green without them (the setup job warns about it). With it, the package's directory is collected next to what `testpaths` (or a path in `pytest_args`) names, and each test gets a time limit from [`pytest-timeout`](https://pypi.org/project/pytest-timeout/), which CI installs: `test_timeout_seconds`, else the `timeout` of your pytest settings, else 300. A doctest that hangs then fails, and the others still run (on Windows the run stops there). Your own `doctest_optionflags` are used, as always. Every module of the package gets imported: try it with `wads ci-local` first, and leave a module out with `exclude_paths = ["mypkg/that_one.py"]`. A module that hangs when it is imported is stopped by `job_timeout_minutes` only. A pinned run with its own `pytest_args` keeps to those. It needs `testpaths` in `pyproject.toml` and the uv-based CI (the legacy 2025 template has no support for it). `test_timeout_seconds` also works alone.
 
 `job_timeout_minutes` (default 60) bounds the Linux validation matrix and the Windows job, so a stalled step (an apt mirror crawling, a hung test) fails within the hour instead of holding a runner for GitHub's default six hours.
 

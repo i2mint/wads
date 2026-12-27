@@ -41,6 +41,18 @@ DFLT_TRIGGER_MODE = "auto"
 #: healthy run should hit it; lower it per repo with
 #: ``[tool.wads.ci.testing].job_timeout_minutes``.
 DFLT_JOB_TIMEOUT_MINUTES = 60
+#: Seconds one test may take where ``[tool.wads.ci.testing].package_doctests`` is on and
+#: neither ``test_timeout_seconds`` nor pytest's own ``timeout`` setting says otherwise.
+DFLT_TEST_TIMEOUT_SECONDS = 300
+#: pytest reads its settings from the first of these that exists, before pyproject.toml.
+PYTEST_FILES_BEFORE_PYPROJECT = (
+    "pytest.toml",
+    ".pytest.toml",
+    "pytest.ini",
+    ".pytest.ini",
+)
+#: ... and from these, by section, when pyproject.toml has no pytest settings.
+PYTEST_FILES_AFTER_PYPROJECT = {"tox.ini": "pytest", "setup.cfg": "tool:pytest"}
 #: What a ``[[tool.wads.ci.testing.pinned]]`` name may contain: it names a CI check and
 #: a ``wads ci-local`` venv directory.
 PINNED_RUN_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
@@ -796,8 +808,91 @@ class CIConfig:
 
     @property
     def pytest_args(self) -> list[str]:
-        """Get pytest arguments."""
-        return self.testing_config.get("pytest_args", ["-v", "--tb=short"])
+        """The pytest arguments: the repo's ``pytest_args``, after what its
+        ``package_doctests`` and ``test_timeout_seconds`` add (nothing by default).
+
+        Each one is a piece of shell text: CI joins them with spaces and evaluates them.
+
+        >>> cfg = lambda t: CIConfig({"tool": {"wads": {"ci": {"testing": t}}}})
+        >>> cfg({}).pytest_args
+        ['-v', '--tb=short']
+        >>> cfg({"test_timeout_seconds": 60, "pytest_args": ["-x"]}).pytest_args
+        ['--timeout=60', '-x']
+        """
+        own = self.testing_config.get("pytest_args", ["-v", "--tb=short"])
+        added = self._package_doctest_args()
+        if self.test_timeout_seconds is not None:
+            added.append(f"--timeout={self.test_timeout_seconds}")
+        return [*added, *own] if added else own
+
+    @property
+    def package_doctests(self) -> bool:
+        """Whether CI also collects the package's own directory (i2mint/wads#56).
+
+        Off by default: CI then collects what ``testpaths`` names, and nothing else.
+        """
+        value = self.testing_config.get("package_doctests", False)
+        if not isinstance(value, bool):
+            raise CIConfigError(
+                "[tool.wads.ci.testing].package_doctests must be true or false, "
+                f"got {value!r}"
+            )
+        return value
+
+    @property
+    def test_timeout_seconds(self) -> Optional[int]:
+        """Seconds one test may take before it fails (``pytest-timeout``), or ``None``.
+
+        ``[tool.wads.ci.testing].test_timeout_seconds``. Unset, there is no limit, except
+        with ``package_doctests``: then pytest's own ``timeout`` setting, else
+        :data:`DFLT_TEST_TIMEOUT_SECONDS`.
+        """
+        value = self.testing_config.get("test_timeout_seconds")
+        if value is None:
+            if not self.package_doctests:
+                return None
+            return _pytest_ini(self.data).get("timeout") or DFLT_TEST_TIMEOUT_SECONDS
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise CIConfigError(
+                "[tool.wads.ci.testing].test_timeout_seconds must be a positive "
+                f"integer, got {value!r}"
+            )
+        return value
+
+    def _package_doctest_args(self) -> list[str]:
+        """What makes pytest collect the package's directory next to what it collects now.
+
+        ``-o testpaths=...`` rather than paths, so that pytest keeps reading the repo's
+        entries its own way (globs, one that does not exist). A path in ``pytest_args``
+        replaces ``testpaths``, so there the package is one more path.
+        """
+        if not self.package_doctests:
+            return []
+        root = self._root or Path(".")
+        if elsewhere := _pytest_settings_elsewhere(self.data, root):
+            raise CIConfigError(
+                "[tool.wads.ci.testing].package_doctests reads testpaths from "
+                f"[tool.pytest.ini_options], but here pytest reads {elsewhere}: move "
+                "the settings, or name the package in testpaths there and set "
+                "test_timeout_seconds"
+            )
+        package = _norm_path(self.project_name)
+        if not package or not (root / package).is_dir():
+            raise CIConfigError(
+                "[tool.wads.ci.testing].package_doctests: no package directory "
+                f"{self.project_name!r}; set [tool.wads.ci].project_name to it, or name "
+                "it in testpaths and set test_timeout_seconds"
+            )
+        given = pytest_arg_paths(self.data, root)
+        testpaths = _testpaths(self.data)
+        if any(_is_under(package, path) for path in given or testpaths):
+            return []
+        if given:
+            return [shlex.quote(package)]
+        if not testpaths:  # pytest collects the whole repository
+            return []
+        others = [path for path in testpaths if not _is_under(path, package)]
+        return ["-o", shlex.quote(f"testpaths={shlex.join([*others, package])}")]
 
     @property
     def coverage_enabled(self) -> bool:
@@ -1526,6 +1621,43 @@ class CIConfig:
         return f"CIConfig(project_name={self.project_name!r}, has_config={self.has_ci_config()})"
 
 
+def _pytest_ini(data: dict) -> dict:
+    """The ``[tool.pytest.ini_options]`` table, ``{}`` when absent."""
+    return ((data.get("tool") or {}).get("pytest") or {}).get("ini_options") or {}
+
+
+def _pytest_settings_elsewhere(data: dict, root: Path) -> str:
+    """Where pytest reads its settings when not from ``[tool.pytest.ini_options]``, or ``""``."""
+    for name in PYTEST_FILES_BEFORE_PYPROJECT:
+        if (root / name).is_file():
+            return name
+    table = (data.get("tool") or {}).get("pytest") or {}
+    if table:
+        return "" if "ini_options" in table else "[tool.pytest]"
+    for name, section in PYTEST_FILES_AFTER_PYPROJECT.items():
+        if (path := root / name).is_file():
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            if any(line.strip() == f"[{section}]" for line in lines):
+                return name
+    return ""
+
+
+def _testpaths(data: dict) -> list[str]:
+    """The entries of ``[tool.pytest.ini_options].testpaths`` (a list, or one string)."""
+    testpaths = _pytest_ini(data).get("testpaths") or []
+    return testpaths.split() if isinstance(testpaths, str) else list(testpaths)
+
+
+def _is_under(path: str, parent: str) -> bool:
+    """Whether ``path`` is ``parent`` or inside it, both relative to the repo.
+
+    >>> [_is_under("pkg/tests", p) for p in ("pkg", "./pkg/", ".", "pk", "tests")]
+    [True, True, True, False, False]
+    """
+    path, parent = _norm_path(path), _norm_path(parent)
+    return not parent or path == parent or path.startswith(parent + "/")
+
+
 def doctests_hidden_by_testpaths(data: dict, repo_dir: str | Path = ".") -> list[str]:
     """Package dirs holding doctests that ``[tool.pytest.ini_options].testpaths`` leaves uncollected.
 
@@ -1534,7 +1666,8 @@ def doctests_hidden_by_testpaths(data: dict, repo_dir: str | Path = ".") -> list
     never run while CI stays green (i2mint/wads#56). Returns the package directories (as
     paths relative to *repo_dir*) that contain ``>>>`` lines but are neither named by a
     testpath nor below one. Empty when ``testpaths`` is unset (pytest then collects from the
-    rootdir) or the package dir cannot be found.
+    rootdir), with ``[tool.wads.ci.testing].package_doctests`` on, or when the package dir
+    cannot be found.
 
     >>> import tempfile, pathlib
     >>> with tempfile.TemporaryDirectory() as d:
@@ -1549,22 +1682,19 @@ def doctests_hidden_by_testpaths(data: dict, repo_dir: str | Path = ".") -> list
     (['my_pkg'], [])
     """
     repo = Path(repo_dir)
-    ini = ((data.get("tool") or {}).get("pytest") or {}).get("ini_options") or {}
-    testpaths = ini.get("testpaths")
-    if isinstance(testpaths, str):
-        testpaths = testpaths.split()
-    if not testpaths:
+    testpaths = _testpaths(data)
+    testing = _table_at(data, "tool", "wads", "ci", "testing")
+    if not testpaths or testing.get("package_doctests") is True:
         return []
-    covers = [Path(str(t)).as_posix().strip("/").removeprefix("./") for t in testpaths]
     # a path in pytest_args replaces testpaths (i2mint/wads#287): it is what CI collects
-    covers = pytest_arg_paths(data, repo) or covers
+    covers = pytest_arg_paths(data, repo) or testpaths
     name = ((data.get("project") or {}).get("name") or "").replace("-", "_")
     hidden = []
     for candidate in (repo / name, repo / "src" / name):
         if not name or not candidate.is_dir():
             continue
         rel = candidate.relative_to(repo).as_posix()
-        if any(c in ("", ".") or rel == c or rel.startswith(c + "/") for c in covers):
+        if any(_is_under(rel, str(c)) for c in covers):
             continue
         has_doctests = any(
             ">>>" in f.read_text(encoding="utf-8", errors="ignore")
@@ -1597,19 +1727,12 @@ def overridden_testpaths(data: dict, repo_dir: str | Path = ".") -> list[str]:
     [['tests'], [], []]
     """
     repo = Path(repo_dir)
-    ini = ((data.get("tool") or {}).get("pytest") or {}).get("ini_options") or {}
-    testpaths = ini.get("testpaths")
-    if isinstance(testpaths, str):
-        testpaths = testpaths.split()
+    testpaths = _testpaths(data)
     given = pytest_arg_paths(data, repo)
     if not testpaths or not given:
         return []
 
-    def covered(testpath: str) -> bool:
-        t = _norm_path(str(testpath))
-        return any(g == "" or t == g or t.startswith(g + "/") for g in given)
-
-    return [str(t) for t in testpaths if not covered(t)]
+    return [str(t) for t in testpaths if not any(_is_under(str(t), g) for g in given)]
 
 
 #: pytest options whose value is the *next* argument (``-k expr``, ``-p xdist``, ...): that

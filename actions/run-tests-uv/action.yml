@@ -3,7 +3,7 @@ description: "Run pytest tests with doctests using uv virtual environment"
 
 inputs:
   root-dir:
-    description: "Project root directory (used for --cov target and as default test path)"
+    description: "The package directory, as the --cov target. What is collected follows pytest-args and the repo's testpaths, not this"
     required: false
     default: "."
   pytest-args:
@@ -48,6 +48,19 @@ runs:
         else
           uv pip install pytest
         fi
+
+    # The plugin behind [tool.wads.ci.testing].test_timeout_seconds, which arrives in
+    # pytest-args (i2mint/wads#56). Skipped where no time limit is set.
+    - name: Install pytest-timeout
+      if: ${{ contains(inputs.pytest-args, '--timeout=') }}
+      shell: bash
+      run: |
+        if [ -f ".venv/bin/activate" ]; then
+          source .venv/bin/activate
+        elif [ -f ".venv/Scripts/activate" ]; then
+          source .venv/Scripts/activate
+        fi
+        uv pip install pytest-timeout
 
     - name: Pre-test commands
       shell: bash

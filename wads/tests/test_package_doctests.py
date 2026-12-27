@@ -1,0 +1,329 @@
+"""``[tool.wads.ci.testing].package_doctests`` and ``test_timeout_seconds`` (i2mint/wads#56).
+
+A repository that opts in has its own package collected, with a time limit per test, so
+that a doctest that hangs fails instead of holding the job. One that sets neither gets the
+arguments, and the steps, it had before.
+"""
+
+import os
+import re
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+from wads.ci_config import (
+    DFLT_TEST_TIMEOUT_SECONDS,
+    CIConfig,
+    CIConfigError,
+    doctests_hidden_by_testpaths,
+)
+from wads.ci_local import plan_ci_local, pytest_argv
+
+WADS_ROOT = Path(__file__).resolve().parents[2]
+ACTION = WADS_ROOT / "actions" / "run-tests-uv" / "action.yml"
+READER = WADS_ROOT / "wads" / "scripts" / "read_ci_config.py"
+LIMIT = f"--timeout={DFLT_TEST_TIMEOUT_SECONDS}"
+DFLT_ARGS = ["-v", "--tb=short"]
+
+
+def _repo(root, *, testing="", pytest_table='testpaths = ["tests"]', pkg="my_pkg"):
+    """A repository whose package holds one doctest, and whose tests/ holds one test."""
+    (root / pkg).mkdir(parents=True)
+    (root / pkg / "__init__.py").write_text("")
+    (root / pkg / "m.py").write_text('"""\n>>> 1 + 1\n2\n"""\n')
+    (root / "tests").mkdir()
+    (root / "tests" / "test_it.py").write_text("def test_it():\n    pass\n")
+    (root / "pyproject.toml").write_text(
+        '[project]\nname = "my-pkg"\nversion = "0.0.1"\n'
+        f"[tool.pytest.ini_options]\n{pytest_table}\n"
+        f"[tool.wads.ci.testing]\ncoverage_enabled = false\n{testing}\n"
+    )
+    return root
+
+
+def _args(root, **options) -> list:
+    """The arguments as the action's shell splits them."""
+    config = CIConfig.from_file(_repo(root, **options))
+    return shlex.split(" ".join(config.pytest_args))
+
+
+# --------------------------------------------------------------------------------------
+# A repository that sets nothing
+
+
+@pytest.mark.parametrize(
+    "testing, expected",
+    [
+        ("", DFLT_ARGS),
+        ("package_doctests = false", DFLT_ARGS),
+        ('pytest_args = ["-x", "tests"]', ["-x", "tests"]),
+        ("pytest_args = []", []),
+    ],
+)
+def test_without_the_opt_in_the_arguments_are_the_repositorys_own(
+    tmp_path, testing, expected
+):
+    config = CIConfig.from_file(_repo(tmp_path, testing=testing))
+    assert config.pytest_args == expected
+    assert "--timeout" not in " ".join(pytest_argv(config, repo=tmp_path))
+    steps = plan_ci_local(tmp_path, config=config)
+    assert not any("pytest-timeout" in step.argv for step in steps if step.argv)
+
+
+def test_the_plugin_step_is_the_only_new_one_and_needs_a_time_limit():
+    steps = yaml.safe_load(ACTION.read_text(encoding="utf-8"))["runs"]["steps"]
+    assert [s["name"] for s in steps if "timeout" in str(s)] == [
+        "Install pytest-timeout"
+    ]
+    (step,) = [s for s in steps if s["name"] == "Install pytest-timeout"]
+    assert step["if"] == "${{ contains(inputs.pytest-args, '--timeout=') }}"
+
+
+# --------------------------------------------------------------------------------------
+# What the opt-in adds
+
+
+@pytest.mark.parametrize(
+    "pytest_table, testpaths",
+    [
+        ('testpaths = ["tests"]', "tests my_pkg"),
+        ('testpaths = "tests other"', "tests other my_pkg"),
+        ('testpaths = ["tests", "my_pkg/tests"]', "tests my_pkg"),  # inside: once
+        ('testpaths = ["my dir", "tests*"]', "'my dir' 'tests*' my_pkg"),
+        ('testpaths = ["my_pkg_tests"]', "my_pkg_tests my_pkg"),  # not inside
+        ('testpaths = ["my_pkg"]', None),
+        ('testpaths = ["./my_pkg/", "tests"]', None),
+        ('testpaths = ["."]', None),
+        ("", None),  # pytest collects the whole repository
+    ],
+)
+def test_the_package_joins_the_paths_pytest_collects(tmp_path, pytest_table, testpaths):
+    args = _args(tmp_path, testing="package_doctests = true", pytest_table=pytest_table)
+    added = ["-o", f"testpaths={testpaths}"] if testpaths else []
+    assert args == [*added, LIMIT, *DFLT_ARGS]
+
+
+def test_a_path_in_pytest_args_replaces_testpaths_so_the_package_is_named_there(
+    tmp_path,
+):
+    testing = 'package_doctests = true\npytest_args = ["-x", "tests"]'
+    assert _args(tmp_path, testing=testing) == ["my_pkg", LIMIT, "-x", "tests"]
+
+
+def test_a_src_layout_and_a_named_package_are_found(tmp_path):
+    on = "package_doctests = true"
+    args = _args(tmp_path / "a", testing=on, pkg="src/my_pkg")
+    assert args[:2] == ["-o", "testpaths=tests src/my_pkg"]
+    root = _repo(tmp_path / "b", testing=on, pkg="other")
+    toml = root / "pyproject.toml"
+    toml.write_text(toml.read_text() + '[tool.wads.ci]\nproject_name = "other"\n')
+    assert "testpaths=tests other" in shlex.split(
+        " ".join(CIConfig.from_file(root).pytest_args)
+    )
+
+
+@pytest.mark.parametrize(
+    "testing, pytest_table, limits",
+    [
+        ("test_timeout_seconds = 20", "", ["--timeout=20"]),  # without the doctests
+        ("package_doctests = true\ntest_timeout_seconds = 20", "", ["--timeout=20"]),
+        # the repository's own limits win: its pytest config's, and its last argument
+        ("package_doctests = true", "timeout = 9", ["--timeout=9"]),
+        (
+            'package_doctests = true\npytest_args = ["--timeout=5"]',
+            "",
+            [LIMIT, "--timeout=5"],
+        ),
+    ],
+)
+def test_the_time_limit(tmp_path, testing, pytest_table, limits):
+    args = _args(tmp_path, testing=testing, pytest_table=pytest_table)
+    assert [a for a in args if a.startswith("--timeout")] == limits
+
+
+@pytest.mark.parametrize(
+    "testing, says",
+    [
+        ('package_doctests = "true"', "package_doctests"),
+        ("package_doctests = 1", "package_doctests"),
+        ("test_timeout_seconds = 0", "test_timeout_seconds"),
+        ("test_timeout_seconds = true", "test_timeout_seconds"),
+        ('test_timeout_seconds = "60"', "test_timeout_seconds"),
+    ],
+)
+def test_an_invalid_setting_is_refused(tmp_path, testing, says):
+    config = CIConfig.from_file(_repo(tmp_path, testing=testing))
+    with pytest.raises(CIConfigError, match=says):
+        config.pytest_args
+
+
+def test_the_opt_in_is_refused_where_it_could_not_work(tmp_path):
+    on = "package_doctests = true"
+    no_package = _repo(tmp_path / "a", testing=on, pkg="elsewhere")
+    with pytest.raises(CIConfigError, match="my-pkg.*testpaths"):
+        CIConfig.from_file(no_package).pytest_args
+
+
+@pytest.mark.parametrize(
+    "name, text, in_pyproject, refused",
+    [
+        ("pytest.ini", "", True, True),  # read before pyproject.toml, even empty
+        (".pytest.ini", "[pytest]\n", True, True),
+        ("tox.ini", "[pytest]\ntestpaths = tests\n", False, True),
+        ("setup.cfg", "[tool:pytest]\ntestpaths = tests\n", False, True),
+        ("setup.cfg", "[tool:pytest]\ntestpaths = tests\n", True, False),
+        ("tox.ini", "[tox]\n", False, False),
+    ],
+)
+def test_the_opt_in_is_refused_where_pytest_reads_another_file(
+    tmp_path, name, text, in_pyproject, refused
+):
+    root = _repo(tmp_path, testing="package_doctests = true")
+    (root / name).write_text(text)
+    config = CIConfig.from_file(root)
+    if not in_pyproject:
+        del config.data["tool"]["pytest"]
+    if refused:
+        with pytest.raises(CIConfigError, match=re.escape(name)):
+            config.pytest_args
+    else:
+        assert LIMIT in config.pytest_args
+
+
+def test_the_opt_in_is_refused_with_pytests_own_toml_table(tmp_path):
+    root = _repo(tmp_path, testing="package_doctests = true")
+    toml = root / "pyproject.toml"
+    toml.write_text(
+        toml.read_text().replace("[tool.pytest.ini_options]", "[tool.pytest]")
+    )
+    with pytest.raises(CIConfigError, match=r"\[tool\.pytest\]"):
+        CIConfig.from_file(root).pytest_args
+
+
+def test_the_warning_names_the_opt_in_and_stops_with_it(tmp_path):
+    def read(root):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GITHUB_")}
+        env["GITHUB_OUTPUT"] = str(root / "out")
+        done = subprocess.run(
+            [sys.executable, str(READER), str(root)],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        assert done.returncode == 0, done.stderr
+        outputs = (root / "out").read_text().splitlines()
+        (args,) = [l for l in outputs if l.startswith("pytest-args=")]
+        return "package_doctests = true" in done.stdout, args
+
+    assert read(_repo(tmp_path / "off")) == (True, "pytest-args=-v --tb=short")
+    assert read(_repo(tmp_path / "on", testing="package_doctests = true")) == (
+        False,
+        f"pytest-args=-o 'testpaths=tests my_pkg' {LIMIT} -v --tb=short",
+    )
+
+
+def test_a_pinned_run_takes_the_same_arguments_unless_it_names_its_own(tmp_path):
+    pinned = "[[tool.wads.ci.testing.pinned]]\nrequirements = ['a==1']\n"
+    testing = f"package_doctests = true\n{pinned}{pinned}pytest_args = ['tests']"
+    config = CIConfig.from_file(_repo(tmp_path, testing=testing))
+    first, second = config.pinned_test_runs
+    assert list(first.pytest_args) == config.pytest_args
+    assert second.pytest_args == ("tests",)
+
+
+def test_ci_local_installs_the_plugin_and_passes_the_same_arguments(tmp_path):
+    config = CIConfig.from_file(_repo(tmp_path, testing="package_doctests = true"))
+    steps = {s.name: s for s in plan_ci_local(tmp_path, config=config)}
+    install = next(s for n, s in steps.items() if n.endswith("install pytest"))
+    tests = next(s for n, s in steps.items() if n.endswith(": tests"))
+    assert "pytest-timeout" in install.argv
+    assert "testpaths=tests my_pkg" in tests.argv and LIMIT in tests.argv
+
+
+# --------------------------------------------------------------------------------------
+# The action's own script, with a real pytest
+
+
+def _run_action(root):
+    """Run the action's "Run Tests" script on ``root``, as the workflow calls it."""
+    steps = yaml.safe_load(ACTION.read_text(encoding="utf-8"))["runs"]["steps"]
+    (script,) = [s["run"] for s in steps if s["name"] == "Run Tests"]
+    config = CIConfig.from_file(root)
+    inputs = {
+        "root-dir": config.project_name,
+        "pytest-args": " ".join(config.pytest_args),
+        "exclude-paths": ",".join(config.exclude_paths),
+        "coverage": "false",
+    }
+    for name, value in inputs.items():
+        script = script.replace("${{ inputs.%s }}" % name, value)
+    assert "${{" not in script
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
+    env.update(VIRTUAL_ENV=sys.prefix, GITHUB_ACTION_PATH=str(ACTION.parent))
+    return subprocess.run(
+        ["bash", "-c", script],
+        cwd=root,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=100,
+    )
+
+
+posix = pytest.mark.skipif(os.name == "nt", reason="runs the action's bash script")
+
+
+@posix
+def test_the_action_collects_the_package_only_after_the_opt_in(tmp_path):
+    before = _run_action(_repo(tmp_path / "off"))
+    assert before.returncode == 0 and "1 passed" in before.stdout, before.stdout
+    after = _run_action(_repo(tmp_path / "on", testing="package_doctests = true"))
+    assert after.returncode == 0 and "2 passed" in after.stdout, after.stdout
+    assert "my_pkg/m.py::my_pkg.m PASSED" in after.stdout
+
+
+@posix
+def test_a_doctest_that_hangs_fails_and_the_others_still_run(tmp_path):
+    testing = "package_doctests = true\ntest_timeout_seconds = 2"
+    root = _repo(tmp_path, testing=testing)
+    (root / "my_pkg" / "a_hangs.py").write_text(
+        '"""\n>>> import threading\n>>> threading.Event().wait(90)\n"""\n'
+    )
+    done = _run_action(root)
+    assert done.returncode == 1, done.stdout
+    assert "Timeout" in done.stdout and "1 failed, 2 passed" in done.stdout
+
+
+@posix
+@pytest.mark.parametrize("own", [False, True])
+def test_the_repositorys_own_doctest_flags_are_kept(tmp_path, own):
+    flags = '\ndoctest_optionflags = ["NORMALIZE_WHITESPACE"]' if own else ""
+    root = _repo(
+        tmp_path,
+        testing="package_doctests = true",
+        pytest_table='testpaths = ["tests"]' + flags,
+    )
+    # passes with NORMALIZE_WHITESPACE only
+    (root / "my_pkg" / "m.py").write_text('"""\n>>> print("a  b")\na b\n"""\n')
+    assert (_run_action(root).returncode == 0) is own
+
+
+@posix
+def test_a_doctest_file_can_be_left_out(tmp_path):
+    testing = 'package_doctests = true\nexclude_paths = ["my_pkg/broken.py"]'
+    root = _repo(tmp_path, testing=testing)
+    (root / "my_pkg" / "broken.py").write_text("import nothing_like_it\n")
+    done = _run_action(root)
+    assert done.returncode == 0 and "2 passed" in done.stdout, done.stdout
+
+
+def test_the_hidden_doctests_are_not_reported_to_who_opted_in(tmp_path):
+    root = _repo(tmp_path, testing="package_doctests = true")
+    config = CIConfig.from_file(root)
+    assert doctests_hidden_by_testpaths(config.data, root) == []
+    config.data["tool"]["wads"]["ci"]["testing"]["package_doctests"] = False
+    assert doctests_hidden_by_testpaths(config.data, root) == ["my_pkg"]
