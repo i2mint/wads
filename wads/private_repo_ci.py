@@ -123,9 +123,22 @@ def apply_way(way: str, *, repo: str, pkg_dir) -> dict:
             "step": None,
             "warning": "private_repo_ci_not_set",
             "message": f"WARNING: could not set CI to {way!r} ({why}). "
-            "Every push will run it on GitHub's runners: set it by hand before pushing.",
+            "Every push will run it on GitHub's runners. Before pushing, set it by hand: "
+            + _by_hand(way, repo),
         }
     return {"step": f"private_repo_ci:{way}", "warning": None, "message": message}
+
+
+def _by_hand(way: str, repo: str) -> str:
+    """The command that does what ``way`` asks for.
+
+    >>> _by_hand("runner:my-label", "me/pkg")
+    'gh variable set CI_RUNS_ON --body my-label --repo me/pkg'
+    """
+    label = runner_label(way)
+    if label is None:
+        return "wads-migrate ci-on-demand"
+    return f"gh variable set {RUNS_ON_VARIABLE} --body {label} --repo {repo}"
 
 
 def _apply_on_demand(*, repo: str, pkg_dir: Path, label: None) -> str:

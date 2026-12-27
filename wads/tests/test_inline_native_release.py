@@ -39,6 +39,10 @@ def test_the_release_jobs_are_those_of_the_reusable_workflow(name):
         assert inline.pop("uses") == f"{IN_FULL}{called}@master"
         del reusable["uses"]
         del reusable["secrets"][STUB_ONLY_SECRET]
+    else:
+        # The one difference: the inline copy can be given a runner of its owner's.
+        assert "vars.CI_RUNS_ON ||" in inline["runs-on"]
+        assert repr(reusable.pop("runs-on")) in inline.pop("runs-on")
     assert inline == reusable
 
 

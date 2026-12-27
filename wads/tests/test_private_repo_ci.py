@@ -131,7 +131,8 @@ def test_a_failure_is_said_and_the_project_is_still_made(setup, capsys):
     result, *_ = setup('[new_private_repo_ci]\n"*" = "runner:x"\n')
     assert "private_repo_ci_not_set" in result["warnings"]
     out = capsys.readouterr().out
-    assert "no such scope" in out and "Every push will run it on GitHub's" in out
+    assert "no such scope" in out and "gh variable set CI_RUNS_ON" in out
+    assert "Every push will run it on GitHub's" in out
 
 
 def test_the_command_takes_the_way(monkeypatch):
