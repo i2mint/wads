@@ -160,7 +160,7 @@ class Publisher:
 
 @dataclass(frozen=True)
 class Row:
-    """A :class:`Publisher` plus what npm says about it (``on_npm`` None = unknown)."""
+    """A :class:`Publisher` plus what npm says about it (``None`` = unknown / not read)."""
 
     publisher: Publisher
     on_npm: Optional[bool] = None
@@ -174,6 +174,8 @@ class Row:
             status = "unknown"
         elif not self.on_npm:
             status = "first-publish-needed"
+        elif self.trusted is None:
+            status = "on-npm, publishers not read"
         else:
             status = "trusted" if self.trusted else "on-npm"
         return status + (
@@ -183,7 +185,9 @@ class Row:
     @property
     def actionable(self) -> bool:
         """Whether ``--apply`` would run ``npm trust github`` for this row."""
-        return not self.publisher.problem and self.on_npm is True and not self.trusted
+        return (
+            not self.publisher.problem and self.on_npm is True and self.trusted is False
+        )
 
 
 @dataclass
@@ -942,7 +946,9 @@ def survey(
         Row(
             p,
             on_npm.get(p.package),
-            has_trust(listings.get(p.package), p) if on_npm.get(p.package) else None,
+            has_trust(listings[p.package], p)
+            if not p.problem and listings.get(p.package) is not None
+            else None,
         )
         for p in publishers
     ]
@@ -972,9 +978,10 @@ def trust_command(publisher: Publisher) -> list[str]:
 def apply_trust(rows: Sequence[Row], *, run: Run = subprocess_run) -> list[Outcome]:
     """Attach each row's publisher; a failure on one package never stops the others.
 
-    Rows with a problem, not on npm, or of unknown state are skipped with the reason,
-    rows that already carry the trust are left alone, and a successful attach is
-    verified with ``npm trust list``.
+    Rows with a problem, not on npm, or of unknown state (including an unread
+    publisher list) are skipped with the reason, rows that already carry the trust
+    are left alone, and a successful attach is verified with ``npm trust list``
+    (leaving ``verified=None`` when the listing cannot be read).
     """
     outcomes = []
     for row in rows:
@@ -988,6 +995,8 @@ def apply_trust(rows: Sequence[Row], *, run: Run = subprocess_run) -> list[Outco
                 else "npm state unknown"
             )
             outcomes.append(Outcome(row, "skipped", reason))
+        elif row.trusted is None:
+            outcomes.append(Outcome(row, "skipped", "publishers not read"))
         elif row.trusted:
             outcomes.append(Outcome(row, "already-trusted"))
         else:
@@ -998,8 +1007,10 @@ def apply_trust(rows: Sequence[Row], *, run: Run = subprocess_run) -> list[Outco
                 )[-1]
                 outcomes.append(Outcome(row, "failed", detail))
                 continue
-            verified = has_trust(trust_listing(publisher.package, run=run), publisher)
-            outcomes.append(Outcome(row, "attached", verified=verified))
+            listing = trust_listing(publisher.package, run=run)
+            verified = None if listing is None else has_trust(listing, publisher)
+            detail = "publishers not read" if verified is None else ""
+            outcomes.append(Outcome(row, "attached", detail, verified=verified))
     return outcomes
 
 
