@@ -21,6 +21,12 @@ name: Continuous Integration (uv, reusable)
 #      [tool.wads.ci.env].defaults (committed literals) or repository
 #      *variables* — the caller's `vars` context resolves inside this
 #      workflow and export-ci-env falls back to it per declared name.
+#
+# RUNNER — the Linux jobs run on `ubuntu-latest`, unless the caller is a private
+#   repository whose CI_RUNS_ON repository variable names another label (a self-hosted
+#   runner, say). A public repository's variable is ignored: anybody's pull request
+#   would run code on that machine. Windows tests, native wheels and subpackage releases
+#   stay on GitHub's runners.
 
 on:
   workflow_call:
@@ -190,7 +196,7 @@ jobs:
     # it never pushes, so its GITHUB_TOKEN cannot write either.
     permissions:
       contents: read
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON || 'ubuntu-latest' }}
     outputs:
       project-name: ${{ steps.config.outputs.project-name }}
       python-versions: ${{ steps.config.outputs.python-versions }}
@@ -450,7 +456,7 @@ jobs:
       contents: read
     if: "!contains(needs.setup.outputs.commit-subject, '[skip ci]') && needs.setup.outputs.validate == 'true'"
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON || 'ubuntu-latest' }}
     # [tool.wads.ci.testing].job_timeout_minutes (default 60, issue #160) instead of
     # GitHub's 6 h, so a stalled step cannot hold the runner all afternoon. The
     # `|| '60'` keeps the job startable if the output is ever missing.
@@ -745,7 +751,7 @@ jobs:
       contents: write
     if: "needs.setup.outputs.skip-publish == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (needs.setup.outputs.publish-enabled == 'true' || contains(needs.setup.outputs.commit-subject, needs.setup.outputs.publish-marker)) && needs.setup.outputs.deploy == 'true' && needs.setup.outputs.native != 'true'"
     needs: [setup, validation]
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON || 'ubuntu-latest' }}
     # One publish at a time per repo and branch (issue #174). Two merges seconds
     # apart used to run their publish jobs side by side: both bumped to the same
     # next version, the second upload was refused, and the run went red. Queued
@@ -905,7 +911,7 @@ jobs:
       contents: read
     if: "needs.setup.outputs.native == 'true'"
     needs: [setup]
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v6
         if: join(fromJson(needs.setup.outputs.native-options || '{}').publish_crates, '') != ''
@@ -931,7 +937,7 @@ jobs:
       contents: read
     if: "needs.setup.outputs.native == 'true' && needs.setup.outputs.skip-publish == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (needs.setup.outputs.publish-enabled == 'true' || contains(needs.setup.outputs.commit-subject, needs.setup.outputs.publish-marker)) && needs.setup.outputs.deploy == 'true'"
     needs: [setup, validation, crates-dry-run]
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON || 'ubuntu-latest' }}
     # No concurrency group: a crate version already on crates.io is skipped, so a re-run is safe.
     steps:
       - uses: actions/checkout@v6
@@ -1034,7 +1040,7 @@ jobs:
       pages: write
     if: "needs.setup.outputs.skip-pages == 'false' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.setup.outputs.docs-enabled != 'false' && needs.setup.outputs.deploy == 'true'"
     needs: [setup, validation]
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNS_ON || 'ubuntu-latest' }}
 
     steps:
       # Check out first so install-system-deps can read [tool.wads.ops.*] from

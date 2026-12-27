@@ -1,0 +1,156 @@
+"""How CI runs in a new private repository: the ``[new_private_repo_ci]`` preferences, and
+the runner variable that the Linux jobs follow. A fake ``gh``: nothing is created."""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+from wads import github_ci_uv_path, project_setup, user_dirs
+from wads.ci_config import CIConfig
+from wads.private_repo_ci import RUNS_ON_VARIABLE
+
+ROOT = Path(__file__).parents[2]
+UV_CI = ROOT / ".github" / "workflows" / "uv-ci.yml"
+ROUTED = "${{ github.event.repository.private && vars.CI_RUNS_ON || 'ubuntu-latest' }}"
+
+
+@pytest.fixture
+def setup(tmp_path, monkeypatch):
+    """``setup(preferences, **options)``: a real populate around a fake GitHub.
+
+    Returns the result, the ``CIConfig`` and ``ci.yml`` it wrote, and the ``gh`` calls."""
+    calls, pkg = [], tmp_path / "pkg"
+    real_run = subprocess.run
+
+    def run(cmd, *args, **kwargs):
+        if cmd[0] != "gh":
+            return real_run(cmd, *args, **kwargs)
+        calls.append(cmd)
+        if setup.gh_fails:
+            raise subprocess.CalledProcessError(1, cmd)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    def create(name, *, org, **_):
+        real_run(["git", "init", "-q", str(pkg)], check=True)
+        url = f"https://github.com/{org}/{name}"
+        real_run(["git", "-C", str(pkg), "remote", "add", "origin", url], check=True)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(project_setup, "create_github_repo", create)
+    monkeypatch.setattr(
+        project_setup,
+        "ensure_pypi_secret",
+        lambda *a, **k: {"status": "set", "message": ""},
+    )
+    path = tmp_path / "preferences.toml"
+    monkeypatch.setattr(user_dirs, "user_preferences_path", lambda: path)
+
+    def setup(preferences="", *, exists=False, **options):
+        path.write_text(preferences)
+        monkeypatch.setattr(project_setup, "repo_exists", lambda *a, **k: exists)
+        if exists:
+            create("pkg", org="Me")
+        result = project_setup.setup_project(
+            "pkg", org="Me", author="A", proj_rootdir=str(pkg), **options
+        )
+        config = CIConfig.from_file(pkg / "pyproject.toml")
+        return result, config, (pkg / ".github/workflows/ci.yml").read_text(), calls
+
+    setup.gh_fails = False
+    return setup
+
+
+def test_nothing_changes_without_the_setting(setup):
+    result, config, stub, calls = setup()
+    assert config.trigger_mode == "auto" and config.test_on_windows
+    assert "pull_request" in stub and not calls
+    assert not [s for s in result["steps_completed"] if s.startswith("private_repo_ci")]
+
+
+def test_the_owner_s_own_way_wins_over_the_one_for_everybody(setup):
+    result, config, stub, calls = setup(
+        '[new_private_repo_ci]\n"*" = "on-demand"\nme = "runner:my-label"\n'
+    )
+    assert calls == [
+        [
+            "gh",
+            "variable",
+            "set",
+            RUNS_ON_VARIABLE,
+            "--body",
+            "my-label",
+            "--repo",
+            "Me/pkg",
+        ]
+    ]
+    assert not config.test_on_windows and config.trigger_mode == "auto"
+    assert "pull_request" in stub
+    assert "private_repo_ci:runner:my-label" in result["steps_completed"]
+
+
+def test_on_demand_for_any_other_owner(setup):
+    result, config, stub, calls = setup('[new_private_repo_ci]\n"*" = "on-demand"\n')
+    assert config.trigger_mode == "on-demand" and not config.test_on_windows
+    assert "pull_request" not in stub and "[run ci]" in stub and not calls
+    assert not config.publish_enabled  # the private default still holds
+    assert "private_repo_ci:on-demand" in result["steps_completed"]
+
+
+def test_the_argument_wins_over_the_preferences(setup):
+    _, config, _, calls = setup(
+        '[new_private_repo_ci]\n"*" = "runner:x"\n', private_repo_ci="auto"
+    )
+    assert config.trigger_mode == "auto" and config.test_on_windows and not calls
+
+
+@pytest.mark.parametrize("options", [{"public": True}, {"exists": True}])
+def test_a_public_or_existing_repository_is_left_alone(setup, options):
+    preferences = '[new_private_repo_ci]\n"*" = "runner:x"\n'
+    result, config, _, calls = setup(preferences, **options)
+    assert config.test_on_windows and not calls
+    assert "private_repo_ci_ignored" not in result["warnings"]
+
+
+def test_a_choice_that_cannot_apply_is_said(setup):
+    result, config, _, _ = setup(public=True, private_repo_ci="on-demand")
+    assert config.trigger_mode == "auto"
+    assert "private_repo_ci_ignored" in result["warnings"]
+
+
+@pytest.mark.parametrize("way", ['"sometimes"', '"runner:"', '"runner:a b"', "3"])
+def test_a_mistyped_way_stops_before_anything_is_created(setup, tmp_path, way):
+    with pytest.raises(ValueError, match="new_private_repo_ci"):
+        setup(f'[new_private_repo_ci]\n"*" = {way}\n')
+    assert not (tmp_path / "pkg").exists()
+
+
+def test_a_failure_is_said_and_the_project_is_still_made(setup, capsys):
+    setup.gh_fails = True
+    result, *_ = setup('[new_private_repo_ci]\n"*" = "runner:x"\n')
+    assert "private_repo_ci_not_set" in result["warnings"]
+    assert "Every push will run it on GitHub's runners" in capsys.readouterr().out
+
+
+def test_the_command_takes_the_way(monkeypatch):
+    from wads import __main__
+
+    seen = {}
+    monkeypatch.setattr(
+        __main__._project_setup, "setup_project", lambda name, **kw: seen.update(kw)
+    )
+    __main__.setup_project("pkg")
+    assert seen["private_repo_ci"] is None
+    __main__.setup_project("pkg", private_repo_ci="on-demand")
+    assert seen["private_repo_ci"] == "on-demand"
+
+
+@pytest.mark.parametrize(
+    "workflow", [UV_CI, github_ci_uv_path], ids=["reusable", "inline"]
+)
+def test_every_linux_job_follows_the_variable_of_a_private_repository_only(workflow):
+    jobs = yaml.safe_load(Path(workflow).read_text())["jobs"]
+    where = {name: job["runs-on"] for name, job in jobs.items() if "runs-on" in job}
+    assert where.pop("windows-validation") == "windows-latest"
+    assert len(where) == 6 and set(where.values()) == {ROUTED}

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Iterable
 
 from wads.pack import http_get_json, validate_package_name, PYPI_PACKAGE_JSON_URL
+from wads.private_repo_ci import apply_way, check_way, way_for_owner
 from wads.user_dirs import (
     name_candidates_dir,
     read_user_preferences,
@@ -529,6 +530,7 @@ def setup_project(
     setup_opsward: bool = False,
     set_pypi_secret: bool = True,
     public: bool = False,
+    private_repo_ci: str | None = None,
     verbose: bool = True,
 ) -> dict:
     """Orchestrate full project creation.
@@ -551,6 +553,11 @@ def setup_project(
     with ``gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences``.
     (Before issue #283 every repository created here was public.)
 
+    ``private_repo_ci`` says how CI runs in a repository this call creates private:
+    ``"auto"`` (every push and pull request), ``"on-demand"`` or ``"runner:LABEL"``. Not
+    given, the user's ``[new_private_repo_ci]`` preferences answer for the owner, and
+    without them it is ``"auto"``; see :mod:`wads.private_repo_ci`.
+
     Returns a summary dict with keys: path, steps_completed, warnings (a repository created
     private is noted there as ``repo_private:OWNER/NAME``).
     """
@@ -570,6 +577,12 @@ def setup_project(
     if root_url is None:
         root_url = f"https://github.com/{resolved_org}"
     pkg_dir = proj_rootdir or os.path.join(os.getcwd(), name)
+    # A mistyped way stops here, before anything is created.
+    asked_for_ci = private_repo_ci is not None
+    if asked_for_ci:
+        check_way(private_repo_ci)
+    elif not public:
+        private_repo_ci = way_for_owner(resolved_org, read_user_preferences())
 
     # 2. Create GitHub repo
     repo_created = False
@@ -653,6 +666,13 @@ def setup_project(
             )
         if set_pypi_secret:
             warnings.append("pypi_secret_skipped_private")
+        ci = apply_way(private_repo_ci, repo=f"{resolved_org}/{name}", pkg_dir=pkg_dir)
+        if ci["step"]:
+            steps.append(ci["step"])
+        if ci["warning"]:
+            warnings.append(ci["warning"])
+        if ci["message"]:
+            log(ci["message"])
     elif repo_created and set_pypi_secret and populate:
         outcome = ensure_pypi_secret(
             f"{resolved_org}/{name}", pyproject=os.path.join(pkg_dir, "pyproject.toml")
@@ -662,6 +682,13 @@ def setup_project(
             steps.append("pypi_secret_set")
         elif outcome["status"] in ("no_token", "failed", "no_pyproject", "unknown"):
             warnings.append(f"pypi_secret_{outcome['status']}")
+
+    if asked_for_ci and (public or not (repo_created and populate)):
+        warnings.append("private_repo_ci_ignored")
+        log(
+            f"private_repo_ci={private_repo_ci!r} was ignored: it is for a repository "
+            "this call creates private and populates."
+        )
 
     return {
         "path": pkg_dir,

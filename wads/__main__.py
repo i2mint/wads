@@ -23,6 +23,7 @@ def setup_project(
     public: bool = False,
     no_create_repo: bool = False,
     no_populate: bool = False,
+    private_repo_ci: str = "",
 ):
     """Create a project: a GitHub repository (private unless ``--public``), populated with wads files.
 
@@ -36,6 +37,7 @@ def setup_project(
     :param public: create the repository public (a first push is a publication: the default is private)
     :param no_create_repo: do not create the repository (use one that exists)
     :param no_populate: do not write the project files
+    :param private_repo_ci: how CI runs in the new private repository: auto, on-demand or runner:LABEL (default: your new_private_repo_ci preferences, else auto)
     """
     return _project_setup.setup_project(
         name,
@@ -44,6 +46,7 @@ def setup_project(
         public=public,
         create_repo=not no_create_repo,
         populate=not no_populate,
+        private_repo_ci=private_repo_ci or None,
     )
 
 

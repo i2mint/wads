@@ -337,6 +337,20 @@ gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequen
 
 Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan, and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)
 
+### CI in the private repositories you create
+
+By default a new private repository gets the same CI as a public one: every push and pull request, on GitHub's runners. To have another way, say it once per owner in wads' `preferences.toml` (`python -c "from wads.user_dirs import user_preferences_path as p; print(p())"` prints where it is):
+
+```toml
+[new_private_repo_ci]
+my-user = "runner:my-label"   # on a self-hosted runner with this label
+"*" = "on-demand"             # every other owner: only when asked, see below
+```
+
+or for one repository: `wads setup-project mypackage --private-repo-ci on-demand`. Without the setting nothing changes, and it never applies to a public repository or to one that exists already.
+
+`runner:my-label` sets the repository variable `CI_RUNS_ON`, which the Linux jobs of the reusable `uv-ci.yml` follow in private repositories, and turns Windows tests off (they would still run on GitHub's runners). Register the runner before the first push: until one with that label is online, jobs wait. You can set the variable on an existing private repository too; `gh variable delete CI_RUNS_ON --repo OWNER/NAME` goes back to GitHub's runners. A public repository's variable is ignored, since anybody's pull request would run code on your machine.
+
 ## On-demand CI
 
 For repos that should not run CI on every push (Actions minutes are free on public repos but metered on private ones), set:

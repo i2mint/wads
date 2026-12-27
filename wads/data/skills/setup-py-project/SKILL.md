@@ -155,6 +155,8 @@ print(result)
 
 The repository is **private** unless `public=True` (CLI: `wads setup-project NAME --public`). Make it public afterwards, once its whole history is reviewed: `gh repo edit ORG/NAME --visibility public --accept-visibility-change-consequences`.
 
+How CI runs in the new private repository follows the user's `[new_private_repo_ci]` preferences (per owner: `auto`, `on-demand`, `runner:LABEL`), or `private_repo_ci=...` for this one. When the result holds `private_repo_ci:runner:LABEL`, tell the user that jobs wait until a runner with that label is registered; when it warns `private_repo_ci_not_set`, set it before the first push.
+
 Or call individual functions for partial flows (populate only, repo only, etc.).
 
 **⚠️ Pitfall: `proj_rootdir` is the full package path, NOT its parent.**
