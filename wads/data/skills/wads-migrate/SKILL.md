@@ -297,6 +297,8 @@ just like on a fresh `populate` — make sure GitHub Pages is serving from
 installed, skip this and note the user can run `epythet configure-pages ORG/REPO`
 (or set Pages manually) later. `ORG/REPO` is the repo's `owner/name`.
 
+**A private or internal repository gets no Pages site by default**: the site can be read by anybody. Check first (`gh repo view ORG/REPO --json visibility`), and unless it prints `PUBLIC` or the user explicitly asks for a public site (`[tool.wads.ci.docs] public_site = true`, which CI needs too), skip the Pages steps below: neither enable Pages nor create a `gh-pages` branch.
+
 **GitHub Pages — target is source branch `gh-pages`, folder `/ (root)`.** Read
 the current config, then follow the decision tree:
 

@@ -258,6 +258,8 @@ jobs:
           push: true
 
   # Optional GitHub Pages (skipped when [tool.wads.ci.docs].enabled = false)
+  # In a private or internal repository `docs-enabled` is false unless
+  # [tool.wads.ci.docs].public_site = true: a Pages site can be read by anybody.
   github-pages:
     name: Publish GitHub Pages
     permissions:
@@ -274,16 +276,27 @@ jobs:
       # apt-installed system deps persist across that re-checkout.
       - uses: actions/checkout@v4
 
+      # A re-run of this job alone keeps what setup read in an earlier attempt, when
+      # the repository may have been public: read again before anything is pushed.
+      - name: Read the docs setting again (re-runs)
+        id: again
+        if: github.run_attempt > 1
+        uses: i2mint/wads/actions/read-ci-config@master
+        with:
+          pyproject-path: .
+
       # Install [tool.wads.ops.*] system deps (e.g. portaudio for pyaudio) so
       # the epythet docs build, which pip-installs this package to extract
       # docstrings, doesn't fail on a missing native library at import time.
       # No-op when the package declares no system deps.
       - name: Install System Dependencies
+        if: steps.again.outputs.docs-enabled != 'false'
         uses: i2mint/wads/actions/install-system-deps@master
         with:
           pyproject-path: .
 
       - uses: i2mint/epythet/actions/publish-github-pages@master
+        if: steps.again.outputs.docs-enabled != 'false'
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           ignore: "tests/,scrap/,examples/"

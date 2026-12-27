@@ -895,8 +895,12 @@ def _gh_json(args, *, timeout=25):
         return None
 
 
-def audit_github(repo_slug, rep, project, docs_enabled):
-    """gh-based checks; every step degrades silently when gh/network fail."""
+def audit_github(repo_slug, rep, project, docs_enabled, *, public_site=None):
+    """gh-based checks; every step degrades silently when gh/network fail.
+
+    ``public_site`` is ``[tool.wads.ci.docs].public_site``: outside a public repository CI
+    publishes the docs only when it is true (``CIConfig.docs_site``).
+    """
     rc, _ = _run(["gh", "--version"], timeout=10)
     rep.facts["gh_available"] = rc == 0
     if rc != 0 or not repo_slug:
@@ -909,9 +913,11 @@ def audit_github(repo_slug, rep, project, docs_enabled):
             repo_slug,
             "--json",
             "description,homepageUrl,repositoryTopics,hasDiscussionsEnabled,"
-            "defaultBranchRef",
+            "defaultBranchRef,visibility",
         ]
     )
+    is_public = str((meta or {}).get("visibility")).upper() == "PUBLIC"
+    docs_enabled = docs_enabled and (public_site is True or is_public)
     pages = _gh_json(["api", f"repos/{repo_slug}/pages"])
     rep.facts["github_pages"] = (
         {
@@ -922,6 +928,17 @@ def audit_github(repo_slug, rep, project, docs_enabled):
         if pages
         else None
     )
+
+    if meta and not is_public and pages and public_site is not True:
+        rep.add(
+            "HIGH",
+            "docs-publishing",
+            f"the repository is not public, but GitHub Pages is on "
+            f"({pages.get('html_url')}); unless the site is private too, anybody can read "
+            "it. Take it down (`gh api -X DELETE repos/OWNER/REPO/pages`), or set "
+            "[tool.wads.ci.docs].public_site = true if it is meant to be public",
+            "wads-repo-doctor (inline)",
+        )
 
     if docs_enabled:
         if pages is None:
@@ -1151,7 +1168,7 @@ def _audit(repo, *, network=True):
     rep.facts["network_checks"] = network
     if network:
         # docs job is on by default in the wads CI (CIConfig default true)
-        docs_enabled = True
+        docs_enabled, public_site = True, None
         if rep.facts.get("pyproject_parsed"):
             docs_cfg = (
                 read_pyproject(repo)
@@ -1161,8 +1178,9 @@ def _audit(repo, *, network=True):
                 .get("docs", {})
             )
             docs_enabled = docs_cfg.get("enabled", True)
+            public_site = docs_cfg.get("public_site")
         audit_staleness(repo, rep)
-        audit_github(repo_slug, rep, project, docs_enabled)
+        audit_github(repo_slug, rep, project, docs_enabled, public_site=public_site)
         audit_pypi(rep, project)
     return rep
 

@@ -105,6 +105,23 @@ def pinned_runs_matrix_include(config) -> list[dict]:
     ]
 
 
+def docs_site_here(config) -> tuple:
+    """``(enabled, why)`` of ``CIConfig.docs_site`` for the repository of this run.
+
+    The visibility is asked for only when the answer depends on it. Outside a workflow run
+    nothing is published and there is no repository to ask about: ``pyproject.toml`` alone
+    answers.
+    """
+    visibility = load_wads_module("repo_visibility")
+    if not visibility.in_github_actions():
+        return config.docs_site(visibility.PUBLIC)[0], "not in a workflow run"
+    enabled, why = config.docs_site(visibility.PRIVATE)
+    if enabled is not False or config.docs_site(visibility.PUBLIC)[0] is False:
+        return enabled, why
+    token = os.environ.get("WADS_VISIBILITY_TOKEN", "")
+    return config.docs_site(visibility.repository_visibility(token=token))
+
+
 def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
     """
     Read CI configuration and export to GitHub Actions.
@@ -201,7 +218,8 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         _set_output("ruff-enabled", config.is_ruff_enabled())
         _set_output("black-enabled", config.is_black_enabled())
         _set_output("mypy-enabled", config.is_mypy_enabled())
-        _set_output("docs-enabled", config.docs_enabled)
+        docs_enabled, docs_why = docs_site_here(config)
+        _set_output("docs-enabled", docs_enabled)
 
         # Licence perimeter gate. Opt-in (default false) so adding it to the
         # reusable workflow cannot redden the CI of every caller at once.
@@ -338,6 +356,8 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
         print(f"   Python versions: {config.python_versions}")
         print(f"   Coverage: {config.coverage_enabled}")
         print(f"   Test on Windows: {config.test_on_windows}")
+        docs_verdict = "published" if docs_enabled else "not published"
+        print(f"   Docs site: {docs_verdict} ({docs_why})")
 
         # Add to GitHub Actions step summary if available
         summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -348,6 +368,7 @@ def read_and_export_ci_config(pyproject_path: str | Path = ".") -> int:
                 f.write(f"- **Python Versions:** {config.python_versions}\n")
                 f.write(f"- **Coverage Enabled:** {config.coverage_enabled}\n")
                 f.write(f"- **Test on Windows:** {config.test_on_windows}\n")
+                f.write(f"- **Docs site:** {docs_verdict}: {docs_why}\n")
                 f.write("\n")
 
         return 0

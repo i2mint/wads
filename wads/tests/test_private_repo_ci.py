@@ -158,3 +158,15 @@ def test_every_linux_job_follows_the_variable_of_a_private_repository_only():
     where = {name: job["runs-on"] for name, job in jobs.items() if "runs-on" in job}
     assert where.pop("windows-validation") == "windows-latest"
     assert where and set(where.values()) == {ROUTED}
+
+
+def test_a_new_private_repository_is_written_without_a_docs_site(setup):
+    result, config, *_ = setup()
+    assert config.docs_enabled is False
+    assert "docs_site_disabled_private" in result["steps_completed"]
+
+
+def test_a_new_public_repository_keeps_its_docs_site(setup):
+    result, config, *_ = setup(public=True)
+    assert config.docs_enabled is True
+    assert "docs_site_disabled_private" not in result["steps_completed"]

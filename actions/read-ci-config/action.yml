@@ -96,7 +96,7 @@ outputs:
     description: 'Whether the Mypy type-check step should run in CI (true/false). Defaults to false; set [tool.wads.ci.quality.mypy].enabled = true in pyproject.toml to opt in.'
     value: ${{ steps.config.outputs.mypy-enabled }}
   docs-enabled:
-    description: 'Whether the GitHub Pages docs publishing job should run (true/false). Defaults to true; set [tool.wads.ci.docs].enabled = false in pyproject.toml to disable.'
+    description: 'Whether the GitHub Pages docs publishing job should run (true/false). Defaults to true in a public repository; set [tool.wads.ci.docs].enabled = false in pyproject.toml to disable. In a private or internal repository, or when the visibility cannot be read, true only with [tool.wads.ci.docs].public_site = true, since a Pages site is public.'
     value: ${{ steps.config.outputs.docs-enabled }}
   licence-enabled:
     description: 'Whether the licence-perimeter gate should run in CI (true/false). Defaults to FALSE; set [tool.wads.licence].enabled = true in pyproject.toml to opt in.'
@@ -162,5 +162,8 @@ runs:
     - name: Read CI Configuration
       id: config
       shell: bash
+      env:
+        # Reads whether the repository is public now (wads/repo_visibility.py).
+        WADS_VISIBILITY_TOKEN: ${{ github.token }}
       run: |
         python3 -I "$GITHUB_ACTION_PATH/../../wads/scripts/read_ci_config.py" "${{ inputs.pyproject-path }}"

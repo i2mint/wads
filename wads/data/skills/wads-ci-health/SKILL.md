@@ -197,12 +197,16 @@ python3 -c "
 import tomllib
 ci = tomllib.load(open('pyproject.toml','rb')).get('tool',{}).get('wads',{}).get('ci',{})
 print('docs_enabled:', ci.get('docs',{}).get('enabled', True))   # default true
+print('public_site:', ci.get('docs',{}).get('public_site'))   # private repos publish only when True
 "
 gh api repos/OWNER/REPO/pages --jq '{branch:.source.branch, path:.source.path, build_type:.build_type}'
-gh repo view OWNER/REPO --json hasDiscussionsEnabled
+gh repo view OWNER/REPO --json visibility,hasDiscussionsEnabled
 ```
 
-- Healthy: `docs_enabled` true, Pages = `{branch: gh-pages, path: /}`,
+- Private or internal repository: healthy is **no Pages** (404) unless `public_site`
+  is `True`; CI builds and pushes nothing there. Never enable Pages to "fix" it, and
+  report a site that is on: anybody may be able to read it.
+- Healthy (public): `docs_enabled` true, Pages = `{branch: gh-pages, path: /}`,
   Discussions `true` (the ecosystem default).
 - `gh api .../pages` exits 1 with `HTTP 404` → Pages not enabled. Docs are
   being built and pushed to `gh-pages` but never served.

@@ -225,7 +225,8 @@ After the main setup, offer (don't force) these extras:
    CI workflow's `github-pages` job (via `i2mint/epythet/actions/publish-github-pages`)
    pushes built docs to the `gh-pages` branch, but GitHub Pages must be
    explicitly enabled in repo settings to serve from that branch — otherwise the
-   docs build succeeds but nothing is published. **Do this automatically** when
+   docs build succeeds but nothing is published. **Public repositories only** (a
+   Pages site is public even when its repository is not). **Do this automatically** when
    the situation is unambiguous (see decision tree); only *ask* in the ambiguous
    case. See the **GitHub Pages + Discussions (gh)** procedure below.
 
@@ -276,6 +277,8 @@ the first CI run that creates `gh-pages`). **Requires the `gh` CLI** — if `gh`
 not installed, skip Pages/Discussions here, tell the user to install it
 (https://cli.github.com/), and note they can run `epythet configure-pages ORG/REPO`
 (or set Pages manually) later. Throughout, `ORG/REPO` is the repo's `owner/name`.
+
+**A private or internal repository gets no Pages site by default**: the site can be read by anybody. Check first (`gh repo view ORG/REPO --json visibility`), and unless it prints `PUBLIC` or the user explicitly asks for a public site (`[tool.wads.ci.docs] public_site = true`, which CI needs too), skip the Pages steps below: neither enable Pages nor create a `gh-pages` branch.
 
 **GitHub Pages — target is source branch `gh-pages`, folder `/ (root)`.**
 Read the current config first, then act on a decision tree:

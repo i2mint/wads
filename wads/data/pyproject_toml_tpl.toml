@@ -323,8 +323,10 @@ skip_publish_marker = "[skip publish]"
 # Control documentation generation and publishing
 
 [tool.wads.ci.docs]
-# Generate and publish GitHub Pages
+# Generate and publish GitHub Pages. A Pages site can be read by anybody, so in a private
+# or internal repository this is not enough: CI publishes there only with public_site = true.
 enabled = true
+# public_site = true   # publish the site even though the repository is private
 # Commit-subject substring that skips ONLY the gh-pages push (tests and publish run)
 skip_marker = "[skip github-pages]"
 # Builder to use: "epythet", "sphinx", "mkdocs"

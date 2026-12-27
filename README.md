@@ -335,7 +335,7 @@ A repository's first push is a publication: commits that were force-pushed away 
 gh repo edit OWNER/NAME --visibility public --accept-visibility-change-consequences
 ```
 
-Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan, and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)
+Private is not free: GitHub Actions minutes are metered on private repositories, GitHub Pages may need a paid plan (and the site is public all the same, so `setup_project` writes `[tool.wads.ci.docs] enabled = false`), and the first PyPI release will point at a repository that outsiders cannot open, so make the repository public before the first publish if it is meant to be. (Before this default changed, every repository created this way was public.)
 
 ### CI in the private repositories you create
 
@@ -564,6 +564,16 @@ wheel = true
 [tool.wads.ci.publish]
 enabled = true  # Publish to PyPI on main/master
 ```
+
+**Documentation site.** On the default branch CI builds the docs and publishes them on GitHub Pages, in a **public** repository. A Pages site can be read by anybody even when its repository is private, so in a private or internal one CI publishes none, whatever `enabled` says, unless you ask for it:
+
+```toml
+[tool.wads.ci.docs]
+enabled = true       # the default; false: no site, in any repository
+public_site = true   # publish it although the repository is private (false: never publish)
+```
+
+The visibility is read at each run, so a repository that becomes private later stops publishing; one that cannot be read counts as private. The run's summary says what was decided and why. CI does not take down a site that is already there: `gh api -X DELETE repos/OWNER/REPO/pages` does.
 
 **Which merges does a release contain?** The publish job builds the commit its run checked out. When other PRs merged while it ran, its `**CI** ... Updated version to X` commit is replayed onto the newer branch tip and its subject says so: `... Updated version to X (built from <sha>) [skip ci]`. The tag is on that bump commit as it was before the replay, whose parent is the built commit; do not read "the first bump commit after a merge in `git log`" as the first release containing it. The authoritative answer is `git tag --contains <commit> --sort=v:refname | head -1`.
 
