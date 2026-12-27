@@ -1,13 +1,13 @@
 name: "May publish docs"
 description: >-
-  Says whether the docs of the repository checked out here may go to a public site: yes in a
-  public repository; in any other, or when the visibility cannot be read, only when asked for,
+  Says whether the docs of the repository that the workflow runs in may go to a public site:
+  yes in a public repository; in any other, or when the visibility cannot be read, only when asked for,
   since a GitHub Pages site can be read by anybody. For actions that push a site
   (wads/scripts/may_publish_docs.py).
 
 inputs:
   public-site:
-    description: '"true": publish also when the repository is not public. The default follows [tool.wads.ci.docs].public_site in pyproject.toml.'
+    description: '"true": publish also when the repository is not public. The default follows [tool.wads.ci.docs].public_site in the pyproject.toml at the root of the workspace; false there is a no in any repository.'
     required: false
     default: ""
 

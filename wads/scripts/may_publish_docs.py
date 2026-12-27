@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Whether the docs of this repository may go to a public site, for an action that pushes them.
 
+"This repository" is the one that the workflow runs in; its ``pyproject.toml`` is read at the
+root of the workspace.
+
 A GitHub Pages site can be read by anybody, also when its repository is private. wads' own
 workflows decide with ``CIConfig.docs_site`` before they call an action; this script is for
 the action itself, which other workflows call too. It writes ``publish=true`` or
@@ -33,8 +36,15 @@ def decide(root: Path, *, asked: bool = False) -> tuple:
     visibility = known.repository_visibility(token=token)
     try:
         docs = ci_table(root, "docs")
-    except ImportError:  # no TOML reader: the file says nothing
-        docs = {}
+    except ImportError:
+        if visibility == known.PUBLIC:
+            return True, "the repository is public"
+        why = (
+            "the repository is not known to be public, and this Python cannot read what "
+            "its pyproject.toml says. Use Python 3.11 or later, or install tomli"
+        )
+        print(f"::warning title=Docs not published::{why}")
+        return False, why
     if docs.get("public_site") is False:
         return False, "its pyproject.toml says public_site = false"
     if visibility == known.PUBLIC:

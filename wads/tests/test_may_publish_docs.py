@@ -90,6 +90,7 @@ def test_a_public_repository_publishes_whatever_its_config_says(decide, pyprojec
         (None, "", "false"),
         ("", "", "false"),
         ("[broken", "", "false"),
+        ("x = " + "[" * 100_000, "", "false"),
         (AS_THE_TEMPLATE, "", "false"),
         (AS_THE_TEMPLATE, "false", "false"),
         (TABLE + 'public_site = "true"\n', "", "false"),
@@ -126,3 +127,24 @@ def test_what_github_says_now_decides(decide, api, now, then, attempt):
 
 def test_a_re_run_does_not_go_by_the_event(decide):
     assert decide(None, PUBLIC, GITHUB_RUN_ATTEMPT="2")[0] == "publish=false\n"
+
+
+@pytest.mark.parametrize("visibility, publish", [("public", True), ("private", False)])
+def test_a_python_that_reads_no_toml(monkeypatch, tmp_path, capsys, visibility, publish):
+    from wads import repo_visibility
+    from wads.scripts import may_publish_docs, may_release
+
+    def no_toml():
+        raise ImportError
+
+    (tmp_path / "pyproject.toml").write_text(ASKED)
+    monkeypatch.setattr(may_release, "_toml", no_toml)
+    monkeypatch.setattr(may_publish_docs, "ci_table", may_release.ci_table)
+    monkeypatch.setattr(may_publish_docs, "load_wads_module", lambda name: repo_visibility)
+    monkeypatch.setattr(
+        repo_visibility, "repository_visibility", lambda **_: visibility
+    )
+    answer, why = may_publish_docs.decide(tmp_path, asked=True)
+    assert answer is publish
+    assert ("cannot read" in why) == (not publish)
+    assert ("::warning" in capsys.readouterr().out) == (not publish)

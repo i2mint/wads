@@ -36,7 +36,7 @@ def ci_table(root: Path, name: str) -> dict:
     try:
         data = _toml().loads((root / "pyproject.toml").read_text(encoding="utf-8"))
         table = data["tool"]["wads"]["ci"][name]
-    except (OSError, ValueError, LookupError, TypeError):
+    except (OSError, ValueError, LookupError, TypeError, RecursionError):
         return {}
     return table if isinstance(table, dict) else {}
 
