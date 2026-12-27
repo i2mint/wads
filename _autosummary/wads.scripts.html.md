@@ -23,6 +23,7 @@ Available scripts:
 | [`validate_ci_env`](wads.scripts.validate_ci_env.html.md#module-wads.scripts.validate_ci_env)                   | CI Environment Validation Script                                                             |
 | [`cargo_test_args`](wads.scripts.cargo_test_args.html.md#module-wads.scripts.cargo_test_args)                   | Print the `cargo test` arguments for a maturin package (issue #166).                         |
 | [`export_ci_env`](wads.scripts.export_ci_env.html.md#module-wads.scripts.export_ci_env)                       | Export the pyproject-declared CI environment to `$GITHUB_ENV`.                               |
+| [`may_release`](wads.scripts.may_release.html.md#module-wads.scripts.may_release)                           | Refuse an upload to a public index from a repository that did not ask for one.               |
 | [`npm_publish_guard`](wads.scripts.npm_publish_guard.html.md#module-wads.scripts.npm_publish_guard)               | Refuse an npm publish that would reuse the previous PyPI release's number (i2mint/wads#210). |
 | [`plan_subpackages`](wads.scripts.plan_subpackages.html.md#module-wads.scripts.plan_subpackages)                 | Decide which subpackages release now (`[[tool.wads.ci.packages]]`, i2mint/wads#220).         |
 | [`pytest_doctest_flags`](wads.scripts.pytest_doctest_flags.html.md#module-wads.scripts.pytest_doctest_flags)         | Print the `-o doctest_optionflags=...` pytest argument CI should add, if any.                |

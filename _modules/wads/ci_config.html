@@ -241,6 +241,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.validate_ci_env.html">wads.scripts.validate_ci_env</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.cargo_test_args.html">wads.scripts.cargo_test_args</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.export_ci_env.html">wads.scripts.export_ci_env</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.may_release.html">wads.scripts.may_release</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.npm_publish_guard.html">wads.scripts.npm_publish_guard</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.plan_subpackages.html">wads.scripts.plan_subpackages</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.pytest_doctest_flags.html">wads.scripts.pytest_doctest_flags</a></li>
@@ -386,6 +387,13 @@
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> must be a non-empty, non-blank string; got </span><span class="si">{</span><span class="n">marker</span><span class="si">!r}</span><span class="s2">"</span>
         <span class="p">)</span>
     <span class="k">return</span> <span class="n">marker</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_not_public</span><span class="p">(</span><span class="n">visibility</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The first half of the sentence that says why a default does not publish."""</span>
+    <span class="k">if</span> <span class="n">visibility</span> <span class="o">==</span> <span class="s2">"private"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"the repository is private"</span>
+    <span class="k">return</span> <span class="s2">"the visibility of the repository could not be read, so it counts as private"</span>
 
 
 <div class="viewcode-block" id="render_minimal_env_placeholders">
@@ -1447,6 +1455,51 @@
             <span class="p">)</span>
         <span class="k">return</span> <span class="n">enabled</span>
 
+<div class="viewcode-block" id="CIConfig.release">
+<a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.release">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">visibility</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""``(released, why)``: whether CI releases a repository that is ``visibility``</span>
+<span class="sd">        (``"public"``, ``"private"`` or ``"unknown"``; see :mod:`wads.repo_visibility`).</span>
+
+<span class="sd">        A release on PyPI is public even when its repository is not, so outside a public</span>
+<span class="sd">        repository a missing ``enabled`` means no. ``enabled = true`` is a yes everywhere.</span>
+
+<span class="sd">        &gt;&gt;&gt; CIConfig({}).release("public")</span>
+<span class="sd">        (True, 'the repository is public')</span>
+<span class="sd">        &gt;&gt;&gt; CIConfig({}).release("private")[0], CIConfig({}).release("unknown")[0]</span>
+<span class="sd">        (False, False)</span>
+<span class="sd">        &gt;&gt;&gt; asked = CIConfig({"tool": {"wads": {"ci": {"publish": {"enabled": True}}}}})</span>
+<span class="sd">        &gt;&gt;&gt; asked.release("private")</span>
+<span class="sd">        (True, 'its pyproject.toml says enabled = true under [tool.wads.ci.publish]')</span>
+<span class="sd">        """</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="s2">"[tool.wads.ci.publish]"</span>
+        <span class="n">written</span> <span class="o">=</span> <span class="s2">"enabled"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">publish_config</span>
+        <span class="k">if</span> <span class="n">written</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">publish_enabled</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"its pyproject.toml says enabled = true under </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">if</span> <span class="n">visibility</span> <span class="o">==</span> <span class="s2">"public"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">written</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"its pyproject.toml says enabled = false under </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"the repository is public"</span>
+        <span class="n">says</span> <span class="o">=</span> <span class="s2">"says enabled = false"</span> <span class="k">if</span> <span class="n">written</span> <span class="k">else</span> <span class="s2">"does not say `enabled = true`"</span>
+        <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_not_public</span><span class="p">(</span><span class="n">visibility</span><span class="p">)</span><span class="si">}</span><span class="s2"> and its pyproject.toml </span><span class="si">{</span><span class="n">says</span><span class="si">}</span><span class="s2"> under </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2">. To "</span>
+            <span class="sa">f</span><span class="s2">"release it on purpose, write `enabled = true` under </span><span class="si">{</span><span class="n">table</span><span class="si">}</span><span class="s2"> in its "</span>
+            <span class="s2">"pyproject.toml"</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="CIConfig.release_marker">
+<a class="viewcode-back" href="../../_autosummary/wads.ci_config.html#wads.ci_config.CIConfig.release_marker">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">release_marker</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">visibility</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">""":attr:`publish_marker` in a public repository; None, no marker, in any other:</span>
+<span class="sd">        there only ``enabled = true`` releases, never the words of a commit subject.</span>
+
+<span class="sd">        &gt;&gt;&gt; CIConfig({}).release_marker("public"), CIConfig({}).release_marker("private")</span>
+<span class="sd">        ('[publish]', None)</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">publish_marker</span> <span class="k">if</span> <span class="n">visibility</span> <span class="o">==</span> <span class="s2">"public"</span> <span class="k">else</span> <span class="kc">None</span></div>
+
+
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">publish_skip_ci_marker</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Commit-subject substring that suppresses publishing.</span>
@@ -1469,7 +1522,7 @@
 
 <span class="sd">        Used when publishing is disabled: a commit whose *subject line* (the</span>
 <span class="sd">        first line of its message) contains this marker still runs the publish</span>
-<span class="sd">        job. Defaults to ``"[publish]"``.</span>
+<span class="sd">        job, in a public repository (:meth:`release_marker`). Defaults to ``"[publish]"``.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="n">_marker</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">publish_config</span><span class="p">,</span>
@@ -1659,13 +1712,8 @@
             <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"[tool.wads.ci.docs].public_site is true"</span>
         <span class="k">if</span> <span class="n">visibility</span> <span class="o">==</span> <span class="s2">"public"</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"the repository is public"</span>
-        <span class="n">what</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="s2">"the repository is private"</span>
-            <span class="k">if</span> <span class="n">visibility</span> <span class="o">==</span> <span class="s2">"private"</span>
-            <span class="k">else</span> <span class="s2">"the visibility of the repository could not be read, so it counts as private"</span>
-        <span class="p">)</span>
         <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2">, and a GitHub Pages site can be read by anybody. To publish it all "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_not_public</span><span class="p">(</span><span class="n">visibility</span><span class="p">)</span><span class="si">}</span><span class="s2">, and a GitHub Pages site can be read by anybody. To publish it all "</span>
             <span class="s2">"the same, set public_site = true in [tool.wads.ci.docs]"</span>
         <span class="p">)</span></div>
 
@@ -2453,7 +2501,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=af440a9c"></script>
+</div><script src="../../_static/documentation_options.js?v=06047efa"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

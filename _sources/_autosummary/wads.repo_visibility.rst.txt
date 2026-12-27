@@ -11,4 +11,5 @@ wads.repo\_visibility
       in_github_actions
       repository_visibility
       visibility_of
+      visibility_on_github
    

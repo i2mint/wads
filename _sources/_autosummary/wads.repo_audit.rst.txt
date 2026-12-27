@@ -10,6 +10,7 @@ wads.repo\_audit
    
       PAGES_ACTIONS
       PAGES_CONDITIONS
+      RELEASE_ACTIONS
    
    .. rubric:: Functions
 

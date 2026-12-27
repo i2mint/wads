@@ -570,6 +570,8 @@ wheel = true
 enabled = true  # Publish to PyPI on main/master
 ```
 
+Without an `enabled` line CI releases a **public** repository only: a release on PyPI can be read by anybody even when its repository is private, so in a private or internal one (or when the visibility cannot be read) a missing setting means no. `enabled = true` is a yes everywhere, a marker in a commit subject is one in a public repository only, and the run’s summary says what was decided and why. The upload actions ask once more, right before they upload. `wads ci-local --publish` refuses likewise; `pack go` uploads what you tell it to and does not ask. A new project is written without the line.
+
 **Documentation site.** On the default branch CI builds the docs and publishes them on GitHub Pages, in a **public** repository. A Pages site can be read by anybody even when its repository is private, so in a private or internal one CI publishes none, whatever `enabled` says, unless you ask for it:
 
 ```toml
@@ -584,12 +586,12 @@ The visibility is read at each run, so a repository that becomes private later s
 
 Commit-subject markers narrow what a default-branch push does. wads matches them against the commit *subject* (first line) only, case-insensitively, so a marker quoted in a squash-merged PR body does not count. The one exception is `[skip ci]` itself: GitHub skips the whole run when it appears *anywhere* in the pushed commit message, body included. This also means a PR whose title carries a marker skips that job on its own squash-merge, so keep markers out of PR titles unless you mean it.
 
-| Marker (default)      | Validation          | Publish (PyPI)                | GitHub Pages   | Rename via                                                                                                                 |
-|-----------------------|---------------------|-------------------------------|----------------|----------------------------------------------------------------------------------------------------------------------------|
-| `[skip ci]`           | skipped (by GitHub) | skipped                       | skipped        | `[tool.wads.ci.publish].skip_ci_marker` (renaming it moves only the publish and Pages gates; validation keeps `[skip ci]`) |
-| `[skip publish]`      | runs                | skipped                       | runs           | `[tool.wads.ci.publish].skip_publish_marker`                                                                               |
-| `[skip github-pages]` | runs                | runs                          | skipped        | `[tool.wads.ci.docs].skip_marker`                                                                                          |
-| `[publish]`           | runs                | forced when `enabled = false` | runs           | `[tool.wads.ci.publish].publish_marker`                                                                                    |
+| Marker (default)      | Validation          | Publish (PyPI)                                        | GitHub Pages   | Rename via                                                                                                                 |
+|-----------------------|---------------------|-------------------------------------------------------|----------------|----------------------------------------------------------------------------------------------------------------------------|
+| `[skip ci]`           | skipped (by GitHub) | skipped                                               | skipped        | `[tool.wads.ci.publish].skip_ci_marker` (renaming it moves only the publish and Pages gates; validation keeps `[skip ci]`) |
+| `[skip publish]`      | runs                | skipped                                               | runs           | `[tool.wads.ci.publish].skip_publish_marker`                                                                               |
+| `[skip github-pages]` | runs                | runs                                                  | skipped        | `[tool.wads.ci.docs].skip_marker`                                                                                          |
+| `[publish]`           | runs                | forced when `enabled = false`, in a public repository | runs           | `[tool.wads.ci.publish].publish_marker`                                                                                    |
 
 `[skip publish]` is the one for a docs- or comment-only change: it is tested, and no PyPI version number is burned. The skip markers win over `[publish]`.
 

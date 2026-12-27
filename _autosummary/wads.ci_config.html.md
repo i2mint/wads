@@ -566,7 +566,7 @@ Commit-subject substring that forces publishing.
 
 Used when publishing is disabled: a commit whose *subject line* (the
 first line of its message) contains this marker still runs the publish
-job. Defaults to `"[publish]"`.
+job, in a public repository ([`release_marker()`](#wads.ci_config.CIConfig.release_marker)). Defaults to `"[publish]"`.
 
 #### *property* publish_skip_ci_marker *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
@@ -628,6 +628,40 @@ Get Python versions to test against.
 #### *property* quality_config *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)*
 
 Get code quality tool configuration.
+
+#### release(visibility)
+
+`(released, why)`: whether CI releases a repository that is `visibility`
+(`"public"`, `"private"` or `"unknown"`; see [`wads.repo_visibility`](wads.repo_visibility.html.md#module-wads.repo_visibility)).
+
+A release on PyPI is public even when its repository is not, so outside a public
+repository a missing `enabled` means no. `enabled = true` is a yes everywhere.
+
+```pycon
+>>> CIConfig({}).release("public")
+(True, 'the repository is public')
+>>> CIConfig({}).release("private")[0], CIConfig({}).release("unknown")[0]
+(False, False)
+>>> asked = CIConfig({"tool": {"wads": {"ci": {"publish": {"enabled": True}}}}})
+>>> asked.release("private")
+(True, 'its pyproject.toml says enabled = true under [tool.wads.ci.publish]')
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
+#### release_marker(visibility)
+
+[`publish_marker`](#wads.ci_config.CIConfig.publish_marker) in a public repository; None, no marker, in any other:
+there only `enabled = true` releases, never the words of a commit subject.
+
+```pycon
+>>> CIConfig({}).release_marker("public"), CIConfig({}).release_marker("private")
+('[publish]', None)
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### *property* run_ci_marker *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 

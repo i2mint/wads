@@ -62,6 +62,7 @@ Everything that touches the world (`npm`, `git`) goes through one injectable
 | [`run_npm_trust`](#wads.npm_trust.run_npm_trust)([repo, apply, dry_run, ...])         | [`npm_trust()`](#wads.npm_trust.npm_trust) with injectable `run` (npm/git) and `out` (printing).        |
 | [`select`](#wads.npm_trust.select)(items, patterns, matches, \*, default_all)  | Items picked by `patterns`, where a `!` prefix subtracts its matches.                                                     |
 | [`shared_packages`](#wads.npm_trust.shared_packages)(publishers)                        | Packages that more than one workflow publishes, with those workflows.                                                     |
+| [`slug_of_remote`](#wads.npm_trust.slug_of_remote)(url)                                | `owner/name` of a github.com remote address, None for any other.                                                          |
 | [`subprocess_run`](#wads.npm_trust.subprocess_run)(argv)                               | The default `run`: captured, no stdin, time-limited; a missing tool is rc 127.                                            |
 | [`survey`](#wads.npm_trust.survey)(publishers, \*[, run, check_npm])           | [`Row`](#wads.npm_trust.Row) per publisher, asking npm once per package unless `check_npm=False`. |
 | [`trust_command`](#wads.npm_trust.trust_command)(publisher)                           | The `npm trust github` call that attaches this publisher.                                                                 |
@@ -330,6 +331,19 @@ Packages that more than one workflow publishes, with those workflows.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### wads.npm_trust.slug_of_remote(url)
+
+`owner/name` of a github.com remote address, None for any other.
+
+```pycon
+>>> slug_of_remote("ssh://git@github.com:22/i2mint/wads.git")
+'i2mint/wads'
+>>> slug_of_remote("https://example.com/github.com/i2mint/wads")
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### wads.npm_trust.subprocess_run(argv)
 

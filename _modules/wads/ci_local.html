@@ -241,6 +241,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.validate_ci_env.html">wads.scripts.validate_ci_env</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.cargo_test_args.html">wads.scripts.cargo_test_args</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.export_ci_env.html">wads.scripts.export_ci_env</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.may_release.html">wads.scripts.may_release</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.npm_publish_guard.html">wads.scripts.npm_publish_guard</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.plan_subpackages.html">wads.scripts.plan_subpackages</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.pytest_doctest_flags.html">wads.scripts.pytest_doctest_flags</a></li>
@@ -385,6 +386,8 @@
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">wads.native_build</span><span class="w"> </span><span class="kn">import</span> <span class="n">cargo_test_args</span><span class="p">,</span> <span class="n">native_build_config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">wads.npm_config</span><span class="w"> </span><span class="kn">import</span> <span class="n">npm_components</span><span class="p">,</span> <span class="n">npm_validate_commands</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">wads.npm_trust</span><span class="w"> </span><span class="kn">import</span> <span class="n">slug_of_remote</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">wads.repo_visibility</span><span class="w"> </span><span class="kn">import</span> <span class="n">PRIVATE</span><span class="p">,</span> <span class="n">PUBLIC</span><span class="p">,</span> <span class="n">UNKNOWN</span><span class="p">,</span> <span class="n">visibility_on_github</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">wads.scripts.pytest_doctest_flags</span><span class="w"> </span><span class="kn">import</span> <span class="n">doctest_optionflags_arg</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">wads.workdirs</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">BYTES_PER_GB</span><span class="p">,</span>
@@ -1259,6 +1262,49 @@
     <span class="k">return</span> <span class="kc">None</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_visibility_of_origin</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The visibility of ``origin``, and what to do when it is not known. It is public when</span>
+<span class="sd">    every address of it is, those it is pushed to included."""</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">fetched</span> <span class="o">=</span> <span class="n">_git_output</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="s2">"remote"</span><span class="p">,</span> <span class="s2">"get-url"</span><span class="p">,</span> <span class="s2">"--all"</span><span class="p">,</span> <span class="s2">"origin"</span><span class="p">)</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">pushed</span> <span class="o">=</span> <span class="n">_git_output</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="s2">"remote"</span><span class="p">,</span> <span class="s2">"get-url"</span><span class="p">,</span> <span class="s2">"--push"</span><span class="p">,</span> <span class="s2">"--all"</span><span class="p">,</span> <span class="s2">"origin"</span><span class="p">)</span>
+    <span class="n">urls</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">([</span><span class="o">*</span><span class="n">fetched</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(),</span> <span class="o">*</span><span class="n">pushed</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()])</span>
+    <span class="k">for</span> <span class="n">url</span> <span class="ow">in</span> <span class="n">urls</span> <span class="ow">or</span> <span class="p">[</span><span class="s2">""</span><span class="p">]:</span>
+        <span class="n">slug</span> <span class="o">=</span> <span class="n">slug_of_remote</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">slug</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">UNKNOWN</span><span class="p">,</span> <span class="s2">"`origin` is not a github.com address (`git remote -v`)"</span>
+        <span class="n">visibility</span> <span class="o">=</span> <span class="n">_visibility_on_github</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">slug</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">visibility</span> <span class="o">!=</span> <span class="n">PUBLIC</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">visibility</span><span class="p">,</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"GitHub did not show </span><span class="si">{</span><span class="n">slug</span><span class="si">}</span><span class="s2">: if it is public, log in (`gh auth login`) "</span>
+                <span class="s2">"or try again later"</span>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">PUBLIC</span><span class="p">,</span> <span class="s2">""</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_visibility_on_github</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">slug</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">asked</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">run</span><span class="p">((</span><span class="s2">"gh"</span><span class="p">,</span> <span class="s2">"api"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"repos/</span><span class="si">{</span><span class="n">slug</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"--jq"</span><span class="p">,</span> <span class="s2">".visibility"</span><span class="p">),</span> <span class="n">capture</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">asked</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">asked</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+        <span class="k">return</span> <span class="n">PUBLIC</span> <span class="k">if</span> <span class="n">asked</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="n">PUBLIC</span> <span class="k">else</span> <span class="n">PRIVATE</span>
+    <span class="k">return</span> <span class="n">visibility_on_github</span><span class="p">(</span><span class="n">slug</span><span class="p">)</span>  <span class="c1"># no gh, or not logged in: what anybody sees</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_release_on_purpose_step</span><span class="p">(</span><span class="n">config</span><span class="p">:</span> <span class="n">CIConfig</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Step</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Refuse to release a repository that is not public and whose config does not ask."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+        <span class="n">visibility</span><span class="p">,</span> <span class="n">hint</span> <span class="o">=</span> <span class="n">_visibility_of_origin</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">visibility</span> <span class="o">==</span> <span class="n">PUBLIC</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># asked for by hand: `enabled = false` is about CI</span>
+        <span class="n">why</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"not released to PyPI: </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">release</span><span class="p">(</span><span class="n">visibility</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">why</span><span class="si">}</span><span class="se">\n</span><span class="s2">      </span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">visibility</span> <span class="o">==</span> <span class="n">UNKNOWN</span> <span class="k">else</span> <span class="n">why</span>
+
+    <span class="k">return</span> <span class="n">Step</span><span class="p">(</span>
+        <span class="s2">"a public repository"</span><span class="p">,</span>
+        <span class="n">check</span><span class="o">=</span><span class="n">check</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"GitHub says so; else [tool.wads.ci.publish] must say enabled = true"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_pypi_token</span><span class="p">(</span><span class="n">ctx</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
     <span class="n">token</span><span class="p">,</span> <span class="n">source</span> <span class="o">=</span> <span class="n">resolve_pypi_token</span><span class="p">(</span><span class="n">environ</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">source_env</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span><span class="p">:</span>
@@ -1324,6 +1370,7 @@
             <span class="n">check</span><span class="o">=</span><span class="n">_check_pypi_token</span><span class="p">,</span>
             <span class="n">description</span><span class="o">=</span><span class="s2">"$PYPI_PASSWORD, else $UV_PUBLISH_TOKEN, else ~/.pypirc [pypi]"</span><span class="p">,</span>
         <span class="p">),</span>
+        <span class="o">*</span><span class="p">([]</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">release</span><span class="p">(</span><span class="n">PRIVATE</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">else</span> <span class="p">[</span><span class="n">_release_on_purpose_step</span><span class="p">(</span><span class="n">config</span><span class="p">)]),</span>
     <span class="p">]</span>
 
 
@@ -1792,7 +1839,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=af440a9c"></script>
+</div><script src="../../_static/documentation_options.js?v=06047efa"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

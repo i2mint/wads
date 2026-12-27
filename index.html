@@ -244,6 +244,7 @@
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.validate_ci_env.html">wads.scripts.validate_ci_env</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.cargo_test_args.html">wads.scripts.cargo_test_args</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.export_ci_env.html">wads.scripts.export_ci_env</a></li>
+<li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.may_release.html">wads.scripts.may_release</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.npm_publish_guard.html">wads.scripts.npm_publish_guard</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.plan_subpackages.html">wads.scripts.plan_subpackages</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autosummary/wads.scripts.pytest_doctest_flags.html">wads.scripts.pytest_doctest_flags</a></li>
@@ -847,6 +848,7 @@ up (see i2mint/wads#90).</p>
 <span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">  </span><span class="c1"># Publish to PyPI on main/master</span>
 </pre></div>
 </div>
+<p>Without an <code class="docutils literal notranslate"><span class="pre">enabled</span></code> line CI releases a <strong>public</strong> repository only: a release on PyPI can be read by anybody even when its repository is private, so in a private or internal one (or when the visibility cannot be read) a missing setting means no. <code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">true</span></code> is a yes everywhere, a marker in a commit subject is one in a public repository only, and the run’s summary says what was decided and why. The upload actions ask once more, right before they upload. <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">ci-local</span> <span class="pre">--publish</span></code> refuses likewise; <code class="docutils literal notranslate"><span class="pre">pack</span> <span class="pre">go</span></code> uploads what you tell it to and does not ask. A new project is written without the line.</p>
 <p><strong>Documentation site.</strong> On the default branch CI builds the docs and publishes them on GitHub Pages, in a <strong>public</strong> repository. A Pages site can be read by anybody even when its repository is private, so in a private or internal one CI publishes none, whatever <code class="docutils literal notranslate"><span class="pre">enabled</span></code> says, unless you ask for it:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[tool.wads.ci.docs]</span>
 <span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">       </span><span class="c1"># the default; false: no site, in any repository</span>
@@ -887,7 +889,7 @@ up (see i2mint/wads#90).</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">[publish]</span></code></p></td>
 <td><p>runs</p></td>
-<td><p>forced when <code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">false</span></code></p></td>
+<td><p>forced when <code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">false</span></code>, in a public repository</p></td>
 <td><p>runs</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.publish].publish_marker</span></code></p></td>
 </tr>
@@ -1177,7 +1179,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 16:15 UTC from <a href="https://github.com/i2mint/wads/commit/87eb5ecf6c930137efdc514a01eeeb33640a5e15">87eb5ec</a> (master) · wads 0.2.146 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 16:49 UTC from <a href="https://github.com/i2mint/wads/commit/3b496c50375fe89cd858f45db3889b9d88d94399">3b496c5</a> (master) · wads 0.2.147 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -1289,7 +1291,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=af440a9c"></script>
+</div><script src="_static/documentation_options.js?v=06047efa"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

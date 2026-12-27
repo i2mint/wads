@@ -38,6 +38,7 @@ that defers to this module.
 | [`PAGES_ACTIONS`](#wads.repo_audit.PAGES_ACTIONS)    | Actions that push or upload a GitHub Pages site.                                          |
 |-------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
 | [`PAGES_CONDITIONS`](#wads.repo_audit.PAGES_CONDITIONS) | the output of `read-ci-config` that knows about the visibility, or the visibility itself. |
+| [`RELEASE_ACTIONS`](#wads.repo_audit.RELEASE_ACTIONS)  | Actions that release to PyPI and do not ask by themselves, and what releases in a `run`.  |
 
 ### Functions
 
@@ -80,18 +81,23 @@ the output of
 * **Type:**
   What a job’s conditions name when it asks before it publishes
 
+### wads.repo_audit.RELEASE_ACTIONS *= ('isee/actions/publish@', 'gh-action-pypi-publish@')*
+
+Actions that release to PyPI and do not ask by themselves, and what releases in a `run`.
+
 ### *class* wads.repo_audit.Report(repo)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Accumulates facts and findings; renders text or JSON.
 
-### wads.repo_audit.audit_github(repo_slug, rep, project, docs_enabled, `*`, public_site=None)
+### wads.repo_audit.audit_github(repo_slug, rep, project, docs_enabled, `*`, public_site=None, publish_enabled=None)
 
 gh-based checks; every step degrades silently when gh/network fail.
 
 `public_site` is `[tool.wads.ci.docs].public_site`: outside a public repository CI
-publishes the docs only when it is true (`CIConfig.docs_site`).
+publishes the docs only when it is true (`CIConfig.docs_site`). Likewise
+`publish_enabled`, `[tool.wads.ci.publish].enabled`, for the releases.
 
 ### wads.repo_audit.audit_inline_old_shape(rep, text)
 

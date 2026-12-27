@@ -244,6 +244,7 @@
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.validate_ci_env.html">wads.scripts.validate_ci_env</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.cargo_test_args.html">wads.scripts.cargo_test_args</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.export_ci_env.html">wads.scripts.export_ci_env</a></li>
+<li class="toctree-l4"><a class="reference internal" href="wads.scripts.may_release.html">wads.scripts.may_release</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.npm_publish_guard.html">wads.scripts.npm_publish_guard</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.plan_subpackages.html">wads.scripts.plan_subpackages</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.pytest_doctest_flags.html">wads.scripts.pytest_doctest_flags</a></li>
@@ -341,6 +342,9 @@ that defers to this module.</p>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.repo_audit.PAGES_CONDITIONS" title="wads.repo_audit.PAGES_CONDITIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PAGES_CONDITIONS</span></code></a></p></td>
 <td><p>the output of <code class="docutils literal notranslate"><span class="pre">read-ci-config</span></code> that knows about the visibility, or the visibility itself.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.repo_audit.RELEASE_ACTIONS" title="wads.repo_audit.RELEASE_ACTIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RELEASE_ACTIONS</span></code></a></p></td>
+<td><p>Actions that release to PyPI and do not ask by themselves, and what releases in a <code class="code docutils literal notranslate"><span class="pre">run</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -440,6 +444,12 @@ that defers to this module.</p>
 </dl>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="wads.repo_audit.RELEASE_ACTIONS">
+<span class="sig-prename descclassname"><span class="pre">wads.repo_audit.</span></span><span class="sig-name descname"><span class="pre">RELEASE_ACTIONS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('isee/actions/publish&#64;',</span> <span class="pre">'gh-action-pypi-publish&#64;')</span></span><a class="headerlink" href="#wads.repo_audit.RELEASE_ACTIONS" title="Link to this definition">¶</a></dt>
+<dd><p>Actions that release to PyPI and do not ask by themselves, and what releases in a <code class="code docutils literal notranslate"><span class="pre">run</span></code>.</p>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="wads.repo_audit.Report">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wads.repo_audit.</span></span><span class="sig-name descname"><span class="pre">Report</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/repo_audit.html#Report"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.repo_audit.Report" title="Link to this definition">¶</a></dt>
@@ -449,10 +459,11 @@ that defers to this module.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="wads.repo_audit.audit_github">
-<span class="sig-prename descclassname"><span class="pre">wads.repo_audit.</span></span><span class="sig-name descname"><span class="pre">audit_github</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo_slug</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rep</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">docs_enabled</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">public_site</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/repo_audit.html#audit_github"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.repo_audit.audit_github" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">wads.repo_audit.</span></span><span class="sig-name descname"><span class="pre">audit_github</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo_slug</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rep</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">project</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">docs_enabled</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">public_site</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">publish_enabled</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/repo_audit.html#audit_github"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.repo_audit.audit_github" title="Link to this definition">¶</a></dt>
 <dd><p>gh-based checks; every step degrades silently when gh/network fail.</p>
 <p><code class="docutils literal notranslate"><span class="pre">public_site</span></code> is <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.docs].public_site</span></code>: outside a public repository CI
-publishes the docs only when it is true (<code class="docutils literal notranslate"><span class="pre">CIConfig.docs_site</span></code>).</p>
+publishes the docs only when it is true (<code class="docutils literal notranslate"><span class="pre">CIConfig.docs_site</span></code>). Likewise
+<code class="docutils literal notranslate"><span class="pre">publish_enabled</span></code>, <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.publish].enabled</span></code>, for the releases.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -588,6 +599,7 @@ projects are left alone.</p>
 <li><a class="reference internal" href="#">wads.repo_audit</a><ul>
 <li><a class="reference internal" href="#wads.repo_audit.PAGES_ACTIONS"><code class="docutils literal notranslate"><span class="pre">PAGES_ACTIONS</span></code></a></li>
 <li><a class="reference internal" href="#wads.repo_audit.PAGES_CONDITIONS"><code class="docutils literal notranslate"><span class="pre">PAGES_CONDITIONS</span></code></a></li>
+<li><a class="reference internal" href="#wads.repo_audit.RELEASE_ACTIONS"><code class="docutils literal notranslate"><span class="pre">RELEASE_ACTIONS</span></code></a></li>
 <li><a class="reference internal" href="#wads.repo_audit.Report"><code class="docutils literal notranslate"><span class="pre">Report</span></code></a></li>
 <li><a class="reference internal" href="#wads.repo_audit.audit_github"><code class="docutils literal notranslate"><span class="pre">audit_github()</span></code></a></li>
 <li><a class="reference internal" href="#wads.repo_audit.audit_inline_old_shape"><code class="docutils literal notranslate"><span class="pre">audit_inline_old_shape()</span></code></a></li>
@@ -609,7 +621,7 @@ projects are left alone.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=af440a9c"></script>
+</div><script src="../_static/documentation_options.js?v=06047efa"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

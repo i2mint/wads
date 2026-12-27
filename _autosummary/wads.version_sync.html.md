@@ -141,6 +141,10 @@ release; with `[tool.wads.ci.publish].enabled = false` only the publish
 marker cuts one; in on-demand trigger mode only the deploy marker does, or
 the run-ci marker when `run_ci_publishes` is on.
 
+The repository’s visibility is not asked for: a missing `enabled` counts as a yes,
+also where CI takes it for a no (`CIConfig.release`). Such a repository says
+`enabled = false`.
+
 ```pycon
 >>> pypi_release_expected({}, "Fix a typo")
 True

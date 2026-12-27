@@ -1,4 +1,4 @@
-> built 2026-12-27 16:15 UTC from 87eb5ec (master) · wads 0.2.146. Details: build_info.json
+> built 2026-12-27 16:49 UTC from 3b496c5 (master) · wads 0.2.147. Details: build_info.json
 
 # index.html.md
 
@@ -574,6 +574,8 @@ wheel = true
 enabled = true  # Publish to PyPI on main/master
 ```
 
+Without an `enabled` line CI releases a **public** repository only: a release on PyPI can be read by anybody even when its repository is private, so in a private or internal one (or when the visibility cannot be read) a missing setting means no. `enabled = true` is a yes everywhere, a marker in a commit subject is one in a public repository only, and the run’s summary says what was decided and why. The upload actions ask once more, right before they upload. `wads ci-local --publish` refuses likewise; `pack go` uploads what you tell it to and does not ask. A new project is written without the line.
+
 **Documentation site.** On the default branch CI builds the docs and publishes them on GitHub Pages, in a **public** repository. A Pages site can be read by anybody even when its repository is private, so in a private or internal one CI publishes none, whatever `enabled` says, unless you ask for it:
 
 ```toml
@@ -588,12 +590,12 @@ The visibility is read at each run, so a repository that becomes private later s
 
 Commit-subject markers narrow what a default-branch push does. wads matches them against the commit *subject* (first line) only, case-insensitively, so a marker quoted in a squash-merged PR body does not count. The one exception is `[skip ci]` itself: GitHub skips the whole run when it appears *anywhere* in the pushed commit message, body included. This also means a PR whose title carries a marker skips that job on its own squash-merge, so keep markers out of PR titles unless you mean it.
 
-| Marker (default)      | Validation          | Publish (PyPI)                | GitHub Pages   | Rename via                                                                                                                 |
-|-----------------------|---------------------|-------------------------------|----------------|----------------------------------------------------------------------------------------------------------------------------|
-| `[skip ci]`           | skipped (by GitHub) | skipped                       | skipped        | `[tool.wads.ci.publish].skip_ci_marker` (renaming it moves only the publish and Pages gates; validation keeps `[skip ci]`) |
-| `[skip publish]`      | runs                | skipped                       | runs           | `[tool.wads.ci.publish].skip_publish_marker`                                                                               |
-| `[skip github-pages]` | runs                | runs                          | skipped        | `[tool.wads.ci.docs].skip_marker`                                                                                          |
-| `[publish]`           | runs                | forced when `enabled = false` | runs           | `[tool.wads.ci.publish].publish_marker`                                                                                    |
+| Marker (default)      | Validation          | Publish (PyPI)                                        | GitHub Pages   | Rename via                                                                                                                 |
+|-----------------------|---------------------|-------------------------------------------------------|----------------|----------------------------------------------------------------------------------------------------------------------------|
+| `[skip ci]`           | skipped (by GitHub) | skipped                                               | skipped        | `[tool.wads.ci.publish].skip_ci_marker` (renaming it moves only the publish and Pages gates; validation keeps `[skip ci]`) |
+| `[skip publish]`      | runs                | skipped                                               | runs           | `[tool.wads.ci.publish].skip_publish_marker`                                                                               |
+| `[skip github-pages]` | runs                | runs                                                  | skipped        | `[tool.wads.ci.docs].skip_marker`                                                                                          |
+| `[publish]`           | runs                | forced when `enabled = false`, in a public repository | runs           | `[tool.wads.ci.publish].publish_marker`                                                                                    |
 
 `[skip publish]` is the one for a docs- or comment-only change: it is tested, and no PyPI version number is burned. The skip markers win over `[publish]`.
 
@@ -2026,7 +2028,7 @@ Commit-subject substring that forces publishing.
 
 Used when publishing is disabled: a commit whose *subject line* (the
 first line of its message) contains this marker still runs the publish
-job. Defaults to `"[publish]"`.
+job, in a public repository ([`release_marker()`](_autosummary/wads.ci_config.html.md#wads.ci_config.CIConfig.release_marker)). Defaults to `"[publish]"`.
 
 #### *property* publish_skip_ci_marker *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
@@ -2088,6 +2090,40 @@ Get Python versions to test against.
 #### *property* quality_config *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)*
 
 Get code quality tool configuration.
+
+#### release(visibility)
+
+`(released, why)`: whether CI releases a repository that is `visibility`
+(`"public"`, `"private"` or `"unknown"`; see [`wads.repo_visibility`](_autosummary/wads.repo_visibility.html.md#module-wads.repo_visibility)).
+
+A release on PyPI is public even when its repository is not, so outside a public
+repository a missing `enabled` means no. `enabled = true` is a yes everywhere.
+
+```pycon
+>>> CIConfig({}).release("public")
+(True, 'the repository is public')
+>>> CIConfig({}).release("private")[0], CIConfig({}).release("unknown")[0]
+(False, False)
+>>> asked = CIConfig({"tool": {"wads": {"ci": {"publish": {"enabled": True}}}}})
+>>> asked.release("private")
+(True, 'its pyproject.toml says enabled = true under [tool.wads.ci.publish]')
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
+
+#### release_marker(visibility)
+
+[`publish_marker`](_autosummary/wads.ci_config.html.md#wads.ci_config.CIConfig.publish_marker) in a public repository; None, no marker, in any other:
+there only `enabled = true` releases, never the words of a commit subject.
+
+```pycon
+>>> CIConfig({}).release_marker("public"), CIConfig({}).release_marker("private")
+('[publish]', None)
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 #### *property* run_ci_marker *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
 
@@ -6981,6 +7017,7 @@ Everything that touches the world (`npm`, `git`) goes through one injectable
 | [`run_npm_trust`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.run_npm_trust)([repo, apply, dry_run, ...])         | [`npm_trust()`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.npm_trust) with injectable `run` (npm/git) and `out` (printing).        |
 | [`select`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.select)(items, patterns, matches, \*, default_all)  | Items picked by `patterns`, where a `!` prefix subtracts its matches.                                                     |
 | [`shared_packages`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.shared_packages)(publishers)                        | Packages that more than one workflow publishes, with those workflows.                                                     |
+| [`slug_of_remote`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.slug_of_remote)(url)                                | `owner/name` of a github.com remote address, None for any other.                                                          |
 | [`subprocess_run`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.subprocess_run)(argv)                               | The default `run`: captured, no stdin, time-limited; a missing tool is rc 127.                                            |
 | [`survey`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.survey)(publishers, \*[, run, check_npm])           | [`Row`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.Row) per publisher, asking npm once per package unless `check_npm=False`. |
 | [`trust_command`](_autosummary/wads.npm_trust.html.md#wads.npm_trust.trust_command)(publisher)                           | The `npm trust github` call that attaches this publisher.                                                                 |
@@ -7249,6 +7286,19 @@ Packages that more than one workflow publishes, with those workflows.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
+### wads.npm_trust.slug_of_remote(url)
+
+`owner/name` of a github.com remote address, None for any other.
+
+```pycon
+>>> slug_of_remote("ssh://git@github.com:22/i2mint/wads.git")
+'i2mint/wads'
+>>> slug_of_remote("https://example.com/github.com/i2mint/wads")
+```
+
+* **Return type:**
+  [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### wads.npm_trust.subprocess_run(argv)
 
@@ -8918,6 +8968,7 @@ that defers to this module.
 | [`PAGES_ACTIONS`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.PAGES_ACTIONS)    | Actions that push or upload a GitHub Pages site.                                          |
 |-------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
 | [`PAGES_CONDITIONS`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.PAGES_CONDITIONS) | the output of `read-ci-config` that knows about the visibility, or the visibility itself. |
+| [`RELEASE_ACTIONS`](_autosummary/wads.repo_audit.html.md#wads.repo_audit.RELEASE_ACTIONS)  | Actions that release to PyPI and do not ask by themselves, and what releases in a `run`.  |
 
 ### Functions
 
@@ -8960,18 +9011,23 @@ the output of
 * **Type:**
   What a job’s conditions name when it asks before it publishes
 
+### wads.repo_audit.RELEASE_ACTIONS *= ('isee/actions/publish@', 'gh-action-pypi-publish@')*
+
+Actions that release to PyPI and do not ask by themselves, and what releases in a `run`.
+
 ### *class* wads.repo_audit.Report(repo)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Accumulates facts and findings; renders text or JSON.
 
-### wads.repo_audit.audit_github(repo_slug, rep, project, docs_enabled, `*`, public_site=None)
+### wads.repo_audit.audit_github(repo_slug, rep, project, docs_enabled, `*`, public_site=None, publish_enabled=None)
 
 gh-based checks; every step degrades silently when gh/network fail.
 
 `public_site` is `[tool.wads.ci.docs].public_site`: outside a public repository CI
-publishes the docs only when it is true (`CIConfig.docs_site`).
+publishes the docs only when it is true (`CIConfig.docs_site`). Likewise
+`publish_enabled`, `[tool.wads.ci.publish].enabled`, for the releases.
 
 ### wads.repo_audit.audit_inline_old_shape(rep, text)
 
@@ -9065,12 +9121,13 @@ It runs inside an action, from a checkout: the standard library only.
 
 ### Functions
 
-| [`in_github_actions`](_autosummary/wads.repo_visibility.html.md#wads.repo_visibility.in_github_actions)([environ])                 | Whether this process is a step of a workflow run.                       |
-|-----------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [`repository_visibility`](_autosummary/wads.repo_visibility.html.md#wads.repo_visibility.repository_visibility)([environ, token, ...]) | `PUBLIC`, `PRIVATE` or `UNKNOWN`, for the run `environ` describes.      |
-| [`visibility_of`](_autosummary/wads.repo_visibility.html.md#wads.repo_visibility.visibility_of)(repository)                    | The visibility in a `repository` object of GitHub's API or of an event. |
+| [`in_github_actions`](_autosummary/wads.repo_visibility.html.md#wads.repo_visibility.in_github_actions)([environ])                     | Whether this process is a step of a workflow run.                       |
+|---------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| [`repository_visibility`](_autosummary/wads.repo_visibility.html.md#wads.repo_visibility.repository_visibility)([environ, token, ...])     | `PUBLIC`, `PRIVATE` or `UNKNOWN`, for the run `environ` describes.      |
+| [`visibility_of`](_autosummary/wads.repo_visibility.html.md#wads.repo_visibility.visibility_of)(repository)                        | The visibility in a `repository` object of GitHub's API or of an event. |
+| [`visibility_on_github`](_autosummary/wads.repo_visibility.html.md#wads.repo_visibility.visibility_on_github)(repo, \*[, token, api_url]) | The visibility of `repo` (`OWNER/NAME`) now, as GitHub's API tells it.  |
 
-### wads.repo_visibility.in_github_actions(environ=environ({'SHELL': '/bin/bash', 'SELENIUM_JAR_PATH': '/usr/share/java/selenium-server.jar', 'GITHUB_WORKSPACE': '/home/runner/work/wads/wads', 'JAVA_HOME_11_X64': '/usr/lib/jvm/temurin-11-jdk-amd64', 'JAVA_HOME_25_X64': '/usr/lib/jvm/temurin-25-jdk-amd64', 'PROJECT_NAME': 'wads', 'PKG_CONFIG_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig', 'GITHUB_PATH': '/home/runner/work/_temp/_runner_file_commands/add_path_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_ACTION': '_\_i2mint_epythet', 'JAVA_HOME': '/usr/lib/jvm/temurin-25-jdk-amd64', 'GITHUB_RUN_NUMBER': '1106', 'RUNNER_NAME': 'GitHub Actions 1000050028', 'GRADLE_HOME': '/usr/share/gradle-9.9.4', 'GITHUB_REPOSITORY_OWNER_ID': '47563785', 'ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE': '/opt/actionarchivecache', 'XDG_CONFIG_HOME': '/home/runner/.config', 'Python_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'MEMORY_PRESSURE_WRITE': 'c29tZSAyMDAwMDAgMjAwMDAwMAA=', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE': '1', 'ANT_HOME': '/usr/share/ant', 'GITHUB_TRIGGERING_ACTOR': 'thorwhalen', 'pythonLocation': '/opt/hostedtoolcache/Python/3.12.16/x64', 'GITHUB_REF_TYPE': 'branch', 'HOMEBREW_CLEANUP_PERIODIC_FULL_DAYS': '3650', 'ACTIONS_RUNNER_RETURN_JOB_RESULT_FOR_HOSTED': '1', 'ANDROID_NDK': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'BOOTSTRAP_HASKELL_NONINTERACTIVE': '1', 'PWD': '/home/runner/work/wads/wads', 'PIPX_BIN_DIR': '/opt/pipx_bin', 'LOGNAME': 'runner', 'GITHUB_ARTIFACTS_LIST': '/home/runner/work/_temp/_runner_file_commands/artifacts_list_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_REPOSITORY_ID': '302777703', 'GITHUB_ACTIONS': 'true', 'USE_BAZEL_FALLBACK_VERSION': 'silent:', 'ANDROID_NDK_LATEST_HOME': '/usr/local/lib/android/sdk/ndk/30.0.16248370', 'SYSTEMD_EXEC_PID': '1987', 'GITHUB_SHA': '87eb5ecf6c930137efdc514a01eeeb33640a5e15', 'GITHUB_WORKFLOW_REF': 'i2mint/wads/.github/workflows/ci.yml@refs/heads/master', 'POWERSHELL_DISTRIBUTION_CHANNEL': 'GitHub-Actions-Linux', 'RUNNER_ENVIRONMENT': 'github-hosted', 'DOTNET_MULTILEVEL_LOOKUP': '0', 'GOROOT_1_27_X64': '/opt/hostedtoolcache/go/1.27.5/x64', 'GITHUB_REF': 'refs/heads/master', 'RUNNER_OS': 'Linux', 'GITHUB_REF_PROTECTED': 'false', 'HOME': '/home/runner', 'GITHUB_API_URL': 'https://api.github.com', 'LANG': 'C.UTF-8', 'GOROOT_1_25_X64': '/opt/hostedtoolcache/go/1.25.14/x64', 'RUNNER_TRACKING_ID': 'github_cc6b1bdc-c937-4250-ab5a-9e6aa82a6d1f', 'RUNNER_ARCH': 'X64', 'MEMORY_PRESSURE_WATCH': '/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.pressure', 'RUNNER_TEMP': '/home/runner/work/_temp', 'GITHUB_STATE': '/home/runner/work/_temp/_runner_file_commands/save_state_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'EDGEWEBDRIVER': '/usr/local/share/edge_driver', 'JAVA_HOME_21_X64': '/usr/lib/jvm/temurin-21-jdk-amd64', 'GITHUB_ENV': '/home/runner/work/_temp/_runner_file_commands/set_env_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_EVENT_PATH': '/home/runner/work/_temp/_github_workflow/event.json', 'INVOCATION_ID': 'dc77bee44f3a4ee0801b152b300b85c3', 'GITHUB_EVENT_NAME': 'push', 'GITHUB_RUN_ID': '52135314772', 'JAVA_HOME_17_X64': '/usr/lib/jvm/temurin-17-jdk-amd64', 'ANDROID_NDK_HOME': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_STEP_SUMMARY': '/home/runner/work/_temp/_runner_file_commands/step_summary_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'HOMEBREW_NO_AUTO_UPDATE': '1', 'GITHUB_ACTOR': 'thorwhalen', 'NVM_DIR': '/home/runner/.nvm', 'SGX_AESM_ADDR': '1', 'GITHUB_RUN_ATTEMPT': '1', 'ANDROID_HOME': '/usr/local/lib/android/sdk', 'GITHUB_GRAPHQL_URL': 'https://api.github.com/graphql', 'ACCEPT_EULA': 'Y', 'USER': 'runner', 'PSModulePath': '/root/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/microsoft/powershell/7/Modules:/usr/share/az_15.6.1', 'GITHUB_ACTION_PATH': '/home/runner/work/_actions/i2mint/epythet/master/actions/publish-github-pages', 'GITHUB_SERVER_URL': 'https://github.com', 'PIPX_HOME': '/opt/pipx', 'GECKOWEBDRIVER': '/usr/local/share/gecko_driver', 'CHROMEWEBDRIVER': '/usr/local/share/chromedriver-linux64', 'SHLVL': '1', 'ANDROID_SDK_ROOT': '/usr/local/lib/android/sdk', 'VCPKG_INSTALLATION_ROOT': '/usr/local/share/vcpkg', 'GITHUB_ACTOR_ID': '1906276', 'ACTIONS_ORCHESTRATION_ID': 'e1ae5e26-52b8-81cb-9080-9b2bdccdbaf1.ci.github-pages._\_default', 'RUNNER_TOOL_CACHE': '/opt/hostedtoolcache', 'ImageVersion': '20261214.36.1', 'Python3_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'DOTNET_NOLOGO': '1', 'GITHUB_ARTIFACTS': '/home/runner/work/_temp/_runner_file_commands/artifacts_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_WORKFLOW_SHA': '87eb5ecf6c930137efdc514a01eeeb33640a5e15', 'GITHUB_REF_NAME': 'master', 'GITHUB_JOB': 'github-pages', 'LD_LIBRARY_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib:/opt/hostedtoolcache/Python/3.11.18/x64/lib', 'XDG_RUNTIME_DIR': '/run/user/1001', 'AZURE_EXTENSION_DIR': '/opt/az/azcliextensions', 'GOROOT_1_26_X64': '/opt/hostedtoolcache/go/1.26.12/x64', 'GITHUB_REPOSITORY': 'i2mint/wads', 'Python2_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'CHROME_BIN': '/usr/bin/google-chrome', 'ANDROID_NDK_ROOT': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_RETENTION_DAYS': '90', 'JOURNAL_STREAM': '10:13094', 'RUNNER_WORKSPACE': '/home/runner/work/wads', 'GITHUB_ACTION_REPOSITORY': '', 'HCA_CLOUD_PROVIDER': 'azure', 'PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/bin:/opt/hostedtoolcache/Python/3.12.16/x64:/opt/hostedtoolcache/Python/3.11.18/x64/bin:/opt/hostedtoolcache/Python/3.11.18/x64:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin', 'GITHUB_BASE_REF': '', 'GHCUP_INSTALL_BASE_PREFIX': '/usr/local', 'CI': 'true', 'SWIFT_PATH': '/usr/share/swift/usr/bin', 'ImageOS': 'ubuntu26', 'GITHUB_REPOSITORY_OWNER': 'i2mint', 'GITHUB_HEAD_REF': '', 'GITHUB_ACTION_REF': '', 'ENABLE_RUNNER_TRACING': 'true', 'GITHUB_WORKFLOW': 'Continuous Integration', 'DEBIAN_FRONTEND': 'noninteractive', 'GITHUB_OUTPUT': '/home/runner/work/_temp/_runner_file_commands/set_output_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'AGENT_TOOLSDIRECTORY': '/opt/hostedtoolcache', '_': '/opt/hostedtoolcache/Python/3.12.16/x64/bin/epythet', 'EPYTHET_PROJECT_DIR': '/home/runner/work/wads/wads', 'EPYTHET_OVERRIDES': '{"api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"]}', 'EPYTHET_BUILD_INFO': '{"schema_version": 1, "built_at": "2026-12-27T16:15:29Z", "package": {"name": "wads", "version": "0.2.146", "display_name": "wads", "source": "pyproject.toml"}, "git": {"available": true, "commit": "87eb5ecf6c930137efdc514a01eeeb33640a5e15", "short_commit": "87eb5ec", "branch": "master", "tags": [], "dirty": false, "remote_url": "https://github.com/i2mint/wads", "commit_url": "https://github.com/i2mint/wads/commit/87eb5ecf6c930137efdc514a01eeeb33640a5e15", "error": null}, "ci": {"provider": "github", "repository": "i2mint/wads", "sha": "87eb5ecf6c930137efdc514a01eeeb33640a5e15", "sha_in_history": true, "ref": "refs/heads/master", "ref_name": "master", "run_id": "52135314772", "run_url": "https://github.com/i2mint/wads/actions/runs/52135314772", "server_url": "https://github.com"}, "tools": {"epythet": "0.2.32", "sphinx": "9.1.1", "docutils": "0.22.4", "python": "3.12.16"}, "config": {"theme": "auto", "html_theme": "furo", "accent": "#00648f", "mode": "auto", "api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"], "agent_outputs": true, "aggregates": ["md"], "ai_artifacts": true, "provenance": true, "docs_dir": "docsrc"}, "site": {"modules_documented": null, "objects_documented": null}, "pypi": {"checked": true, "latest": "0.2.147", "relation": "behind", "error": null}, "reproduce": "git clone https://github.com/i2mint/wads && cd wads\\\\ngit checkout 87eb5ecf6c930137efdc514a01eeeb33640a5e15\\\\npip install \\\\"epythet==0.2.32\\\\"\\\\nepythet quickstart . --ignore tests/ scrap/ examples/", "warnings": [], "alignment": {"aligned": false, "notes": ["The documented version (0.2.146) is behind the latest release on PyPI (0.2.147): \`pip install wads\` gives newer code than these docs describe."]}}', 'DOCUTILSCONFIG': '/home/runner/work/wads/wads/docsrc/docutils.conf', 'SPHINX_LLM_SUMMARY_EXTRA_BODY': '{"reasoning_effort": "none"}'}))
+### wads.repo_visibility.in_github_actions(environ=environ({'SHELL': '/bin/bash', 'SELENIUM_JAR_PATH': '/usr/share/java/selenium-server.jar', 'GITHUB_WORKSPACE': '/home/runner/work/wads/wads', 'JAVA_HOME_11_X64': '/usr/lib/jvm/temurin-11-jdk-amd64', 'JAVA_HOME_25_X64': '/usr/lib/jvm/temurin-25-jdk-amd64', 'PROJECT_NAME': 'wads', 'PKG_CONFIG_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig', 'GITHUB_PATH': '/home/runner/work/_temp/_runner_file_commands/add_path_b845af42-3363-429e-9134-dba5992f2d11', 'GITHUB_ACTION': '_\_i2mint_epythet', 'JAVA_HOME': '/usr/lib/jvm/temurin-25-jdk-amd64', 'GITHUB_RUN_NUMBER': '1110', 'RUNNER_NAME': 'GitHub Actions 1000050063', 'GRADLE_HOME': '/usr/share/gradle-9.9.4', 'GITHUB_REPOSITORY_OWNER_ID': '47563785', 'ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE': '/opt/actionarchivecache', 'XDG_CONFIG_HOME': '/home/runner/.config', 'Python_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'MEMORY_PRESSURE_WRITE': 'c29tZSAyMDAwMDAgMjAwMDAwMAA=', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE': '1', 'ANT_HOME': '/usr/share/ant', 'GITHUB_TRIGGERING_ACTOR': 'thorwhalen', 'pythonLocation': '/opt/hostedtoolcache/Python/3.12.16/x64', 'GITHUB_REF_TYPE': 'branch', 'HOMEBREW_CLEANUP_PERIODIC_FULL_DAYS': '3650', 'ACTIONS_RUNNER_RETURN_JOB_RESULT_FOR_HOSTED': '1', 'ANDROID_NDK': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'BOOTSTRAP_HASKELL_NONINTERACTIVE': '1', 'PWD': '/home/runner/work/wads/wads', 'PIPX_BIN_DIR': '/opt/pipx_bin', 'LOGNAME': 'runner', 'GITHUB_ARTIFACTS_LIST': '/home/runner/work/_temp/_runner_file_commands/artifacts_list_b845af42-3363-429e-9134-dba5992f2d11', 'GITHUB_REPOSITORY_ID': '302777703', 'GITHUB_ACTIONS': 'true', 'USE_BAZEL_FALLBACK_VERSION': 'silent:', 'ANDROID_NDK_LATEST_HOME': '/usr/local/lib/android/sdk/ndk/30.0.16248370', 'SYSTEMD_EXEC_PID': '2049', 'GITHUB_SHA': '3b496c50375fe89cd858f45db3889b9d88d94399', 'GITHUB_WORKFLOW_REF': 'i2mint/wads/.github/workflows/ci.yml@refs/heads/master', 'POWERSHELL_DISTRIBUTION_CHANNEL': 'GitHub-Actions-Linux', 'RUNNER_ENVIRONMENT': 'github-hosted', 'DOTNET_MULTILEVEL_LOOKUP': '0', 'GOROOT_1_27_X64': '/opt/hostedtoolcache/go/1.27.5/x64', 'GITHUB_REF': 'refs/heads/master', 'RUNNER_OS': 'Linux', 'GITHUB_REF_PROTECTED': 'false', 'HOME': '/home/runner', 'GITHUB_API_URL': 'https://api.github.com', 'LANG': 'C.UTF-8', 'GOROOT_1_25_X64': '/opt/hostedtoolcache/go/1.25.14/x64', 'RUNNER_TRACKING_ID': 'github_23a99eab-2894-4f20-b5ac-4d76924a5aff', 'RUNNER_ARCH': 'X64', 'MEMORY_PRESSURE_WATCH': '/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.pressure', 'RUNNER_TEMP': '/home/runner/work/_temp', 'GITHUB_STATE': '/home/runner/work/_temp/_runner_file_commands/save_state_b845af42-3363-429e-9134-dba5992f2d11', 'EDGEWEBDRIVER': '/usr/local/share/edge_driver', 'JAVA_HOME_21_X64': '/usr/lib/jvm/temurin-21-jdk-amd64', 'GITHUB_ENV': '/home/runner/work/_temp/_runner_file_commands/set_env_b845af42-3363-429e-9134-dba5992f2d11', 'GITHUB_EVENT_PATH': '/home/runner/work/_temp/_github_workflow/event.json', 'INVOCATION_ID': '1f1d67d1a34d4f0bbeebf67887ad8538', 'GITHUB_EVENT_NAME': 'push', 'GITHUB_RUN_ID': '52139730966', 'JAVA_HOME_17_X64': '/usr/lib/jvm/temurin-17-jdk-amd64', 'ANDROID_NDK_HOME': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_STEP_SUMMARY': '/home/runner/work/_temp/_runner_file_commands/step_summary_b845af42-3363-429e-9134-dba5992f2d11', 'HOMEBREW_NO_AUTO_UPDATE': '1', 'GITHUB_ACTOR': 'thorwhalen', 'NVM_DIR': '/home/runner/.nvm', 'SGX_AESM_ADDR': '1', 'GITHUB_RUN_ATTEMPT': '1', 'ANDROID_HOME': '/usr/local/lib/android/sdk', 'GITHUB_GRAPHQL_URL': 'https://api.github.com/graphql', 'ACCEPT_EULA': 'Y', 'USER': 'runner', 'PSModulePath': '/root/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/microsoft/powershell/7/Modules:/usr/share/az_15.6.1', 'GITHUB_ACTION_PATH': '/home/runner/work/_actions/i2mint/epythet/master/actions/publish-github-pages', 'GITHUB_SERVER_URL': 'https://github.com', 'PIPX_HOME': '/opt/pipx', 'GECKOWEBDRIVER': '/usr/local/share/gecko_driver', 'CHROMEWEBDRIVER': '/usr/local/share/chromedriver-linux64', 'SHLVL': '1', 'ANDROID_SDK_ROOT': '/usr/local/lib/android/sdk', 'VCPKG_INSTALLATION_ROOT': '/usr/local/share/vcpkg', 'GITHUB_ACTOR_ID': '1906276', 'ACTIONS_ORCHESTRATION_ID': 'f08042e1-bc3e-8696-b958-0e7cb5f89b89.ci.github-pages._\_default', 'RUNNER_TOOL_CACHE': '/opt/hostedtoolcache', 'ImageVersion': '20261214.36.1', 'Python3_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'DOTNET_NOLOGO': '1', 'GITHUB_ARTIFACTS': '/home/runner/work/_temp/_runner_file_commands/artifacts_b845af42-3363-429e-9134-dba5992f2d11', 'GITHUB_WORKFLOW_SHA': '3b496c50375fe89cd858f45db3889b9d88d94399', 'GITHUB_REF_NAME': 'master', 'GITHUB_JOB': 'github-pages', 'LD_LIBRARY_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib:/opt/hostedtoolcache/Python/3.11.18/x64/lib', 'XDG_RUNTIME_DIR': '/run/user/1001', 'AZURE_EXTENSION_DIR': '/opt/az/azcliextensions', 'GOROOT_1_26_X64': '/opt/hostedtoolcache/go/1.26.12/x64', 'GITHUB_REPOSITORY': 'i2mint/wads', 'Python2_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'CHROME_BIN': '/usr/bin/google-chrome', 'ANDROID_NDK_ROOT': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_RETENTION_DAYS': '90', 'JOURNAL_STREAM': '10:11263', 'RUNNER_WORKSPACE': '/home/runner/work/wads', 'GITHUB_ACTION_REPOSITORY': '', 'HCA_CLOUD_PROVIDER': 'azure', 'PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/bin:/opt/hostedtoolcache/Python/3.12.16/x64:/opt/hostedtoolcache/Python/3.11.18/x64/bin:/opt/hostedtoolcache/Python/3.11.18/x64:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin', 'GITHUB_BASE_REF': '', 'GHCUP_INSTALL_BASE_PREFIX': '/usr/local', 'CI': 'true', 'SWIFT_PATH': '/usr/share/swift/usr/bin', 'ImageOS': 'ubuntu26', 'GITHUB_REPOSITORY_OWNER': 'i2mint', 'GITHUB_HEAD_REF': '', 'GITHUB_ACTION_REF': '', 'ENABLE_RUNNER_TRACING': 'true', 'GITHUB_WORKFLOW': 'Continuous Integration', 'DEBIAN_FRONTEND': 'noninteractive', 'GITHUB_OUTPUT': '/home/runner/work/_temp/_runner_file_commands/set_output_b845af42-3363-429e-9134-dba5992f2d11', 'AGENT_TOOLSDIRECTORY': '/opt/hostedtoolcache', '_': '/opt/hostedtoolcache/Python/3.12.16/x64/bin/epythet', 'EPYTHET_PROJECT_DIR': '/home/runner/work/wads/wads', 'EPYTHET_OVERRIDES': '{"api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"]}', 'EPYTHET_BUILD_INFO': '{"schema_version": 1, "built_at": "2026-12-27T16:49:19Z", "package": {"name": "wads", "version": "0.2.147", "display_name": "wads", "source": "pyproject.toml"}, "git": {"available": true, "commit": "3b496c50375fe89cd858f45db3889b9d88d94399", "short_commit": "3b496c5", "branch": "master", "tags": [], "dirty": false, "remote_url": "https://github.com/i2mint/wads", "commit_url": "https://github.com/i2mint/wads/commit/3b496c50375fe89cd858f45db3889b9d88d94399", "error": null}, "ci": {"provider": "github", "repository": "i2mint/wads", "sha": "3b496c50375fe89cd858f45db3889b9d88d94399", "sha_in_history": true, "ref": "refs/heads/master", "ref_name": "master", "run_id": "52139730966", "run_url": "https://github.com/i2mint/wads/actions/runs/52139730966", "server_url": "https://github.com"}, "tools": {"epythet": "0.2.32", "sphinx": "9.1.1", "docutils": "0.22.4", "python": "3.12.16"}, "config": {"theme": "auto", "html_theme": "furo", "accent": "#00648f", "mode": "auto", "api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"], "agent_outputs": true, "aggregates": ["md"], "ai_artifacts": true, "provenance": true, "docs_dir": "docsrc"}, "site": {"modules_documented": null, "objects_documented": null}, "pypi": {"checked": true, "latest": "0.2.147", "relation": "same", "error": null}, "reproduce": "git clone https://github.com/i2mint/wads && cd wads\\\\ngit checkout 3b496c50375fe89cd858f45db3889b9d88d94399\\\\npip install \\\\"epythet==0.2.32\\\\"\\\\nepythet quickstart . --ignore tests/ scrap/ examples/", "warnings": [], "alignment": {"aligned": true, "notes": []}}', 'DOCUTILSCONFIG': '/home/runner/work/wads/wads/docsrc/docutils.conf', 'SPHINX_LLM_SUMMARY_EXTRA_BODY': '{"reasoning_effort": "none"}'}))
 
 Whether this process is a step of a workflow run.
 
@@ -9082,7 +9139,7 @@ Whether this process is a step of a workflow run.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### wads.repo_visibility.repository_visibility(environ=environ({'SHELL': '/bin/bash', 'SELENIUM_JAR_PATH': '/usr/share/java/selenium-server.jar', 'GITHUB_WORKSPACE': '/home/runner/work/wads/wads', 'JAVA_HOME_11_X64': '/usr/lib/jvm/temurin-11-jdk-amd64', 'JAVA_HOME_25_X64': '/usr/lib/jvm/temurin-25-jdk-amd64', 'PROJECT_NAME': 'wads', 'PKG_CONFIG_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig', 'GITHUB_PATH': '/home/runner/work/_temp/_runner_file_commands/add_path_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_ACTION': '_\_i2mint_epythet', 'JAVA_HOME': '/usr/lib/jvm/temurin-25-jdk-amd64', 'GITHUB_RUN_NUMBER': '1106', 'RUNNER_NAME': 'GitHub Actions 1000050028', 'GRADLE_HOME': '/usr/share/gradle-9.9.4', 'GITHUB_REPOSITORY_OWNER_ID': '47563785', 'ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE': '/opt/actionarchivecache', 'XDG_CONFIG_HOME': '/home/runner/.config', 'Python_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'MEMORY_PRESSURE_WRITE': 'c29tZSAyMDAwMDAgMjAwMDAwMAA=', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE': '1', 'ANT_HOME': '/usr/share/ant', 'GITHUB_TRIGGERING_ACTOR': 'thorwhalen', 'pythonLocation': '/opt/hostedtoolcache/Python/3.12.16/x64', 'GITHUB_REF_TYPE': 'branch', 'HOMEBREW_CLEANUP_PERIODIC_FULL_DAYS': '3650', 'ACTIONS_RUNNER_RETURN_JOB_RESULT_FOR_HOSTED': '1', 'ANDROID_NDK': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'BOOTSTRAP_HASKELL_NONINTERACTIVE': '1', 'PWD': '/home/runner/work/wads/wads', 'PIPX_BIN_DIR': '/opt/pipx_bin', 'LOGNAME': 'runner', 'GITHUB_ARTIFACTS_LIST': '/home/runner/work/_temp/_runner_file_commands/artifacts_list_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_REPOSITORY_ID': '302777703', 'GITHUB_ACTIONS': 'true', 'USE_BAZEL_FALLBACK_VERSION': 'silent:', 'ANDROID_NDK_LATEST_HOME': '/usr/local/lib/android/sdk/ndk/30.0.16248370', 'SYSTEMD_EXEC_PID': '1987', 'GITHUB_SHA': '87eb5ecf6c930137efdc514a01eeeb33640a5e15', 'GITHUB_WORKFLOW_REF': 'i2mint/wads/.github/workflows/ci.yml@refs/heads/master', 'POWERSHELL_DISTRIBUTION_CHANNEL': 'GitHub-Actions-Linux', 'RUNNER_ENVIRONMENT': 'github-hosted', 'DOTNET_MULTILEVEL_LOOKUP': '0', 'GOROOT_1_27_X64': '/opt/hostedtoolcache/go/1.27.5/x64', 'GITHUB_REF': 'refs/heads/master', 'RUNNER_OS': 'Linux', 'GITHUB_REF_PROTECTED': 'false', 'HOME': '/home/runner', 'GITHUB_API_URL': 'https://api.github.com', 'LANG': 'C.UTF-8', 'GOROOT_1_25_X64': '/opt/hostedtoolcache/go/1.25.14/x64', 'RUNNER_TRACKING_ID': 'github_cc6b1bdc-c937-4250-ab5a-9e6aa82a6d1f', 'RUNNER_ARCH': 'X64', 'MEMORY_PRESSURE_WATCH': '/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.pressure', 'RUNNER_TEMP': '/home/runner/work/_temp', 'GITHUB_STATE': '/home/runner/work/_temp/_runner_file_commands/save_state_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'EDGEWEBDRIVER': '/usr/local/share/edge_driver', 'JAVA_HOME_21_X64': '/usr/lib/jvm/temurin-21-jdk-amd64', 'GITHUB_ENV': '/home/runner/work/_temp/_runner_file_commands/set_env_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_EVENT_PATH': '/home/runner/work/_temp/_github_workflow/event.json', 'INVOCATION_ID': 'dc77bee44f3a4ee0801b152b300b85c3', 'GITHUB_EVENT_NAME': 'push', 'GITHUB_RUN_ID': '52135314772', 'JAVA_HOME_17_X64': '/usr/lib/jvm/temurin-17-jdk-amd64', 'ANDROID_NDK_HOME': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_STEP_SUMMARY': '/home/runner/work/_temp/_runner_file_commands/step_summary_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'HOMEBREW_NO_AUTO_UPDATE': '1', 'GITHUB_ACTOR': 'thorwhalen', 'NVM_DIR': '/home/runner/.nvm', 'SGX_AESM_ADDR': '1', 'GITHUB_RUN_ATTEMPT': '1', 'ANDROID_HOME': '/usr/local/lib/android/sdk', 'GITHUB_GRAPHQL_URL': 'https://api.github.com/graphql', 'ACCEPT_EULA': 'Y', 'USER': 'runner', 'PSModulePath': '/root/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/microsoft/powershell/7/Modules:/usr/share/az_15.6.1', 'GITHUB_ACTION_PATH': '/home/runner/work/_actions/i2mint/epythet/master/actions/publish-github-pages', 'GITHUB_SERVER_URL': 'https://github.com', 'PIPX_HOME': '/opt/pipx', 'GECKOWEBDRIVER': '/usr/local/share/gecko_driver', 'CHROMEWEBDRIVER': '/usr/local/share/chromedriver-linux64', 'SHLVL': '1', 'ANDROID_SDK_ROOT': '/usr/local/lib/android/sdk', 'VCPKG_INSTALLATION_ROOT': '/usr/local/share/vcpkg', 'GITHUB_ACTOR_ID': '1906276', 'ACTIONS_ORCHESTRATION_ID': 'e1ae5e26-52b8-81cb-9080-9b2bdccdbaf1.ci.github-pages._\_default', 'RUNNER_TOOL_CACHE': '/opt/hostedtoolcache', 'ImageVersion': '20261214.36.1', 'Python3_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'DOTNET_NOLOGO': '1', 'GITHUB_ARTIFACTS': '/home/runner/work/_temp/_runner_file_commands/artifacts_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'GITHUB_WORKFLOW_SHA': '87eb5ecf6c930137efdc514a01eeeb33640a5e15', 'GITHUB_REF_NAME': 'master', 'GITHUB_JOB': 'github-pages', 'LD_LIBRARY_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib:/opt/hostedtoolcache/Python/3.11.18/x64/lib', 'XDG_RUNTIME_DIR': '/run/user/1001', 'AZURE_EXTENSION_DIR': '/opt/az/azcliextensions', 'GOROOT_1_26_X64': '/opt/hostedtoolcache/go/1.26.12/x64', 'GITHUB_REPOSITORY': 'i2mint/wads', 'Python2_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'CHROME_BIN': '/usr/bin/google-chrome', 'ANDROID_NDK_ROOT': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_RETENTION_DAYS': '90', 'JOURNAL_STREAM': '10:13094', 'RUNNER_WORKSPACE': '/home/runner/work/wads', 'GITHUB_ACTION_REPOSITORY': '', 'HCA_CLOUD_PROVIDER': 'azure', 'PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/bin:/opt/hostedtoolcache/Python/3.12.16/x64:/opt/hostedtoolcache/Python/3.11.18/x64/bin:/opt/hostedtoolcache/Python/3.11.18/x64:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin', 'GITHUB_BASE_REF': '', 'GHCUP_INSTALL_BASE_PREFIX': '/usr/local', 'CI': 'true', 'SWIFT_PATH': '/usr/share/swift/usr/bin', 'ImageOS': 'ubuntu26', 'GITHUB_REPOSITORY_OWNER': 'i2mint', 'GITHUB_HEAD_REF': '', 'GITHUB_ACTION_REF': '', 'ENABLE_RUNNER_TRACING': 'true', 'GITHUB_WORKFLOW': 'Continuous Integration', 'DEBIAN_FRONTEND': 'noninteractive', 'GITHUB_OUTPUT': '/home/runner/work/_temp/_runner_file_commands/set_output_f00272e5-f2e7-40cc-ad93-b77d9e585fff', 'AGENT_TOOLSDIRECTORY': '/opt/hostedtoolcache', '_': '/opt/hostedtoolcache/Python/3.12.16/x64/bin/epythet', 'EPYTHET_PROJECT_DIR': '/home/runner/work/wads/wads', 'EPYTHET_OVERRIDES': '{"api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"]}', 'EPYTHET_BUILD_INFO': '{"schema_version": 1, "built_at": "2026-12-27T16:15:29Z", "package": {"name": "wads", "version": "0.2.146", "display_name": "wads", "source": "pyproject.toml"}, "git": {"available": true, "commit": "87eb5ecf6c930137efdc514a01eeeb33640a5e15", "short_commit": "87eb5ec", "branch": "master", "tags": [], "dirty": false, "remote_url": "https://github.com/i2mint/wads", "commit_url": "https://github.com/i2mint/wads/commit/87eb5ecf6c930137efdc514a01eeeb33640a5e15", "error": null}, "ci": {"provider": "github", "repository": "i2mint/wads", "sha": "87eb5ecf6c930137efdc514a01eeeb33640a5e15", "sha_in_history": true, "ref": "refs/heads/master", "ref_name": "master", "run_id": "52135314772", "run_url": "https://github.com/i2mint/wads/actions/runs/52135314772", "server_url": "https://github.com"}, "tools": {"epythet": "0.2.32", "sphinx": "9.1.1", "docutils": "0.22.4", "python": "3.12.16"}, "config": {"theme": "auto", "html_theme": "furo", "accent": "#00648f", "mode": "auto", "api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"], "agent_outputs": true, "aggregates": ["md"], "ai_artifacts": true, "provenance": true, "docs_dir": "docsrc"}, "site": {"modules_documented": null, "objects_documented": null}, "pypi": {"checked": true, "latest": "0.2.147", "relation": "behind", "error": null}, "reproduce": "git clone https://github.com/i2mint/wads && cd wads\\\\ngit checkout 87eb5ecf6c930137efdc514a01eeeb33640a5e15\\\\npip install \\\\"epythet==0.2.32\\\\"\\\\nepythet quickstart . --ignore tests/ scrap/ examples/", "warnings": [], "alignment": {"aligned": false, "notes": ["The documented version (0.2.146) is behind the latest release on PyPI (0.2.147): \`pip install wads\` gives newer code than these docs describe."]}}', 'DOCUTILSCONFIG': '/home/runner/work/wads/wads/docsrc/docutils.conf', 'SPHINX_LLM_SUMMARY_EXTRA_BODY': '{"reasoning_effort": "none"}'}), `*`, token='', read_live=None)
+### wads.repo_visibility.repository_visibility(environ=environ({'SHELL': '/bin/bash', 'SELENIUM_JAR_PATH': '/usr/share/java/selenium-server.jar', 'GITHUB_WORKSPACE': '/home/runner/work/wads/wads', 'JAVA_HOME_11_X64': '/usr/lib/jvm/temurin-11-jdk-amd64', 'JAVA_HOME_25_X64': '/usr/lib/jvm/temurin-25-jdk-amd64', 'PROJECT_NAME': 'wads', 'PKG_CONFIG_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig', 'GITHUB_PATH': '/home/runner/work/_temp/_runner_file_commands/add_path_b845af42-3363-429e-9134-dba5992f2d11', 'GITHUB_ACTION': '_\_i2mint_epythet', 'JAVA_HOME': '/usr/lib/jvm/temurin-25-jdk-amd64', 'GITHUB_RUN_NUMBER': '1110', 'RUNNER_NAME': 'GitHub Actions 1000050063', 'GRADLE_HOME': '/usr/share/gradle-9.9.4', 'GITHUB_REPOSITORY_OWNER_ID': '47563785', 'ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE': '/opt/actionarchivecache', 'XDG_CONFIG_HOME': '/home/runner/.config', 'Python_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'MEMORY_PRESSURE_WRITE': 'c29tZSAyMDAwMDAgMjAwMDAwMAA=', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE': '1', 'ANT_HOME': '/usr/share/ant', 'GITHUB_TRIGGERING_ACTOR': 'thorwhalen', 'pythonLocation': '/opt/hostedtoolcache/Python/3.12.16/x64', 'GITHUB_REF_TYPE': 'branch', 'HOMEBREW_CLEANUP_PERIODIC_FULL_DAYS': '3650', 'ACTIONS_RUNNER_RETURN_JOB_RESULT_FOR_HOSTED': '1', 'ANDROID_NDK': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'BOOTSTRAP_HASKELL_NONINTERACTIVE': '1', 'PWD': '/home/runner/work/wads/wads', 'PIPX_BIN_DIR': '/opt/pipx_bin', 'LOGNAME': 'runner', 'GITHUB_ARTIFACTS_LIST': '/home/runner/work/_temp/_runner_file_commands/artifacts_list_b845af42-3363-429e-9134-dba5992f2d11', 'GITHUB_REPOSITORY_ID': '302777703', 'GITHUB_ACTIONS': 'true', 'USE_BAZEL_FALLBACK_VERSION': 'silent:', 'ANDROID_NDK_LATEST_HOME': '/usr/local/lib/android/sdk/ndk/30.0.16248370', 'SYSTEMD_EXEC_PID': '2049', 'GITHUB_SHA': '3b496c50375fe89cd858f45db3889b9d88d94399', 'GITHUB_WORKFLOW_REF': 'i2mint/wads/.github/workflows/ci.yml@refs/heads/master', 'POWERSHELL_DISTRIBUTION_CHANNEL': 'GitHub-Actions-Linux', 'RUNNER_ENVIRONMENT': 'github-hosted', 'DOTNET_MULTILEVEL_LOOKUP': '0', 'GOROOT_1_27_X64': '/opt/hostedtoolcache/go/1.27.5/x64', 'GITHUB_REF': 'refs/heads/master', 'RUNNER_OS': 'Linux', 'GITHUB_REF_PROTECTED': 'false', 'HOME': '/home/runner', 'GITHUB_API_URL': 'https://api.github.com', 'LANG': 'C.UTF-8', 'GOROOT_1_25_X64': '/opt/hostedtoolcache/go/1.25.14/x64', 'RUNNER_TRACKING_ID': 'github_23a99eab-2894-4f20-b5ac-4d76924a5aff', 'RUNNER_ARCH': 'X64', 'MEMORY_PRESSURE_WATCH': '/sys/fs/cgroup/system.slice/hosted-compute-agent.service/memory.pressure', 'RUNNER_TEMP': '/home/runner/work/_temp', 'GITHUB_STATE': '/home/runner/work/_temp/_runner_file_commands/save_state_b845af42-3363-429e-9134-dba5992f2d11', 'EDGEWEBDRIVER': '/usr/local/share/edge_driver', 'JAVA_HOME_21_X64': '/usr/lib/jvm/temurin-21-jdk-amd64', 'GITHUB_ENV': '/home/runner/work/_temp/_runner_file_commands/set_env_b845af42-3363-429e-9134-dba5992f2d11', 'GITHUB_EVENT_PATH': '/home/runner/work/_temp/_github_workflow/event.json', 'INVOCATION_ID': '1f1d67d1a34d4f0bbeebf67887ad8538', 'GITHUB_EVENT_NAME': 'push', 'GITHUB_RUN_ID': '52139730966', 'JAVA_HOME_17_X64': '/usr/lib/jvm/temurin-17-jdk-amd64', 'ANDROID_NDK_HOME': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_STEP_SUMMARY': '/home/runner/work/_temp/_runner_file_commands/step_summary_b845af42-3363-429e-9134-dba5992f2d11', 'HOMEBREW_NO_AUTO_UPDATE': '1', 'GITHUB_ACTOR': 'thorwhalen', 'NVM_DIR': '/home/runner/.nvm', 'SGX_AESM_ADDR': '1', 'GITHUB_RUN_ATTEMPT': '1', 'ANDROID_HOME': '/usr/local/lib/android/sdk', 'GITHUB_GRAPHQL_URL': 'https://api.github.com/graphql', 'ACCEPT_EULA': 'Y', 'USER': 'runner', 'PSModulePath': '/root/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/microsoft/powershell/7/Modules:/usr/share/az_15.6.1', 'GITHUB_ACTION_PATH': '/home/runner/work/_actions/i2mint/epythet/master/actions/publish-github-pages', 'GITHUB_SERVER_URL': 'https://github.com', 'PIPX_HOME': '/opt/pipx', 'GECKOWEBDRIVER': '/usr/local/share/gecko_driver', 'CHROMEWEBDRIVER': '/usr/local/share/chromedriver-linux64', 'SHLVL': '1', 'ANDROID_SDK_ROOT': '/usr/local/lib/android/sdk', 'VCPKG_INSTALLATION_ROOT': '/usr/local/share/vcpkg', 'GITHUB_ACTOR_ID': '1906276', 'ACTIONS_ORCHESTRATION_ID': 'f08042e1-bc3e-8696-b958-0e7cb5f89b89.ci.github-pages._\_default', 'RUNNER_TOOL_CACHE': '/opt/hostedtoolcache', 'ImageVersion': '20261214.36.1', 'Python3_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'DOTNET_NOLOGO': '1', 'GITHUB_ARTIFACTS': '/home/runner/work/_temp/_runner_file_commands/artifacts_b845af42-3363-429e-9134-dba5992f2d11', 'GITHUB_WORKFLOW_SHA': '3b496c50375fe89cd858f45db3889b9d88d94399', 'GITHUB_REF_NAME': 'master', 'GITHUB_JOB': 'github-pages', 'LD_LIBRARY_PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/lib:/opt/hostedtoolcache/Python/3.11.18/x64/lib', 'XDG_RUNTIME_DIR': '/run/user/1001', 'AZURE_EXTENSION_DIR': '/opt/az/azcliextensions', 'GOROOT_1_26_X64': '/opt/hostedtoolcache/go/1.26.12/x64', 'GITHUB_REPOSITORY': 'i2mint/wads', 'Python2_ROOT_DIR': '/opt/hostedtoolcache/Python/3.12.16/x64', 'CHROME_BIN': '/usr/bin/google-chrome', 'ANDROID_NDK_ROOT': '/usr/local/lib/android/sdk/ndk/27.3.13750724', 'GITHUB_RETENTION_DAYS': '90', 'JOURNAL_STREAM': '10:11263', 'RUNNER_WORKSPACE': '/home/runner/work/wads', 'GITHUB_ACTION_REPOSITORY': '', 'HCA_CLOUD_PROVIDER': 'azure', 'PATH': '/opt/hostedtoolcache/Python/3.12.16/x64/bin:/opt/hostedtoolcache/Python/3.12.16/x64:/opt/hostedtoolcache/Python/3.11.18/x64/bin:/opt/hostedtoolcache/Python/3.11.18/x64:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin', 'GITHUB_BASE_REF': '', 'GHCUP_INSTALL_BASE_PREFIX': '/usr/local', 'CI': 'true', 'SWIFT_PATH': '/usr/share/swift/usr/bin', 'ImageOS': 'ubuntu26', 'GITHUB_REPOSITORY_OWNER': 'i2mint', 'GITHUB_HEAD_REF': '', 'GITHUB_ACTION_REF': '', 'ENABLE_RUNNER_TRACING': 'true', 'GITHUB_WORKFLOW': 'Continuous Integration', 'DEBIAN_FRONTEND': 'noninteractive', 'GITHUB_OUTPUT': '/home/runner/work/_temp/_runner_file_commands/set_output_b845af42-3363-429e-9134-dba5992f2d11', 'AGENT_TOOLSDIRECTORY': '/opt/hostedtoolcache', '_': '/opt/hostedtoolcache/Python/3.12.16/x64/bin/epythet', 'EPYTHET_PROJECT_DIR': '/home/runner/work/wads/wads', 'EPYTHET_OVERRIDES': '{"api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"]}', 'EPYTHET_BUILD_INFO': '{"schema_version": 1, "built_at": "2026-12-27T16:49:19Z", "package": {"name": "wads", "version": "0.2.147", "display_name": "wads", "source": "pyproject.toml"}, "git": {"available": true, "commit": "3b496c50375fe89cd858f45db3889b9d88d94399", "short_commit": "3b496c5", "branch": "master", "tags": [], "dirty": false, "remote_url": "https://github.com/i2mint/wads", "commit_url": "https://github.com/i2mint/wads/commit/3b496c50375fe89cd858f45db3889b9d88d94399", "error": null}, "ci": {"provider": "github", "repository": "i2mint/wads", "sha": "3b496c50375fe89cd858f45db3889b9d88d94399", "sha_in_history": true, "ref": "refs/heads/master", "ref_name": "master", "run_id": "52139730966", "run_url": "https://github.com/i2mint/wads/actions/runs/52139730966", "server_url": "https://github.com"}, "tools": {"epythet": "0.2.32", "sphinx": "9.1.1", "docutils": "0.22.4", "python": "3.12.16"}, "config": {"theme": "auto", "html_theme": "furo", "accent": "#00648f", "mode": "auto", "api_generator": "autosummary", "ignore": ["tests/", "scrap/", "examples/"], "agent_outputs": true, "aggregates": ["md"], "ai_artifacts": true, "provenance": true, "docs_dir": "docsrc"}, "site": {"modules_documented": null, "objects_documented": null}, "pypi": {"checked": true, "latest": "0.2.147", "relation": "same", "error": null}, "reproduce": "git clone https://github.com/i2mint/wads && cd wads\\\\ngit checkout 3b496c50375fe89cd858f45db3889b9d88d94399\\\\npip install \\\\"epythet==0.2.32\\\\"\\\\nepythet quickstart . --ignore tests/ scrap/ examples/", "warnings": [], "alignment": {"aligned": true, "notes": []}}', 'DOCUTILSCONFIG': '/home/runner/work/wads/wads/docsrc/docutils.conf', 'SPHINX_LLM_SUMMARY_EXTRA_BODY': '{"reasoning_effort": "none"}'}), `*`, token='', read_live=None)
 
 `PUBLIC`, `PRIVATE` or `UNKNOWN`, for the run `environ` describes.
 
@@ -9117,6 +9174,15 @@ Public only when nothing in it says otherwise; an “internal” repository is p
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+### wads.repo_visibility.visibility_on_github(repo, `*`, token='', api_url='https://api.github.com')
+
+The visibility of `repo` (`OWNER/NAME`) now, as GitHub’s API tells it.
+
+Without a `token` a public repository is seen, and any other is `UNKNOWN`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 
 # _autosummary/wads.scripts.html.md
 
@@ -9145,6 +9211,7 @@ Available scripts:
 | [`validate_ci_env`](_autosummary/wads.scripts.validate_ci_env.html.md#module-wads.scripts.validate_ci_env)                   | CI Environment Validation Script                                                             |
 | [`cargo_test_args`](_autosummary/wads.scripts.cargo_test_args.html.md#module-wads.scripts.cargo_test_args)                   | Print the `cargo test` arguments for a maturin package (issue #166).                         |
 | [`export_ci_env`](_autosummary/wads.scripts.export_ci_env.html.md#module-wads.scripts.export_ci_env)                       | Export the pyproject-declared CI environment to `$GITHUB_ENV`.                               |
+| [`may_release`](_autosummary/wads.scripts.may_release.html.md#module-wads.scripts.may_release)                           | Refuse an upload to a public index from a repository that did not ask for one.               |
 | [`npm_publish_guard`](_autosummary/wads.scripts.npm_publish_guard.html.md#module-wads.scripts.npm_publish_guard)               | Refuse an npm publish that would reuse the previous PyPI release's number (i2mint/wads#210). |
 | [`plan_subpackages`](_autosummary/wads.scripts.plan_subpackages.html.md#module-wads.scripts.plan_subpackages)                 | Decide which subpackages release now (`[[tool.wads.ci.packages]]`, i2mint/wads#220).         |
 | [`pytest_doctest_flags`](_autosummary/wads.scripts.pytest_doctest_flags.html.md#module-wads.scripts.pytest_doctest_flags)         | Print the `-o doctest_optionflags=...` pytest argument CI should add, if any.                |
@@ -9272,19 +9339,19 @@ Environment:
 
 ### Functions
 
-| [`docs_site_here`](_autosummary/wads.scripts.read_ci_config.html.md#wads.scripts.read_ci_config.docs_site_here)(config)                      | `(enabled, why)` of `CIConfig.docs_site` for the repository of this run.    |
+| [`decided_here`](_autosummary/wads.scripts.read_ci_config.html.md#wads.scripts.read_ci_config.decided_here)(decide, visibility)            | `decide(visibility)`, a `(verdict, why)`, for the repository of this run.   |
 |----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
 | [`main`](_autosummary/wads.scripts.read_ci_config.html.md#wads.scripts.read_ci_config.main)()                                      | Main entry point.                                                           |
 | [`pinned_runs_matrix_include`](_autosummary/wads.scripts.read_ci_config.html.md#wads.scripts.read_ci_config.pinned_runs_matrix_include)(config)          | The validation matrix's `include` entries, one per pinned run (issue #189). |
 | [`read_and_export_ci_config`](_autosummary/wads.scripts.read_ci_config.html.md#wads.scripts.read_ci_config.read_and_export_ci_config)([pyproject_path]) | Read CI configuration and export to GitHub Actions.                         |
 
-### wads.scripts.read_ci_config.docs_site_here(config)
+### wads.scripts.read_ci_config.decided_here(decide, visibility)
 
-`(enabled, why)` of `CIConfig.docs_site` for the repository of this run.
+`decide(visibility)`, a `(verdict, why)`, for the repository of this run.
 
-The visibility is asked for only when the answer depends on it. Outside a workflow run
-nothing is published and there is no repository to ask about: `pyproject.toml` alone
-answers.
+`visibility` is a function, called only when the answer depends on it. Outside a
+workflow run nothing is published and there is no repository to ask about:
+`pyproject.toml` alone answers.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
@@ -9628,6 +9695,35 @@ works, and required-validation reports any name that failed to resolve):
 >>> merge_transported_secrets({"WADS_CI_SECRETS_JSON": "not json", "A": "x"})
 {'A': 'x'}
 ```
+
+
+# _autosummary/wads.scripts.may_release.html.md
+
+# wads.scripts.may_release
+
+Refuse an upload to a public index from a repository that did not ask for one.
+
+A release on PyPI or crates.io can be read by anybody. The setup job of a workflow decides
+whether to release (`CIConfig.release`), but its answer may be old by the time of the
+upload: jobs queue, and a re-run of one job keeps the answers of an earlier attempt. So the
+upload actions ask again, with this script, right before they upload.
+
+It passes when the repository is public now, or when the `pyproject.toml` at its root says
+`enabled = true` under `[tool.wads.ci.publish]`. Run as `may_release.py [ROOT]`.
+Standard library only.
+
+### Functions
+
+| `main`([root])                                                  |                                                                        |
+|-----------------------------------------------------------------|------------------------------------------------------------------------|
+| [`says_yes`](_autosummary/wads.scripts.may_release.html.md#wads.scripts.may_release.says_yes)(root) | Whether `pyproject.toml` in `root` says `enabled = true` for releases. |
+
+### wads.scripts.may_release.says_yes(root)
+
+Whether `pyproject.toml` in `root` says `enabled = true` for releases.
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
 
 # _autosummary/wads.scripts.npm_publish_guard.html.md
@@ -11358,6 +11454,10 @@ release; with `[tool.wads.ci.publish].enabled = false` only the publish
 marker cuts one; in on-demand trigger mode only the deploy marker does, or
 the run-ci marker when `run_ci_publishes` is on.
 
+The repository’s visibility is not asked for: a missing `enabled` counts as a yes,
+also where CI takes it for a no (`CIConfig.release`). Such a repository says
+`enabled = false`.
+
 ```pycon
 >>> pypi_release_expected({}, "Fix a typo")
 True
@@ -11768,18 +11868,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 16:15 UTC** from commit 87eb5ec on branch master, for **wads 0.2.146** (from pyproject.toml).
+This documentation was built on **2026-12-27 16:49 UTC** from commit 3b496c5 on branch master, for **wads 0.2.147** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.2.146) is behind the latest release on PyPI (0.2.147): `pip install wads` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 87eb5ecf6c930137efdc514a01eeeb33640a5e15 |
+| Commit              | 3b496c50375fe89cd858f45db3889b9d88d94399 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -11790,9 +11888,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 52135314772                                                                   |
+| Run          | 52139730966                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 87eb5ecf6c930137efdc514a01eeeb33640a5e15 (in the history of the built commit) |
+| Event commit | 3b496c50375fe89cd858f45db3889b9d88d94399 (in the history of the built commit) |
 
 ## Tools
 
@@ -11817,13 +11915,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.2.147, newer than the documented version (0.2.146).
+Latest release: 0.2.147, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 87eb5ecf6c930137efdc514a01eeeb33640a5e15
+git checkout 3b496c50375fe89cd858f45db3889b9d88d94399
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -241,6 +241,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.validate_ci_env.html">wads.scripts.validate_ci_env</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.cargo_test_args.html">wads.scripts.cargo_test_args</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.export_ci_env.html">wads.scripts.export_ci_env</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.may_release.html">wads.scripts.may_release</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.npm_publish_guard.html">wads.scripts.npm_publish_guard</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.plan_subpackages.html">wads.scripts.plan_subpackages</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.pytest_doctest_flags.html">wads.scripts.pytest_doctest_flags</a></li>
@@ -352,7 +353,11 @@
 <span class="c1">#: What wads' reusable npm workflows publish when the caller passes no ``package-dir``.</span>
 <span class="n">WADS_REUSABLE_DEFAULT_DIR</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"npm-ci.yml"</span><span class="p">:</span> <span class="s2">"js"</span><span class="p">,</span> <span class="s2">"npm-ci-monorepo.yml"</span><span class="p">:</span> <span class="s2">"."</span><span class="p">}</span>
 <span class="n">_WADS_REUSABLE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"i2mint/wads/\.github/workflows/(npm-ci[\w-]*\.yml)"</span><span class="p">)</span>
-<span class="n">_GITHUB_REMOTE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"github\.com[:/]([^/\s]+)/([^/\s]+?)(?:\.git)?\s*$"</span><span class="p">)</span>
+<span class="n">_GITHUB_REMOTE_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s2">"^\s*(?:(?:https?|ssh|git)://)?(?:[^@/\s]+@)?(?:www\.|ssh\.)?github\.com"</span>
+    <span class="sa">r</span><span class="s2">"(?::\d+/|[:/])/?([^/\s]+)/([^/\s]+?)(?:\.git)?/?\s*$"</span><span class="p">,</span>
+    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="n">_SPLIT_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s*(?:&amp;&amp;|\|\||;|\|)\s*"</span><span class="p">)</span>
 <span class="n">_NPM_NAME_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^(@[a-z0-9~][a-z0-9._~-]*/)?[a-z0-9~][a-z0-9._~-]*$"</span><span class="p">)</span>
 <span class="n">_REPO_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"</span><span class="p">)</span>
@@ -1209,11 +1214,20 @@
 <span class="sd">    'i2mint/wads'</span>
 <span class="sd">    """</span>
     <span class="n">result</span> <span class="o">=</span> <span class="n">run</span><span class="p">([</span><span class="s2">"git"</span><span class="p">,</span> <span class="s2">"-C"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">repo_dir</span><span class="p">),</span> <span class="s2">"remote"</span><span class="p">,</span> <span class="s2">"get-url"</span><span class="p">,</span> <span class="s2">"origin"</span><span class="p">])</span>
-    <span class="n">match</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">_GITHUB_REMOTE_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">stdout</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span>
-        <span class="k">else</span> <span class="kc">None</span>
-    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">slug_of_remote</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">stdout</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span> <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="slug_of_remote">
+<a class="viewcode-back" href="../../_autosummary/wads.npm_trust.html#wads.npm_trust.slug_of_remote">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">slug_of_remote</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``owner/name`` of a github.com remote address, None for any other.</span>
+
+<span class="sd">    &gt;&gt;&gt; slug_of_remote("ssh://git@github.com:22/i2mint/wads.git")</span>
+<span class="sd">    'i2mint/wads'</span>
+<span class="sd">    &gt;&gt;&gt; slug_of_remote("https://example.com/github.com/i2mint/wads")</span>
+<span class="sd">    """</span>
+    <span class="n">match</span> <span class="o">=</span> <span class="n">_GITHUB_REMOTE_RE</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
     <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">match</span> <span class="k">else</span> <span class="kc">None</span></div>
 
 
@@ -1565,7 +1579,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=af440a9c"></script>
+</div><script src="../../_static/documentation_options.js?v=06047efa"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

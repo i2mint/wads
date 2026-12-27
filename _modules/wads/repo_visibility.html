@@ -241,6 +241,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.validate_ci_env.html">wads.scripts.validate_ci_env</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.cargo_test_args.html">wads.scripts.cargo_test_args</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.export_ci_env.html">wads.scripts.export_ci_env</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.may_release.html">wads.scripts.may_release</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.npm_publish_guard.html">wads.scripts.npm_publish_guard</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.plan_subpackages.html">wads.scripts.plan_subpackages</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../_autosummary/wads.scripts.pytest_doctest_flags.html">wads.scripts.pytest_doctest_flags</a></li>
@@ -328,6 +329,7 @@
 <span class="n">PRIVATE</span> <span class="o">=</span> <span class="s2">"private"</span>
 <span class="n">UNKNOWN</span> <span class="o">=</span> <span class="s2">"unknown"</span>
 
+<span class="n">API_URL</span> <span class="o">=</span> <span class="s2">"https://api.github.com"</span>
 <span class="n">LIVE_ATTEMPTS</span> <span class="o">=</span> <span class="mi">3</span>
 <span class="n">LIVE_TIMEOUT_SEC</span> <span class="o">=</span> <span class="mi">10</span>
 <span class="n">LIVE_PAUSE_SEC</span> <span class="o">=</span> <span class="mi">2</span>
@@ -417,14 +419,22 @@
     <span class="n">repo</span> <span class="o">=</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GITHUB_REPOSITORY"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">repo</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">UNKNOWN</span>
-    <span class="n">api</span> <span class="o">=</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GITHUB_API_URL"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"https://api.github.com"</span>
-    <span class="n">request</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span>
-        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">api</span><span class="si">}</span><span class="s2">/repos/</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-        <span class="n">headers</span><span class="o">=</span><span class="p">{</span>
-            <span class="s2">"Authorization"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-            <span class="s2">"Accept"</span><span class="p">:</span> <span class="s2">"application/vnd.github+json"</span><span class="p">,</span>
-        <span class="p">},</span>
+    <span class="k">return</span> <span class="n">visibility_on_github</span><span class="p">(</span>
+        <span class="n">repo</span><span class="p">,</span> <span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">,</span> <span class="n">api_url</span><span class="o">=</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GITHUB_API_URL"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">API_URL</span>
     <span class="p">)</span>
+
+
+<div class="viewcode-block" id="visibility_on_github">
+<a class="viewcode-back" href="../../_autosummary/wads.repo_visibility.html#wads.repo_visibility.visibility_on_github">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">visibility_on_github</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">token</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">api_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">API_URL</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The visibility of ``repo`` (``OWNER/NAME``) now, as GitHub's API tells it.</span>
+
+<span class="sd">    Without a ``token`` a public repository is seen, and any other is :data:`UNKNOWN`.</span>
+<span class="sd">    """</span>
+    <span class="n">headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Accept"</span><span class="p">:</span> <span class="s2">"application/vnd.github+json"</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">token</span><span class="p">:</span>
+        <span class="n">headers</span><span class="p">[</span><span class="s2">"Authorization"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">request</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">api_url</span><span class="si">}</span><span class="s2">/repos/</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">LIVE_ATTEMPTS</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">attempt</span><span class="p">:</span>
             <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">LIVE_PAUSE_SEC</span><span class="p">)</span>
@@ -436,7 +446,8 @@
                 <span class="k">return</span> <span class="n">UNKNOWN</span>
         <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="n">http</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">HTTPException</span><span class="p">):</span>
             <span class="k">pass</span>  <span class="c1"># no answer, or one cut short</span>
-    <span class="k">return</span> <span class="n">UNKNOWN</span>
+    <span class="k">return</span> <span class="n">UNKNOWN</span></div>
+
 </pre></div>
         </article>
       </div>
@@ -465,7 +476,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=af440a9c"></script>
+</div><script src="../../_static/documentation_options.js?v=06047efa"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

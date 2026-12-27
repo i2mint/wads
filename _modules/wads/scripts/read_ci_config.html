@@ -241,6 +241,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../_autosummary/wads.scripts.validate_ci_env.html">wads.scripts.validate_ci_env</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../_autosummary/wads.scripts.cargo_test_args.html">wads.scripts.cargo_test_args</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../_autosummary/wads.scripts.export_ci_env.html">wads.scripts.export_ci_env</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../_autosummary/wads.scripts.may_release.html">wads.scripts.may_release</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../_autosummary/wads.scripts.npm_publish_guard.html">wads.scripts.npm_publish_guard</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../_autosummary/wads.scripts.plan_subpackages.html">wads.scripts.plan_subpackages</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../_autosummary/wads.scripts.pytest_doctest_flags.html">wads.scripts.pytest_doctest_flags</a></li>
@@ -313,8 +314,10 @@
 <span class="sd">    GITHUB_STEP_SUMMARY - Path to GitHub Actions step summary file</span>
 <span class="sd">"""</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">secrets</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -407,30 +410,54 @@
 
 
 
-<div class="viewcode-block" id="docs_site_here">
-<a class="viewcode-back" href="../../../_autosummary/wads.scripts.read_ci_config.html#wads.scripts.read_ci_config.docs_site_here">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">docs_site_here</span><span class="p">(</span><span class="n">config</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""``(enabled, why)`` of ``CIConfig.docs_site`` for the repository of this run.</span>
+<div class="viewcode-block" id="decided_here">
+<a class="viewcode-back" href="../../../_autosummary/wads.scripts.read_ci_config.html#wads.scripts.read_ci_config.decided_here">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">decided_here</span><span class="p">(</span><span class="n">decide</span><span class="p">,</span> <span class="n">visibility</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``decide(visibility)``, a ``(verdict, why)``, for the repository of this run.</span>
 
-<span class="sd">    The visibility is asked for only when the answer depends on it. Outside a workflow run</span>
-<span class="sd">    nothing is published and there is no repository to ask about: ``pyproject.toml`` alone</span>
-<span class="sd">    answers.</span>
+<span class="sd">    ``visibility`` is a function, called only when the answer depends on it. Outside a</span>
+<span class="sd">    workflow run nothing is published and there is no repository to ask about:</span>
+<span class="sd">    ``pyproject.toml`` alone answers.</span>
 <span class="sd">    """</span>
-    <span class="n">visibility</span> <span class="o">=</span> <span class="n">load_wads_module</span><span class="p">(</span><span class="s2">"repo_visibility"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">visibility</span><span class="o">.</span><span class="n">in_github_actions</span><span class="p">():</span>
-        <span class="k">return</span> <span class="n">config</span><span class="o">.</span><span class="n">docs_site</span><span class="p">(</span><span class="n">visibility</span><span class="o">.</span><span class="n">PUBLIC</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"not in a workflow run"</span>
-    <span class="n">enabled</span><span class="p">,</span> <span class="n">why</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">docs_site</span><span class="p">(</span><span class="n">visibility</span><span class="o">.</span><span class="n">PRIVATE</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">enabled</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">config</span><span class="o">.</span><span class="n">docs_site</span><span class="p">(</span><span class="n">visibility</span><span class="o">.</span><span class="n">PUBLIC</span><span class="p">)[</span><span class="mi">0</span><span class="p">]:</span>
-        <span class="k">return</span> <span class="n">enabled</span><span class="p">,</span> <span class="n">why</span>
+    <span class="n">known</span> <span class="o">=</span> <span class="n">load_wads_module</span><span class="p">(</span><span class="s2">"repo_visibility"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">known</span><span class="o">.</span><span class="n">in_github_actions</span><span class="p">():</span>
+        <span class="k">return</span> <span class="n">decide</span><span class="p">(</span><span class="n">known</span><span class="o">.</span><span class="n">PUBLIC</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"not in a workflow run"</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">a_yes_everywhere</span> <span class="o">:=</span> <span class="n">decide</span><span class="p">(</span><span class="n">known</span><span class="o">.</span><span class="n">PRIVATE</span><span class="p">))[</span><span class="mi">0</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">a_yes_everywhere</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">a_no_everywhere</span> <span class="o">:=</span> <span class="n">decide</span><span class="p">(</span><span class="n">known</span><span class="o">.</span><span class="n">PUBLIC</span><span class="p">))[</span><span class="mi">0</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">a_no_everywhere</span>
+    <span class="k">return</span> <span class="n">decide</span><span class="p">(</span><span class="n">visibility</span><span class="p">())</span></div>
+
+
+
+<span class="nd">@functools</span><span class="o">.</span><span class="n">lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_visibility_now</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">known</span> <span class="o">=</span> <span class="n">load_wads_module</span><span class="p">(</span><span class="s2">"repo_visibility"</span><span class="p">)</span>
     <span class="n">token</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"WADS_VISIBILITY_TOKEN"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-    <span class="n">known</span> <span class="o">=</span> <span class="n">visibility</span><span class="o">.</span><span class="n">repository_visibility</span><span class="p">(</span><span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">known</span> <span class="o">==</span> <span class="n">visibility</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">:</span>
+    <span class="n">now</span> <span class="o">=</span> <span class="n">known</span><span class="o">.</span><span class="n">repository_visibility</span><span class="p">(</span><span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">now</span> <span class="o">==</span> <span class="n">known</span><span class="o">.</span><span class="n">UNKNOWN</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">(</span>
             <span class="s2">"::warning title=Repository visibility::It could not be read, so this run "</span>
-            <span class="s2">"takes the repository for a private one. If it is public, run it again."</span>
+            <span class="s2">"takes the repository for a private one: no docs site and no release, unless "</span>
+            <span class="s2">"pyproject.toml asks for them. If the repository is public, run it again."</span>
         <span class="p">)</span>
-    <span class="k">return</span> <span class="n">config</span><span class="o">.</span><span class="n">docs_site</span><span class="p">(</span><span class="n">known</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">now</span>
 
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_publish_marker_here</span><span class="p">(</span><span class="n">config</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The marker that releases a commit here. Where none does, words nobody can write in</span>
+<span class="sd">    a commit subject: the workflows ask ``contains(subject, marker)``, which is true of an</span>
+<span class="sd">    empty marker."""</span>
+    <span class="n">marker</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">publish_marker</span>  <span class="c1"># validated wherever this runs</span>
+    <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">release</span><span class="p">(</span><span class="s2">"private"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">marker</span>  <span class="c1"># released in any repository: nothing to ask</span>
+    <span class="n">kept</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">decided_here</span><span class="p">(</span>
+        <span class="k">lambda</span> <span class="n">visibility</span><span class="p">:</span> <span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">release_marker</span><span class="p">(</span><span class="n">visibility</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+        <span class="n">_visibility_now</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">kept</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">marker</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"no marker releases this repository </span><span class="si">{</span><span class="n">secrets</span><span class="o">.</span><span class="n">token_hex</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
 
 
 <div class="viewcode-block" id="read_and_export_ci_config">
@@ -456,6 +483,7 @@
 
         <span class="c1"># Read configuration</span>
         <span class="n">config</span> <span class="o">=</span> <span class="n">read_ci_config</span><span class="p">(</span><span class="n">pyproject_path</span><span class="p">)</span>
+        <span class="n">_visibility_now</span><span class="o">.</span><span class="n">cache_clear</span><span class="p">()</span>  <span class="c1"># one reading per run of this function</span>
 
         <span class="c1"># Export as outputs and environment variables</span>
 
@@ -531,7 +559,7 @@
         <span class="n">_set_output</span><span class="p">(</span><span class="s2">"ruff-enabled"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">is_ruff_enabled</span><span class="p">())</span>
         <span class="n">_set_output</span><span class="p">(</span><span class="s2">"black-enabled"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">is_black_enabled</span><span class="p">())</span>
         <span class="n">_set_output</span><span class="p">(</span><span class="s2">"mypy-enabled"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">is_mypy_enabled</span><span class="p">())</span>
-        <span class="n">docs_enabled</span><span class="p">,</span> <span class="n">docs_why</span> <span class="o">=</span> <span class="n">docs_site_here</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+        <span class="n">docs_enabled</span><span class="p">,</span> <span class="n">docs_why</span> <span class="o">=</span> <span class="n">decided_here</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">docs_site</span><span class="p">,</span> <span class="n">_visibility_now</span><span class="p">)</span>
         <span class="n">_set_output</span><span class="p">(</span><span class="s2">"docs-enabled"</span><span class="p">,</span> <span class="n">docs_enabled</span><span class="p">)</span>
 
         <span class="c1"># Licence perimeter gate. Opt-in (default false) so adding it to the</span>
@@ -539,9 +567,10 @@
         <span class="n">_set_output</span><span class="p">(</span><span class="s2">"licence-enabled"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">licence_enabled</span><span class="p">)</span>
 
         <span class="c1"># Publish gate + commit-message markers (consumed by the publish job)</span>
-        <span class="n">_set_output</span><span class="p">(</span><span class="s2">"publish-enabled"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">publish_enabled</span><span class="p">)</span>
+        <span class="n">publish_enabled</span><span class="p">,</span> <span class="n">publish_why</span> <span class="o">=</span> <span class="n">decided_here</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">release</span><span class="p">,</span> <span class="n">_visibility_now</span><span class="p">)</span>
+        <span class="n">_set_output</span><span class="p">(</span><span class="s2">"publish-enabled"</span><span class="p">,</span> <span class="n">publish_enabled</span><span class="p">)</span>
         <span class="n">_set_output</span><span class="p">(</span><span class="s2">"skip-ci-marker"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">publish_skip_ci_marker</span><span class="p">)</span>
-        <span class="n">_set_output</span><span class="p">(</span><span class="s2">"publish-marker"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">publish_marker</span><span class="p">)</span>
+        <span class="n">_set_output</span><span class="p">(</span><span class="s2">"publish-marker"</span><span class="p">,</span> <span class="n">_publish_marker_here</span><span class="p">(</span><span class="n">config</span><span class="p">))</span>
         <span class="n">_set_output</span><span class="p">(</span><span class="s2">"skip-publish-marker"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">publish_skip_publish_marker</span><span class="p">)</span>
         <span class="n">_set_output</span><span class="p">(</span><span class="s2">"skip-pages-marker"</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">docs_skip_marker</span><span class="p">)</span>
 
@@ -669,6 +698,8 @@
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Python versions: </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">python_versions</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Coverage: </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">coverage_enabled</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Test on Windows: </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">test_on_windows</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">release_verdict</span> <span class="o">=</span> <span class="s2">"on"</span> <span class="k">if</span> <span class="n">publish_enabled</span> <span class="k">else</span> <span class="s2">"off"</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Release to PyPI: </span><span class="si">{</span><span class="n">release_verdict</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">publish_why</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
         <span class="n">docs_verdict</span> <span class="o">=</span> <span class="s2">"published"</span> <span class="k">if</span> <span class="n">docs_enabled</span> <span class="k">else</span> <span class="s2">"not published"</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Docs site: </span><span class="si">{</span><span class="n">docs_verdict</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">docs_why</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
 
@@ -681,6 +712,7 @@
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">"- **Python Versions:** </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">python_versions</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">"- **Coverage Enabled:** </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">coverage_enabled</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">"- **Test on Windows:** </span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">test_on_windows</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+                <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">"- **Release to PyPI:** </span><span class="si">{</span><span class="n">release_verdict</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">publish_why</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">"- **Docs site:** </span><span class="si">{</span><span class="n">docs_verdict</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">docs_why</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
 
@@ -752,7 +784,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=af440a9c"></script>
+</div><script src="../../../_static/documentation_options.js?v=06047efa"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

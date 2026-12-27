@@ -35,6 +35,7 @@ wads.npm\_trust
       run_npm_trust
       select
       shared_packages
+      slug_of_remote
       subprocess_run
       survey
       trust_command

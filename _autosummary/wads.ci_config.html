@@ -244,6 +244,7 @@
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.validate_ci_env.html">wads.scripts.validate_ci_env</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.cargo_test_args.html">wads.scripts.cargo_test_args</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.export_ci_env.html">wads.scripts.export_ci_env</a></li>
+<li class="toctree-l4"><a class="reference internal" href="wads.scripts.may_release.html">wads.scripts.may_release</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.npm_publish_guard.html">wads.scripts.npm_publish_guard</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.plan_subpackages.html">wads.scripts.plan_subpackages</a></li>
 <li class="toctree-l4"><a class="reference internal" href="wads.scripts.pytest_doctest_flags.html">wads.scripts.pytest_doctest_flags</a></li>
@@ -1056,7 +1057,7 @@ the workflow, which compares its text, reads it as false.</p>
 <dd><p>Commit-subject substring that forces publishing.</p>
 <p>Used when publishing is disabled: a commit whose <em>subject line</em> (the
 first line of its message) contains this marker still runs the publish
-job. Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;[publish]&quot;</span></code>.</p>
+job, in a public repository (<a class="reference internal" href="#wads.ci_config.CIConfig.release_marker" title="wads.ci_config.CIConfig.release_marker"><code class="xref py py-meth docutils literal notranslate"><span class="pre">release_marker()</span></code></a>). Defaults to <code class="docutils literal notranslate"><span class="pre">&quot;[publish]&quot;</span></code>.</p>
 </dd></dl>
 
 <dl class="py property">
@@ -1126,6 +1127,45 @@ subpackage whose <code class="docutils literal notranslate"><span class="pre">py
 <dt class="sig sig-object py" id="wads.ci_config.CIConfig.quality_config">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">quality_config</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a></span><a class="headerlink" href="#wads.ci_config.CIConfig.quality_config" title="Link to this definition">¶</a></dt>
 <dd><p>Get code quality tool configuration.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="wads.ci_config.CIConfig.release">
+<span class="sig-name descname"><span class="pre">release</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">visibility</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#CIConfig.release"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.CIConfig.release" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(released,</span> <span class="pre">why)</span></code>: whether CI releases a repository that is <code class="docutils literal notranslate"><span class="pre">visibility</span></code>
+(<code class="docutils literal notranslate"><span class="pre">&quot;public&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;private&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;unknown&quot;</span></code>; see <a class="reference internal" href="wads.repo_visibility.html#module-wads.repo_visibility" title="wads.repo_visibility"><code class="xref py py-mod docutils literal notranslate"><span class="pre">wads.repo_visibility</span></code></a>).</p>
+<p>A release on PyPI is public even when its repository is not, so outside a public
+repository a missing <code class="docutils literal notranslate"><span class="pre">enabled</span></code> means no. <code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">true</span></code> is a yes everywhere.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">CIConfig</span><span class="p">({})</span><span class="o">.</span><span class="n">release</span><span class="p">(</span><span class="s2">"public"</span><span class="p">)</span>
+<span class="go">(True, 'the repository is public')</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">CIConfig</span><span class="p">({})</span><span class="o">.</span><span class="n">release</span><span class="p">(</span><span class="s2">"private"</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">CIConfig</span><span class="p">({})</span><span class="o">.</span><span class="n">release</span><span class="p">(</span><span class="s2">"unknown"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="go">(False, False)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">asked</span> <span class="o">=</span> <span class="n">CIConfig</span><span class="p">({</span><span class="s2">"tool"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"wads"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"ci"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"publish"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"enabled"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}}}}})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">asked</span><span class="o">.</span><span class="n">release</span><span class="p">(</span><span class="s2">"private"</span><span class="p">)</span>
+<span class="go">(True, 'its pyproject.toml says enabled = true under [tool.wads.ci.publish]')</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="wads.ci_config.CIConfig.release_marker">
+<span class="sig-name descname"><span class="pre">release_marker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">visibility</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/ci_config.html#CIConfig.release_marker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.ci_config.CIConfig.release_marker" title="Link to this definition">¶</a></dt>
+<dd><p><a class="reference internal" href="#wads.ci_config.CIConfig.publish_marker" title="wads.ci_config.CIConfig.publish_marker"><code class="xref py py-attr docutils literal notranslate"><span class="pre">publish_marker</span></code></a> in a public repository; None, no marker, in any other:
+there only <code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">true</span></code> releases, never the words of a commit subject.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">CIConfig</span><span class="p">({})</span><span class="o">.</span><span class="n">release_marker</span><span class="p">(</span><span class="s2">"public"</span><span class="p">),</span> <span class="n">CIConfig</span><span class="p">({})</span><span class="o">.</span><span class="n">release_marker</span><span class="p">(</span><span class="s2">"private"</span><span class="p">)</span>
+<span class="go">('[publish]', None)</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
@@ -1795,6 +1835,8 @@ indirectly still warns); with no workflow files at all there is nothing to judge
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.pytest_args"><code class="docutils literal notranslate"><span class="pre">CIConfig.pytest_args</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.python_versions"><code class="docutils literal notranslate"><span class="pre">CIConfig.python_versions</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.quality_config"><code class="docutils literal notranslate"><span class="pre">CIConfig.quality_config</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.CIConfig.release"><code class="docutils literal notranslate"><span class="pre">CIConfig.release()</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.CIConfig.release_marker"><code class="docutils literal notranslate"><span class="pre">CIConfig.release_marker()</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.run_ci_marker"><code class="docutils literal notranslate"><span class="pre">CIConfig.run_ci_marker</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.run_ci_publishes"><code class="docutils literal notranslate"><span class="pre">CIConfig.run_ci_publishes</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.stub_secret_names"><code class="docutils literal notranslate"><span class="pre">CIConfig.stub_secret_names()</span></code></a></li>
@@ -1850,7 +1892,7 @@ indirectly still warns); with no workflow files at all there is nothing to judge
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=af440a9c"></script>
+</div><script src="../_static/documentation_options.js?v=06047efa"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

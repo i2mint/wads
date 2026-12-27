@@ -18,19 +18,19 @@ Environment:
 
 ### Functions
 
-| [`docs_site_here`](#wads.scripts.read_ci_config.docs_site_here)(config)                      | `(enabled, why)` of `CIConfig.docs_site` for the repository of this run.    |
+| [`decided_here`](#wads.scripts.read_ci_config.decided_here)(decide, visibility)            | `decide(visibility)`, a `(verdict, why)`, for the repository of this run.   |
 |----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
 | [`main`](#wads.scripts.read_ci_config.main)()                                      | Main entry point.                                                           |
 | [`pinned_runs_matrix_include`](#wads.scripts.read_ci_config.pinned_runs_matrix_include)(config)          | The validation matrix's `include` entries, one per pinned run (issue #189). |
 | [`read_and_export_ci_config`](#wads.scripts.read_ci_config.read_and_export_ci_config)([pyproject_path]) | Read CI configuration and export to GitHub Actions.                         |
 
-### wads.scripts.read_ci_config.docs_site_here(config)
+### wads.scripts.read_ci_config.decided_here(decide, visibility)
 
-`(enabled, why)` of `CIConfig.docs_site` for the repository of this run.
+`decide(visibility)`, a `(verdict, why)`, for the repository of this run.
 
-The visibility is asked for only when the answer depends on it. Outside a workflow run
-nothing is published and there is no repository to ask about: `pyproject.toml` alone
-answers.
+`visibility` is a function, called only when the answer depends on it. Outside a
+workflow run nothing is published and there is no repository to ask about:
+`pyproject.toml` alone answers.
 
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
