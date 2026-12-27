@@ -1,4 +1,4 @@
-> built 2026-12-27 09:46 UTC from 43526cc (master) · wads 0.2.144. Details: build_info.json
+> built 2026-12-27 11:10 UTC from 2cccfa2 (master) · wads 0.2.145. Details: build_info.json
 
 # index.html.md
 
@@ -496,7 +496,16 @@ exclude_paths = ["examples", "scrap"]        # Paths to exclude
 test_on_windows = true                       # Run Windows tests
 windows_blocking = false                     # true = a failing Windows leg reddens the run
 job_timeout_minutes = 60                     # validation jobs stop after this (GitHub's default is 6 h)
+package_doctests = false                     # true = also collect the package's own directory
+# test_timeout_seconds = 300                 # a test that takes longer fails (unset: no limit)
 ```
+
+`package_doctests = true` is for a repo whose `testpaths` names only `tests`: CI runs `pytest --doctest-modules` with no path, so there the package’s own doctests never run, and CI is green without them (the setup job warns about it). With it, CI collects the package’s directory next to what `testpaths` names, and gives each test a time limit through [`pytest-timeout`](https://pypi.org/project/pytest-timeout/), which it installs: `test_timeout_seconds`, else the limit in your pytest settings, else 300 (a `--timeout` in `pytest_args` wins). Your own `doctest_optionflags` are used, as always.
+
+- A doctest that hangs then fails, and the others still run; on Windows the run stops there. What swallows the interruption (a bare `except:`, a thread pool that waits for its workers), a thread that keeps the process alive, or a module that hangs when it is imported is stopped by `job_timeout_minutes` only.
+- Every module of the package gets imported. Try it with `wads ci-local` first; to leave a module out, add it to `exclude_paths`, next to the entries you have.
+- The setup job fails with the reason where the setting could not work, for example when `pytest_args` names paths itself. Then name the package there, and set `test_timeout_seconds`, which also works alone.
+- A pinned run with its own `pytest_args` keeps to those. The legacy 2025 template supports neither setting.
 
 `job_timeout_minutes` (default 60) bounds the Linux validation matrix and the Windows job, so a stalled step (an apt mirror crawling, a hung test) fails within the hour instead of holding a runner for GitHub’s default six hours.
 
@@ -1448,16 +1457,19 @@ settings in CI workflow files.
 
 ### Module Attributes
 
-| [`DFLT_JOB_TIMEOUT_MINUTES`](_autosummary/wads.ci_config.html.md#wads.ci_config.DFLT_JOB_TIMEOUT_MINUTES)   | Minutes a validation job (Linux matrix, Windows) may run before GitHub kills it.                                                                   |
-|-----------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`PINNED_RUN_NAME_RE`](_autosummary/wads.ci_config.html.md#wads.ci_config.PINNED_RUN_NAME_RE)         | it names a CI check and a `wads ci-local` venv directory.                                                                                          |
-| [`PINNED_PYTHON_VERSION_RE`](_autosummary/wads.ci_config.html.md#wads.ci_config.PINNED_PYTHON_VERSION_RE)   | What a pinned run's `python_version` may contain (`3.11`, `3.13t`, `pypy3.10`): it reaches `setup-python-uv`, `uv venv --python` and a check name. |
-| [`DFLT_DEPLOY_MARKER`](_autosummary/wads.ci_config.html.md#wads.ci_config.DFLT_DEPLOY_MARKER)         | validation, then the publish / Pages jobs.                                                                                                         |
-| [`TRIGGER_LEVELS`](_autosummary/wads.ci_config.html.md#wads.ci_config.TRIGGER_LEVELS)             | The levels a manual run (or `wads ci-local --level`) can ask for.                                                                                  |
-| [`DFLT_SKIP_PUBLISH_MARKER`](_autosummary/wads.ci_config.html.md#wads.ci_config.DFLT_SKIP_PUBLISH_MARKER)   | each suppresses one side-effecting job and nothing else.                                                                                           |
-| [`IGNORED_COMMAND_KEYS`](_autosummary/wads.ci_config.html.md#wads.ci_config.IGNORED_COMMAND_KEYS)       | `[tool.wads.ci.commands]` keys the reusable workflow never runs (issue #228): `pre_test` / `post_test` run (#203); these do not.                   |
-| [`CI_TABLE_SECTIONS`](_autosummary/wads.ci_config.html.md#wads.ci_config.CI_TABLE_SECTIONS)          | `[tool.wads.ci]` sections that must be tables (the properties read them with `.get`), checked once at construction so a typo names its key (#301). |
-| [`CI_NESTED_TABLES`](_autosummary/wads.ci_config.html.md#wads.ci_config.CI_NESTED_TABLES)           | Nested tables of those sections that the properties also read with `.get`.                                                                         |
+| [`DFLT_JOB_TIMEOUT_MINUTES`](_autosummary/wads.ci_config.html.md#wads.ci_config.DFLT_JOB_TIMEOUT_MINUTES)      | Minutes a validation job (Linux matrix, Windows) may run before GitHub kills it.                                                                                      |
+|--------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`DFLT_TEST_TIMEOUT_SECONDS`](_autosummary/wads.ci_config.html.md#wads.ci_config.DFLT_TEST_TIMEOUT_SECONDS)     | Seconds one test may take where `[tool.wads.ci.testing].package_doctests` is on and neither `test_timeout_seconds` nor pytest's own `timeout` setting says otherwise. |
+| [`PYTEST_FILES_BEFORE_PYPROJECT`](_autosummary/wads.ci_config.html.md#wads.ci_config.PYTEST_FILES_BEFORE_PYPROJECT) | pytest reads its settings from the first of these that exists, before pyproject.toml.                                                                                 |
+| [`PYTEST_FILES_AFTER_PYPROJECT`](_autosummary/wads.ci_config.html.md#wads.ci_config.PYTEST_FILES_AFTER_PYPROJECT)  |                                                                                                                                                                       |
+| [`PINNED_RUN_NAME_RE`](_autosummary/wads.ci_config.html.md#wads.ci_config.PINNED_RUN_NAME_RE)            | it names a CI check and a `wads ci-local` venv directory.                                                                                                             |
+| [`PINNED_PYTHON_VERSION_RE`](_autosummary/wads.ci_config.html.md#wads.ci_config.PINNED_PYTHON_VERSION_RE)      | What a pinned run's `python_version` may contain (`3.11`, `3.13t`, `pypy3.10`): it reaches `setup-python-uv`, `uv venv --python` and a check name.                    |
+| [`DFLT_DEPLOY_MARKER`](_autosummary/wads.ci_config.html.md#wads.ci_config.DFLT_DEPLOY_MARKER)            | validation, then the publish / Pages jobs.                                                                                                                            |
+| [`TRIGGER_LEVELS`](_autosummary/wads.ci_config.html.md#wads.ci_config.TRIGGER_LEVELS)                | The levels a manual run (or `wads ci-local --level`) can ask for.                                                                                                     |
+| [`DFLT_SKIP_PUBLISH_MARKER`](_autosummary/wads.ci_config.html.md#wads.ci_config.DFLT_SKIP_PUBLISH_MARKER)      | each suppresses one side-effecting job and nothing else.                                                                                                              |
+| [`IGNORED_COMMAND_KEYS`](_autosummary/wads.ci_config.html.md#wads.ci_config.IGNORED_COMMAND_KEYS)          | `[tool.wads.ci.commands]` keys the reusable workflow never runs (issue #228): `pre_test` / `post_test` run (#203); these do not.                                      |
+| [`CI_TABLE_SECTIONS`](_autosummary/wads.ci_config.html.md#wads.ci_config.CI_TABLE_SECTIONS)             | `[tool.wads.ci]` sections that must be tables (the properties read them with `.get`), checked once at construction so a typo names its key (#301).                    |
+| [`CI_NESTED_TABLES`](_autosummary/wads.ci_config.html.md#wads.ci_config.CI_NESTED_TABLES)              | Nested tables of those sections that the properties also read with `.get`.                                                                                            |
 
 ### Functions
 
@@ -1887,6 +1899,12 @@ Get system dependencies configuration from [tool.wads.ops.\*] sections.
 * **Returns:**
   Dictionary mapping dependency names to their configuration
 
+#### *property* package_doctests *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether CI also collects the package’s own directory (i2mint/wads#56).
+
+Off by default: CI then collects what `testpaths` names, and nothing else.
+
 #### *property* pinned_test_runs *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[PinnedTestRun](_autosummary/wads.ci_config.html.md#wads.ci_config.PinnedTestRun)]*
 
 Extra test legs with some dependencies pinned (`[[tool.wads.ci.testing.pinned]]`).
@@ -1995,7 +2013,22 @@ False
 
 #### *property* pytest_args *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
 
-Get pytest arguments.
+the repo’s `pytest_args`, after what its
+`package_doctests` and `test_timeout_seconds` add (nothing by default).
+
+Each one is a piece of shell text: CI joins them with spaces and evaluates them.
+`-p timeout` is what tells `run-tests-uv` to install `pytest-timeout`.
+
+```pycon
+>>> cfg = lambda t: CIConfig({"tool": {"wads": {"ci": {"testing": t}}}})
+>>> cfg({}).pytest_args
+['-v', '--tb=short']
+>>> cfg({"test_timeout_seconds": 60, "pytest_args": ["-x"]}).pytest_args
+['-p timeout', '--timeout=60', '-x']
+```
+
+* **Type:**
+  The pytest arguments
 
 #### *property* python_versions *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
 
@@ -2070,6 +2103,17 @@ Returns either:
 #### *property* test_on_windows *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
 
 Check if Windows testing is enabled.
+
+#### *property* test_timeout_seconds *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[int](https://docs.python.org/3/builtins/functions.html#int)]*
+
+unset.
+
+Unset, there is no limit, except with `package_doctests`: then the repo’s own
+(`timeout` or `--timeout` in its pytest settings), else
+[`DFLT_TEST_TIMEOUT_SECONDS`](_autosummary/wads.ci_config.html.md#wads.ci_config.DFLT_TEST_TIMEOUT_SECONDS).
+
+* **Type:**
+  Seconds one test may take before it fails (`pytest-timeout`); `None`
 
 #### *property* testing_config *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)*
 
@@ -2212,6 +2256,11 @@ read-ci-config’s wads is too old to emit them.
 * **Type:**
   Narrow skip markers (i2mint/wads#62)
 
+### wads.ci_config.DFLT_TEST_TIMEOUT_SECONDS *= 300*
+
+Seconds one test may take where `[tool.wads.ci.testing].package_doctests` is on and
+neither `test_timeout_seconds` nor pytest’s own `timeout` setting says otherwise.
+
 ### wads.ci_config.IGNORED_COMMAND_KEYS *= ('test', 'lint', 'format')*
 
 `[tool.wads.ci.commands]` keys the reusable workflow never runs (issue #228):
@@ -2229,6 +2278,14 @@ a `wads ci-local` venv directory.
 
 * **Type:**
   What a `[[tool.wads.ci.testing.pinned]]` name may contain
+
+### wads.ci_config.PYTEST_FILES_AFTER_PYPROJECT *= {'setup.cfg': 'tool:pytest', 'tox.ini': 'pytest'}*
+
+… and from these, by section, when pyproject.toml has no pytest settings.
+
+### wads.ci_config.PYTEST_FILES_BEFORE_PYPROJECT *= ('pytest.toml', '.pytest.toml', 'pytest.ini', '.pytest.ini')*
+
+pytest reads its settings from the first of these that exists, before pyproject.toml.
 
 ### *class* wads.ci_config.PinnedTestRun(name, requirements, pytest_args, python_version)
 
@@ -2269,7 +2326,8 @@ decides what is collected: with `testpaths = ["tests"]` the package’s own doct
 never run while CI stays green (i2mint/wads#56). Returns the package directories (as
 paths relative to *repo_dir*) that contain `>>>` lines but are neither named by a
 testpath nor below one. Empty when `testpaths` is unset (pytest then collects from the
-rootdir) or the package dir cannot be found.
+rootdir), with `[tool.wads.ci.testing].package_doctests` on, or when the package dir
+cannot be found.
 
 ```pycon
 >>> import tempfile, pathlib
@@ -11542,7 +11600,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-27 09:46 UTC** from commit 43526cc on branch master, for **wads 0.2.144** (from pyproject.toml).
+This documentation was built on **2026-12-27 11:10 UTC** from commit 2cccfa2 on branch master, for **wads 0.2.145** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11551,7 +11609,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 43526cc00fe67dd9503d9c9210fdc1c2ba543c48 |
+| Commit              | 2cccfa296630b4617c8c9fa903a131999fc57fd9 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -11562,9 +11620,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/wads                                                                   |
-| Run          | 52089634797                                                                   |
+| Run          | 52099145008                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 43526cc00fe67dd9503d9c9210fdc1c2ba543c48 (in the history of the built commit) |
+| Event commit | 2cccfa296630b4617c8c9fa903a131999fc57fd9 (in the history of the built commit) |
 
 ## Tools
 
@@ -11589,13 +11647,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.2.144, the same as the documented version.
+Latest release: 0.2.145, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout 43526cc00fe67dd9503d9c9210fdc1c2ba543c48
+git checkout 2cccfa296630b4617c8c9fa903a131999fc57fd9
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

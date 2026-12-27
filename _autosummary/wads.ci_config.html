@@ -317,28 +317,37 @@ settings in CI workflow files.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.DFLT_JOB_TIMEOUT_MINUTES" title="wads.ci_config.DFLT_JOB_TIMEOUT_MINUTES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_JOB_TIMEOUT_MINUTES</span></code></a></p></td>
 <td><p>Minutes a validation job (Linux matrix, Windows) may run before GitHub kills it.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.PINNED_RUN_NAME_RE" title="wads.ci_config.PINNED_RUN_NAME_RE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PINNED_RUN_NAME_RE</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.DFLT_TEST_TIMEOUT_SECONDS" title="wads.ci_config.DFLT_TEST_TIMEOUT_SECONDS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_TEST_TIMEOUT_SECONDS</span></code></a></p></td>
+<td><p>Seconds one test may take where <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.testing].package_doctests</span></code> is on and neither <code class="docutils literal notranslate"><span class="pre">test_timeout_seconds</span></code> nor pytest's own <code class="docutils literal notranslate"><span class="pre">timeout</span></code> setting says otherwise.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.PYTEST_FILES_BEFORE_PYPROJECT" title="wads.ci_config.PYTEST_FILES_BEFORE_PYPROJECT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PYTEST_FILES_BEFORE_PYPROJECT</span></code></a></p></td>
+<td><p>pytest reads its settings from the first of these that exists, before pyproject.toml.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.PYTEST_FILES_AFTER_PYPROJECT" title="wads.ci_config.PYTEST_FILES_AFTER_PYPROJECT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PYTEST_FILES_AFTER_PYPROJECT</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.PINNED_RUN_NAME_RE" title="wads.ci_config.PINNED_RUN_NAME_RE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PINNED_RUN_NAME_RE</span></code></a></p></td>
 <td><p>it names a CI check and a <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">ci-local</span></code> venv directory.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.PINNED_PYTHON_VERSION_RE" title="wads.ci_config.PINNED_PYTHON_VERSION_RE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PINNED_PYTHON_VERSION_RE</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.PINNED_PYTHON_VERSION_RE" title="wads.ci_config.PINNED_PYTHON_VERSION_RE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PINNED_PYTHON_VERSION_RE</span></code></a></p></td>
 <td><p>What a pinned run's <code class="docutils literal notranslate"><span class="pre">python_version</span></code> may contain (<code class="docutils literal notranslate"><span class="pre">3.11</span></code>, <code class="docutils literal notranslate"><span class="pre">3.13t</span></code>, <code class="docutils literal notranslate"><span class="pre">pypy3.10</span></code>): it reaches <code class="docutils literal notranslate"><span class="pre">setup-python-uv</span></code>, <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">venv</span> <span class="pre">--python</span></code> and a check name.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.DFLT_DEPLOY_MARKER" title="wads.ci_config.DFLT_DEPLOY_MARKER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_DEPLOY_MARKER</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.DFLT_DEPLOY_MARKER" title="wads.ci_config.DFLT_DEPLOY_MARKER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_DEPLOY_MARKER</span></code></a></p></td>
 <td><p>validation, then the publish / Pages jobs.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.TRIGGER_LEVELS" title="wads.ci_config.TRIGGER_LEVELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TRIGGER_LEVELS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.TRIGGER_LEVELS" title="wads.ci_config.TRIGGER_LEVELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TRIGGER_LEVELS</span></code></a></p></td>
 <td><p>The levels a manual run (or <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">ci-local</span> <span class="pre">--level</span></code>) can ask for.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.DFLT_SKIP_PUBLISH_MARKER" title="wads.ci_config.DFLT_SKIP_PUBLISH_MARKER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_SKIP_PUBLISH_MARKER</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.DFLT_SKIP_PUBLISH_MARKER" title="wads.ci_config.DFLT_SKIP_PUBLISH_MARKER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_SKIP_PUBLISH_MARKER</span></code></a></p></td>
 <td><p>each suppresses one side-effecting job and nothing else.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.IGNORED_COMMAND_KEYS" title="wads.ci_config.IGNORED_COMMAND_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IGNORED_COMMAND_KEYS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.IGNORED_COMMAND_KEYS" title="wads.ci_config.IGNORED_COMMAND_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IGNORED_COMMAND_KEYS</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.commands]</span></code> keys the reusable workflow never runs (issue #228): <code class="docutils literal notranslate"><span class="pre">pre_test</span></code> / <code class="docutils literal notranslate"><span class="pre">post_test</span></code> run (#203); these do not.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.CI_TABLE_SECTIONS" title="wads.ci_config.CI_TABLE_SECTIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CI_TABLE_SECTIONS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.CI_TABLE_SECTIONS" title="wads.ci_config.CI_TABLE_SECTIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CI_TABLE_SECTIONS</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">[tool.wads.ci]</span></code> sections that must be tables (the properties read them with <code class="docutils literal notranslate"><span class="pre">.get</span></code>), checked once at construction so a typo names its key (#301).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.ci_config.CI_NESTED_TABLES" title="wads.ci_config.CI_NESTED_TABLES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CI_NESTED_TABLES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.ci_config.CI_NESTED_TABLES" title="wads.ci_config.CI_NESTED_TABLES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CI_NESTED_TABLES</span></code></a></p></td>
 <td><p>Nested tables of those sections that the properties also read with <code class="docutils literal notranslate"><span class="pre">.get</span></code>.</p></td>
 </tr>
 </tbody>
@@ -926,6 +935,13 @@ resolved.</p>
 </dd></dl>
 
 <dl class="py property">
+<dt class="sig sig-object py" id="wads.ci_config.CIConfig.package_doctests">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">package_doctests</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#wads.ci_config.CIConfig.package_doctests" title="Link to this definition">¶</a></dt>
+<dd><p>Whether CI also collects the package’s own directory (i2mint/wads#56).</p>
+<p>Off by default: CI then collects what <code class="docutils literal notranslate"><span class="pre">testpaths</span></code> names, and nothing else.</p>
+</dd></dl>
+
+<dl class="py property">
 <dt class="sig sig-object py" id="wads.ci_config.CIConfig.pinned_test_runs">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">pinned_test_runs</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wads.ci_config.PinnedTestRun" title="wads.ci_config.PinnedTestRun"><span class="pre">PinnedTestRun</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#wads.ci_config.CIConfig.pinned_test_runs" title="Link to this definition">¶</a></dt>
 <dd><p>Extra test legs with some dependencies pinned (<code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.testing.pinned]]</span></code>).</p>
@@ -1037,7 +1053,22 @@ subpackage whose <code class="docutils literal notranslate"><span class="pre">py
 <dl class="py property">
 <dt class="sig sig-object py" id="wads.ci_config.CIConfig.pytest_args">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">pytest_args</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#wads.ci_config.CIConfig.pytest_args" title="Link to this definition">¶</a></dt>
-<dd><p>Get pytest arguments.</p>
+<dd><p>the repo’s <code class="docutils literal notranslate"><span class="pre">pytest_args</span></code>, after what its
+<code class="docutils literal notranslate"><span class="pre">package_doctests</span></code> and <code class="docutils literal notranslate"><span class="pre">test_timeout_seconds</span></code> add (nothing by default).</p>
+<p>Each one is a piece of shell text: CI joins them with spaces and evaluates them.
+<code class="docutils literal notranslate"><span class="pre">-p</span> <span class="pre">timeout</span></code> is what tells <code class="docutils literal notranslate"><span class="pre">run-tests-uv</span></code> to install <code class="docutils literal notranslate"><span class="pre">pytest-timeout</span></code>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">cfg</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">t</span><span class="p">:</span> <span class="n">CIConfig</span><span class="p">({</span><span class="s2">"tool"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"wads"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"ci"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"testing"</span><span class="p">:</span> <span class="n">t</span><span class="p">}}}})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">cfg</span><span class="p">({})</span><span class="o">.</span><span class="n">pytest_args</span>
+<span class="go">['-v', '--tb=short']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">cfg</span><span class="p">({</span><span class="s2">"test_timeout_seconds"</span><span class="p">:</span> <span class="mi">60</span><span class="p">,</span> <span class="s2">"pytest_args"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"-x"</span><span class="p">]})</span><span class="o">.</span><span class="n">pytest_args</span>
+<span class="go">['-p timeout', '--timeout=60', '-x']</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The pytest arguments</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
@@ -1124,6 +1155,20 @@ This property is maintained for backward compatibility with legacy format.</p>
 <dt class="sig sig-object py" id="wads.ci_config.CIConfig.test_on_windows">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">test_on_windows</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#wads.ci_config.CIConfig.test_on_windows" title="Link to this definition">¶</a></dt>
 <dd><p>Check if Windows testing is enabled.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="wads.ci_config.CIConfig.test_timeout_seconds">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">test_timeout_seconds</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><span class="pre">Optional</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#wads.ci_config.CIConfig.test_timeout_seconds" title="Link to this definition">¶</a></dt>
+<dd><p>unset.</p>
+<p>Unset, there is no limit, except with <code class="docutils literal notranslate"><span class="pre">package_doctests</span></code>: then the repo’s own
+(<code class="docutils literal notranslate"><span class="pre">timeout</span></code> or <code class="docutils literal notranslate"><span class="pre">--timeout</span></code> in its pytest settings), else
+<a class="reference internal" href="#wads.ci_config.DFLT_TEST_TIMEOUT_SECONDS" title="wads.ci_config.DFLT_TEST_TIMEOUT_SECONDS"><code class="xref py py-data docutils literal notranslate"><span class="pre">DFLT_TEST_TIMEOUT_SECONDS</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Seconds one test may take before it fails (<code class="docutils literal notranslate"><span class="pre">pytest-timeout</span></code>); <code class="docutils literal notranslate"><span class="pre">None</span></code></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
@@ -1301,6 +1346,13 @@ read-ci-config’s wads is too old to emit them.</p>
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="wads.ci_config.DFLT_TEST_TIMEOUT_SECONDS">
+<span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">DFLT_TEST_TIMEOUT_SECONDS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">300</span></span><a class="headerlink" href="#wads.ci_config.DFLT_TEST_TIMEOUT_SECONDS" title="Link to this definition">¶</a></dt>
+<dd><p>Seconds one test may take where <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.testing].package_doctests</span></code> is on and
+neither <code class="docutils literal notranslate"><span class="pre">test_timeout_seconds</span></code> nor pytest’s own <code class="docutils literal notranslate"><span class="pre">timeout</span></code> setting says otherwise.</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="wads.ci_config.IGNORED_COMMAND_KEYS">
 <span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">IGNORED_COMMAND_KEYS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('test',</span> <span class="pre">'lint',</span> <span class="pre">'format')</span></span><a class="headerlink" href="#wads.ci_config.IGNORED_COMMAND_KEYS" title="Link to this definition">¶</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.commands]</span></code> keys the reusable workflow never runs (issue #228):
@@ -1324,6 +1376,18 @@ a <code class="docutils literal notranslate"><span class="pre">wads</span> <span
 <dd class="field-odd"><p>What a <code class="docutils literal notranslate"><span class="pre">[[tool.wads.ci.testing.pinned]]</span></code> name may contain</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="wads.ci_config.PYTEST_FILES_AFTER_PYPROJECT">
+<span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">PYTEST_FILES_AFTER_PYPROJECT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'setup.cfg':</span> <span class="pre">'tool:pytest',</span> <span class="pre">'tox.ini':</span> <span class="pre">'pytest'}</span></span><a class="headerlink" href="#wads.ci_config.PYTEST_FILES_AFTER_PYPROJECT" title="Link to this definition">¶</a></dt>
+<dd><p>… and from these, by section, when pyproject.toml has no pytest settings.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="wads.ci_config.PYTEST_FILES_BEFORE_PYPROJECT">
+<span class="sig-prename descclassname"><span class="pre">wads.ci_config.</span></span><span class="sig-name descname"><span class="pre">PYTEST_FILES_BEFORE_PYPROJECT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('pytest.toml',</span> <span class="pre">'.pytest.toml',</span> <span class="pre">'pytest.ini',</span> <span class="pre">'.pytest.ini')</span></span><a class="headerlink" href="#wads.ci_config.PYTEST_FILES_BEFORE_PYPROJECT" title="Link to this definition">¶</a></dt>
+<dd><p>pytest reads its settings from the first of these that exists, before pyproject.toml.</p>
 </dd></dl>
 
 <dl class="py class">
@@ -1372,7 +1436,8 @@ decides what is collected: with <code class="docutils literal notranslate"><span
 never run while CI stays green (i2mint/wads#56). Returns the package directories (as
 paths relative to <em>repo_dir</em>) that contain <code class="docutils literal notranslate"><span class="pre">&gt;&gt;&gt;</span></code> lines but are neither named by a
 testpath nor below one. Empty when <code class="docutils literal notranslate"><span class="pre">testpaths</span></code> is unset (pytest then collects from the
-rootdir) or the package dir cannot be found.</p>
+rootdir), with <code class="docutils literal notranslate"><span class="pre">[tool.wads.ci.testing].package_doctests</span></code> on, or when the package dir
+cannot be found.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="o">,</span><span class="w"> </span><span class="nn">pathlib</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">d</span><span class="p">:</span>
 <span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="p">(</span><span class="n">pathlib</span><span class="o">.</span><span class="n">Path</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">/</span> <span class="s1">'my_pkg'</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">()</span>
@@ -1671,6 +1736,7 @@ indirectly still warns); with no workflow files at all there is nothing to judge
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.metrics_python_version"><code class="docutils literal notranslate"><span class="pre">CIConfig.metrics_python_version</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.metrics_storage_branch"><code class="docutils literal notranslate"><span class="pre">CIConfig.metrics_storage_branch</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.ops"><code class="docutils literal notranslate"><span class="pre">CIConfig.ops</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.CIConfig.package_doctests"><code class="docutils literal notranslate"><span class="pre">CIConfig.package_doctests</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.pinned_test_runs"><code class="docutils literal notranslate"><span class="pre">CIConfig.pinned_test_runs</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.project_name"><code class="docutils literal notranslate"><span class="pre">CIConfig.project_name</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.publish_config"><code class="docutils literal notranslate"><span class="pre">CIConfig.publish_config</span></code></a></li>
@@ -1688,6 +1754,7 @@ indirectly still warns); with no workflow files at all there is nothing to judge
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.subpackage_dirs"><code class="docutils literal notranslate"><span class="pre">CIConfig.subpackage_dirs</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.system_dependencies"><code class="docutils literal notranslate"><span class="pre">CIConfig.system_dependencies</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.test_on_windows"><code class="docutils literal notranslate"><span class="pre">CIConfig.test_on_windows</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.CIConfig.test_timeout_seconds"><code class="docutils literal notranslate"><span class="pre">CIConfig.test_timeout_seconds</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.testing_config"><code class="docutils literal notranslate"><span class="pre">CIConfig.testing_config</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.tests_enabled"><code class="docutils literal notranslate"><span class="pre">CIConfig.tests_enabled</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.CIConfig.to_ci_env_block"><code class="docutils literal notranslate"><span class="pre">CIConfig.to_ci_env_block()</span></code></a></li>
@@ -1705,9 +1772,12 @@ indirectly still warns); with no workflow files at all there is nothing to judge
 <li><a class="reference internal" href="#wads.ci_config.DFLT_DEPLOY_MARKER"><code class="docutils literal notranslate"><span class="pre">DFLT_DEPLOY_MARKER</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.DFLT_JOB_TIMEOUT_MINUTES"><code class="docutils literal notranslate"><span class="pre">DFLT_JOB_TIMEOUT_MINUTES</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.DFLT_SKIP_PUBLISH_MARKER"><code class="docutils literal notranslate"><span class="pre">DFLT_SKIP_PUBLISH_MARKER</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.DFLT_TEST_TIMEOUT_SECONDS"><code class="docutils literal notranslate"><span class="pre">DFLT_TEST_TIMEOUT_SECONDS</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.IGNORED_COMMAND_KEYS"><code class="docutils literal notranslate"><span class="pre">IGNORED_COMMAND_KEYS</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.PINNED_PYTHON_VERSION_RE"><code class="docutils literal notranslate"><span class="pre">PINNED_PYTHON_VERSION_RE</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.PINNED_RUN_NAME_RE"><code class="docutils literal notranslate"><span class="pre">PINNED_RUN_NAME_RE</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.PYTEST_FILES_AFTER_PYPROJECT"><code class="docutils literal notranslate"><span class="pre">PYTEST_FILES_AFTER_PYPROJECT</span></code></a></li>
+<li><a class="reference internal" href="#wads.ci_config.PYTEST_FILES_BEFORE_PYPROJECT"><code class="docutils literal notranslate"><span class="pre">PYTEST_FILES_BEFORE_PYPROJECT</span></code></a></li>
 <li><a class="reference internal" href="#wads.ci_config.PinnedTestRun"><code class="docutils literal notranslate"><span class="pre">PinnedTestRun</span></code></a><ul>
 <li><a class="reference internal" href="#wads.ci_config.PinnedTestRun.from_entry"><code class="docutils literal notranslate"><span class="pre">PinnedTestRun.from_entry()</span></code></a></li>
 </ul>
@@ -1733,7 +1803,7 @@ indirectly still warns); with no workflow files at all there is nothing to judge
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=26b5e411"></script>
+</div><script src="../_static/documentation_options.js?v=8ff59077"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

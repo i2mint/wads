@@ -492,7 +492,16 @@ exclude_paths = ["examples", "scrap"]        # Paths to exclude
 test_on_windows = true                       # Run Windows tests
 windows_blocking = false                     # true = a failing Windows leg reddens the run
 job_timeout_minutes = 60                     # validation jobs stop after this (GitHub's default is 6 h)
+package_doctests = false                     # true = also collect the package's own directory
+# test_timeout_seconds = 300                 # a test that takes longer fails (unset: no limit)
 ```
+
+`package_doctests = true` is for a repo whose `testpaths` names only `tests`: CI runs `pytest --doctest-modules` with no path, so there the package’s own doctests never run, and CI is green without them (the setup job warns about it). With it, CI collects the package’s directory next to what `testpaths` names, and gives each test a time limit through [`pytest-timeout`](https://pypi.org/project/pytest-timeout/), which it installs: `test_timeout_seconds`, else the limit in your pytest settings, else 300 (a `--timeout` in `pytest_args` wins). Your own `doctest_optionflags` are used, as always.
+
+- A doctest that hangs then fails, and the others still run; on Windows the run stops there. What swallows the interruption (a bare `except:`, a thread pool that waits for its workers), a thread that keeps the process alive, or a module that hangs when it is imported is stopped by `job_timeout_minutes` only.
+- Every module of the package gets imported. Try it with `wads ci-local` first; to leave a module out, add it to `exclude_paths`, next to the entries you have.
+- The setup job fails with the reason where the setting could not work, for example when `pytest_args` names paths itself. Then name the package there, and set `test_timeout_seconds`, which also works alone.
+- A pinned run with its own `pytest_args` keeps to those. The legacy 2025 template supports neither setting.
 
 `job_timeout_minutes` (default 60) bounds the Linux validation matrix and the Windows job, so a stalled step (an apt mirror crawling, a hung test) fails within the hour instead of holding a runner for GitHub’s default six hours.
 

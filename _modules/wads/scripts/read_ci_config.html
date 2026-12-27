@@ -588,7 +588,9 @@
                 <span class="sa">f</span><span class="s2">"::warning title=Doctests not collected::</span><span class="si">{</span><span class="n">package_dir</span><span class="si">}</span><span class="s2">/ has doctests "</span>
                 <span class="sa">f</span><span class="s2">"but [tool.pytest.ini_options].testpaths does not include it, so CI "</span>
                 <span class="sa">f</span><span class="s2">"(pytest --doctest-modules, no path) never runs them. Add "</span>
-                <span class="sa">f</span><span class="s1">'"</span><span class="si">{</span><span class="n">package_dir</span><span class="si">}</span><span class="s1">" to testpaths (see i2mint/wads#56).'</span>
+                <span class="sa">f</span><span class="s1">'"</span><span class="si">{</span><span class="n">package_dir</span><span class="si">}</span><span class="s1">" to testpaths, or (uv-based CI) set '</span>
+                <span class="sa">f</span><span class="s2">"[tool.wads.ci.testing].package_doctests = true, which also puts a "</span>
+                <span class="sa">f</span><span class="s2">"time limit on each test (see i2mint/wads#56)."</span>
             <span class="p">)</span>
 
         <span class="c1"># testpaths overridden by a path in pytest_args (i2mint/wads#287). A warning only.</span>
@@ -719,7 +721,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=26b5e411"></script>
+</div><script src="../../../_static/documentation_options.js?v=8ff59077"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

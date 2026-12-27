@@ -774,8 +774,17 @@ silently never running. Override or opt out explicitly:</p>
 <span class="n">test_on_windows</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">                       </span><span class="c1"># Run Windows tests</span>
 <span class="n">windows_blocking</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">                     </span><span class="c1"># true = a failing Windows leg reddens the run</span>
 <span class="n">job_timeout_minutes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">60</span><span class="w">                     </span><span class="c1"># validation jobs stop after this (GitHub's default is 6 h)</span>
+<span class="n">package_doctests</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">                     </span><span class="c1"># true = also collect the package's own directory</span>
+<span class="c1"># test_timeout_seconds = 300                 # a test that takes longer fails (unset: no limit)</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">package_doctests</span> <span class="pre">=</span> <span class="pre">true</span></code> is for a repo whose <code class="docutils literal notranslate"><span class="pre">testpaths</span></code> names only <code class="docutils literal notranslate"><span class="pre">tests</span></code>: CI runs <code class="docutils literal notranslate"><span class="pre">pytest</span> <span class="pre">--doctest-modules</span></code> with no path, so there the package’s own doctests never run, and CI is green without them (the setup job warns about it). With it, CI collects the package’s directory next to what <code class="docutils literal notranslate"><span class="pre">testpaths</span></code> names, and gives each test a time limit through <a class="reference external" href="https://pypi.org/project/pytest-timeout/"><code class="docutils literal notranslate"><span class="pre">pytest-timeout</span></code></a>, which it installs: <code class="docutils literal notranslate"><span class="pre">test_timeout_seconds</span></code>, else the limit in your pytest settings, else 300 (a <code class="docutils literal notranslate"><span class="pre">--timeout</span></code> in <code class="docutils literal notranslate"><span class="pre">pytest_args</span></code> wins). Your own <code class="docutils literal notranslate"><span class="pre">doctest_optionflags</span></code> are used, as always.</p>
+<ul class="simple">
+<li><p>A doctest that hangs then fails, and the others still run; on Windows the run stops there. What swallows the interruption (a bare <code class="docutils literal notranslate"><span class="pre">except:</span></code>, a thread pool that waits for its workers), a thread that keeps the process alive, or a module that hangs when it is imported is stopped by <code class="docutils literal notranslate"><span class="pre">job_timeout_minutes</span></code> only.</p></li>
+<li><p>Every module of the package gets imported. Try it with <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">ci-local</span></code> first; to leave a module out, add it to <code class="docutils literal notranslate"><span class="pre">exclude_paths</span></code>, next to the entries you have.</p></li>
+<li><p>The setup job fails with the reason where the setting could not work, for example when <code class="docutils literal notranslate"><span class="pre">pytest_args</span></code> names paths itself. Then name the package there, and set <code class="docutils literal notranslate"><span class="pre">test_timeout_seconds</span></code>, which also works alone.</p></li>
+<li><p>A pinned run with its own <code class="docutils literal notranslate"><span class="pre">pytest_args</span></code> keeps to those. The legacy 2025 template supports neither setting.</p></li>
+</ul>
 <p><code class="docutils literal notranslate"><span class="pre">job_timeout_minutes</span></code> (default 60) bounds the Linux validation matrix and the Windows job, so a stalled step (an apt mirror crawling, a hung test) fails within the hour instead of holding a runner for GitHub’s default six hours.</p>
 <p><code class="docutils literal notranslate"><span class="pre">windows_blocking</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">false</span></code>: the Windows job is informational
 (<code class="docutils literal notranslate"><span class="pre">continue-on-error</span></code>), which is how Windows-only defects — backslash path
@@ -1160,7 +1169,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 09:46 UTC from <a href="https://github.com/i2mint/wads/commit/43526cc00fe67dd9503d9c9210fdc1c2ba543c48">43526cc</a> (master) · wads 0.2.144 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 11:10 UTC from <a href="https://github.com/i2mint/wads/commit/2cccfa296630b4617c8c9fa903a131999fc57fd9">2cccfa2</a> (master) · wads 0.2.145 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>
@@ -1272,7 +1281,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=26b5e411"></script>
+</div><script src="_static/documentation_options.js?v=8ff59077"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>
