@@ -464,6 +464,10 @@ def pypi_release_expected(pyproject_data: Mapping, subject: str) -> bool:
     marker cuts one; in on-demand trigger mode only the deploy marker does, or
     the run-ci marker when ``run_ci_publishes`` is on.
 
+    The repository's visibility is not asked for: a missing ``enabled`` counts as a yes,
+    also where CI takes it for a no (``CIConfig.release``). Such a repository says
+    ``enabled = false``.
+
     >>> pypi_release_expected({}, "Fix a typo")
     True
     >>> pypi_release_expected({}, "Fix a typo [Skip Publish]")

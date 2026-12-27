@@ -433,4 +433,4 @@ def test_the_audit_hands_on_what_pyproject_says(monkeypatch, tmp_path):
         monkeypatch.setattr(repo_audit, name, lambda *a, **k: None)
     monkeypatch.setattr(repo_audit, "audit_github", lambda *a, **k: handed.update(k))
     repo_audit.audit_repo(tmp_path)
-    assert handed == {"public_site": True}
+    assert handed == {"public_site": True, "publish_enabled": None}

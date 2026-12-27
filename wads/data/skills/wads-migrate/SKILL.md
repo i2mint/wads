@@ -287,7 +287,7 @@ benefit all repos), or regenerate with the JSON transport (`wads-migrate
 ci-to-stub --transport json`) knowing GitHub may hold its runs.
 
 Publishing runs only on the repo's **default branch**, when validation passes,
-when the commit isn't `[skip ci]`, and when `[tool.wads.ci.publish].enabled`.
+when the commit isn't `[skip ci]`, and when `[tool.wads.ci.publish].enabled` (missing: yes in a public repository only).
 
 ## Post-Migration: GitHub Pages + Discussions
 

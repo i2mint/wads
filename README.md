@@ -565,7 +565,7 @@ wheel = true
 enabled = true  # Publish to PyPI on main/master
 ```
 
-Without an `enabled` line CI releases a **public** repository only: a release on PyPI can be read by anybody even when its repository is private, so in a private or internal one (or when the visibility cannot be read) a missing setting means no. `enabled = true` is a yes everywhere, a marker in a commit subject is one in a public repository only, and the run's summary says what was decided and why. `wads ci-local --publish` refuses likewise. A new project is written without the line.
+Without an `enabled` line CI releases a **public** repository only: a release on PyPI can be read by anybody even when its repository is private, so in a private or internal one (or when the visibility cannot be read) a missing setting means no. `enabled = true` is a yes everywhere, a marker in a commit subject is one in a public repository only, and the run's summary says what was decided and why. The upload actions ask once more, right before they upload. `wads ci-local --publish` refuses likewise; `pack go` uploads what you tell it to and does not ask. A new project is written without the line.
 
 **Documentation site.** On the default branch CI builds the docs and publishes them on GitHub Pages, in a **public** repository. A Pages site can be read by anybody even when its repository is private, so in a private or internal one CI publishes none, whatever `enabled` says, unless you ask for it:
 

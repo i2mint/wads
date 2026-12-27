@@ -53,7 +53,10 @@ CALL_TIMEOUT = 60
 #: What wads' reusable npm workflows publish when the caller passes no ``package-dir``.
 WADS_REUSABLE_DEFAULT_DIR = {"npm-ci.yml": "js", "npm-ci-monorepo.yml": "."}
 _WADS_REUSABLE_RE = re.compile(r"i2mint/wads/\.github/workflows/(npm-ci[\w-]*\.yml)")
-_GITHUB_REMOTE_RE = re.compile(r"github\.com[:/]([^/\s]+)/([^/\s]+?)(?:\.git)?\s*$")
+_GITHUB_REMOTE_RE = re.compile(
+    r"^\s*(?:(?:https?|ssh|git)://)?(?:[^@/\s]+@)?(?:www\.|ssh\.)?github\.com"
+    r"(?::\d+/|[:/])/?([^/\s]+)/([^/\s]+?)(?:\.git)?/?\s*$"
+)
 _SPLIT_RE = re.compile(r"\s*(?:&&|\|\||;|\|)\s*")
 _NPM_NAME_RE = re.compile(r"^(@[a-z0-9~][a-z0-9._~-]*/)?[a-z0-9~][a-z0-9._~-]*$")
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -854,11 +857,17 @@ def github_slug(repo_dir=".", *, run: Run = subprocess_run) -> Optional[str]:
     'i2mint/wads'
     """
     result = run(["git", "-C", str(repo_dir), "remote", "get-url", "origin"])
-    match = (
-        _GITHUB_REMOTE_RE.search(result.stdout or "")
-        if result.returncode == 0
-        else None
-    )
+    return slug_of_remote(result.stdout or "") if result.returncode == 0 else None
+
+
+def slug_of_remote(url: str) -> Optional[str]:
+    """``owner/name`` of a github.com remote address, None for any other.
+
+    >>> slug_of_remote("ssh://git@github.com:22/i2mint/wads.git")
+    'i2mint/wads'
+    >>> slug_of_remote("https://example.com/github.com/i2mint/wads")
+    """
+    match = _GITHUB_REMOTE_RE.search(url)
     return f"{match.group(1)}/{match.group(2)}" if match else None
 
 

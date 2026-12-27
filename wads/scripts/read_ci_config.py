@@ -117,9 +117,10 @@ def decided_here(decide, visibility) -> tuple:
     known = load_wads_module("repo_visibility")
     if not known.in_github_actions():
         return decide(known.PUBLIC)[0], "not in a workflow run"
-    verdict, why = decide(known.PRIVATE)
-    if verdict or not decide(known.PUBLIC)[0]:
-        return verdict, why
+    if (a_yes_everywhere := decide(known.PRIVATE))[0]:
+        return a_yes_everywhere
+    if not (a_no_everywhere := decide(known.PUBLIC))[0]:
+        return a_no_everywhere
     return decide(visibility())
 
 
@@ -131,7 +132,8 @@ def _visibility_now() -> str:
     if now == known.UNKNOWN:
         print(
             "::warning title=Repository visibility::It could not be read, so this run "
-            "takes the repository for a private one. If it is public, run it again."
+            "takes the repository for a private one: no docs site and no release, unless "
+            "pyproject.toml asks for them. If the repository is public, run it again."
         )
     return now
 

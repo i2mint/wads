@@ -28,6 +28,7 @@ from wads.private_repo_ci import (
     way_for_owner,
     workflow_template,
 )
+from wads.toml_util import tomllib
 from wads.user_dirs import (
     name_candidates_dir,
     read_user_preferences,
@@ -516,7 +517,7 @@ def _switch_off(pyproject: str, table: str) -> bool:
     except OSError:
         return False
     section = re.search(
-        rf"^\[{re.escape(table)}\][ \t]*(#[^\r\n]*)?\r?$", text, re.MULTILINE
+        rf"^\[{re.escape(table)}\][ \t]*(#[^\r\n]*)?(?=\r?$)", text, re.MULTILINE
     )
     if not section:
         return False
@@ -537,8 +538,17 @@ def _switch_off(pyproject: str, table: str) -> bool:
             return False  # neither true nor false: not for this function to settle
         eol = "\r\n" if "\r\n" in text else "\n"
         new_body = f"{eol}{OFF_WHILE_PRIVATE}" + body
+    new_text = text[: section.end()] + new_body + text[end:]
+    try:
+        settings = tomllib.loads(new_text)
+        for key in table.split("."):
+            settings = settings[key]
+    except (ValueError, LookupError, TypeError):
+        return False  # written in a way this does not know: leave it as it is
+    if settings.get("enabled") is not False:
+        return False
     with open(pyproject, "w", encoding="utf-8", newline="") as f:
-        f.write(text[: section.end()] + new_body + text[end:])
+        f.write(new_text)
     return True
 
 
@@ -696,7 +706,7 @@ def setup_project(
             warnings.append("publishing_not_disabled_private")
             log(
                 "WARNING: could not set [tool.wads.ci.publish] enabled = false in "
-                "pyproject.toml; set it by hand before pushing, or the first push publishes."
+                "pyproject.toml; set it by hand before pushing, or a later push may publish."
             )
         if disable_docs(os.path.join(pkg_dir, "pyproject.toml")):
             steps.append("docs_site_disabled_private")

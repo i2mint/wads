@@ -913,15 +913,45 @@ PAGES_CONDITIONS = (
 )
 
 
+#: Actions that release to PyPI and do not ask by themselves, and what releases in a `run`.
+RELEASE_ACTIONS = ("isee/actions/publish@", "gh-action-pypi-publish@")
+RELEASE_COMMANDS = ("uv publish", "twine upload", "pack go")
+RELEASE_CONDITIONS = ("publish-enabled", *PAGES_CONDITIONS[1:])
+
+
 def _workflows_that_publish_docs_unasked(repo) -> list:
     """The workflows of *repo* with a job that publishes a Pages site unconditionally,
     as far as the repository's visibility goes (:data:`PAGES_CONDITIONS`)."""
+    return _workflows_unasked(repo, PAGES_ACTIONS, ("gh-deploy",), PAGES_CONDITIONS)
+
+
+def _workflows_that_release_unasked(repo) -> list:
+    """The same for a release on PyPI (:data:`RELEASE_CONDITIONS`)."""
+    return _workflows_unasked(
+        repo, RELEASE_ACTIONS, RELEASE_COMMANDS, RELEASE_CONDITIONS
+    )
+
+
+def _workflows_unasked(repo, actions, commands, conditions) -> list:
+    """The workflows of *repo* where a step uses one of *actions*, or runs one of
+    *commands*, and neither its ``if`` nor its job's names one of *conditions*."""
+
+    def unasked(job: dict) -> bool:
+        for step in job.get("steps") or []:
+            uses, run = str(step.get("uses")).lower(), str(step.get("run"))
+            if any(a in uses for a in actions) or any(c in run for c in commands):
+                asked = f"{job.get('if')} {step.get('if')}"
+                if not any(condition in asked for condition in conditions):
+                    return True
+        return False
+
     folder = Path(repo) / ".github" / "workflows"
     found = []
     for path in sorted(folder.glob("*.y*ml")):
         try:
             jobs = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].values()
-            unasked = any(_publishes_docs_unasked(job) for job in jobs)
+            if any(unasked(job) for job in jobs):
+                found.append(path.name)
         except (
             OSError,
             RecursionError,
@@ -932,26 +962,17 @@ def _workflows_that_publish_docs_unasked(repo) -> list:
             AttributeError,
         ):
             continue  # not a workflow that runs
-        if unasked:
-            found.append(path.name)
     return found
 
 
-def _publishes_docs_unasked(job: dict) -> bool:
-    for step in job.get("steps") or []:
-        uses, run = str(step.get("uses")).lower(), str(step.get("run"))
-        if any(action in uses for action in PAGES_ACTIONS) or "gh-deploy" in run:
-            conditions = f"{job.get('if')} {step.get('if')}"
-            if not any(asked in conditions for asked in PAGES_CONDITIONS):
-                return True
-    return False
-
-
-def audit_github(repo_slug, rep, project, docs_enabled, *, public_site=None):
+def audit_github(
+    repo_slug, rep, project, docs_enabled, *, public_site=None, publish_enabled=None
+):
     """gh-based checks; every step degrades silently when gh/network fail.
 
     ``public_site`` is ``[tool.wads.ci.docs].public_site``: outside a public repository CI
-    publishes the docs only when it is true (``CIConfig.docs_site``).
+    publishes the docs only when it is true (``CIConfig.docs_site``). Likewise
+    ``publish_enabled``, ``[tool.wads.ci.publish].enabled``, for the releases.
     """
     rc, _ = _run(["gh", "--version"], timeout=10)
     rep.facts["gh_available"] = rc == 0
@@ -1001,6 +1022,18 @@ def audit_github(repo_slug, rep, project, docs_enabled, *, public_site=None):
                 f"the repository is not public, and {workflow} publishes a GitHub Pages "
                 "site whatever the visibility; a Pages site can be read by "
                 "anybody. Convert it (`wads-migrate ci-to-stub`) or remove that job",
+                "wads-migrate",
+            )
+
+    if meta and not is_public and publish_enabled is not True:
+        for workflow in _workflows_that_release_unasked(rep.repo):
+            rep.add(
+                "HIGH",
+                "publishing",
+                f"the repository is not public, and {workflow} releases it to PyPI "
+                "whatever the visibility; a release can be read by anybody. Convert it "
+                "(`wads-migrate ci-to-stub`) or remove that job, or set "
+                "[tool.wads.ci.publish].enabled = true if it is meant to be released",
                 "wads-migrate",
             )
 
@@ -1233,19 +1266,22 @@ def _audit(repo, *, network=True):
     rep.facts["network_checks"] = network
     if network:
         # docs job is on by default in the wads CI (CIConfig default true)
-        docs_enabled, public_site = True, None
+        docs_enabled, public_site, publish_enabled = True, None, None
         if rep.facts.get("pyproject_parsed"):
-            docs_cfg = (
-                read_pyproject(repo)
-                .get("tool", {})
-                .get("wads", {})
-                .get("ci", {})
-                .get("docs", {})
-            )
+            ci_cfg = read_pyproject(repo).get("tool", {}).get("wads", {}).get("ci", {})
+            publish_enabled = ci_cfg.get("publish", {}).get("enabled")
+            docs_cfg = ci_cfg.get("docs", {})
             docs_enabled = docs_cfg.get("enabled", True)
             public_site = docs_cfg.get("public_site")
         audit_staleness(repo, rep)
-        audit_github(repo_slug, rep, project, docs_enabled, public_site=public_site)
+        audit_github(
+            repo_slug,
+            rep,
+            project,
+            docs_enabled,
+            public_site=public_site,
+            publish_enabled=publish_enabled,
+        )
         audit_pypi(rep, project)
     return rep
 

@@ -83,6 +83,10 @@ jobs:
         # with:  
           # ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}  
 
+      # Asks GitHub now: a re-run gets the visibility of the first attempt.
+      - name: Public repository, or a release on purpose
+        uses: i2mint/wads/actions/may-release@master
+
       - name: Publish
         uses: i2mint/isee/actions/publish@master
         with:
