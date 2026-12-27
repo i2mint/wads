@@ -80,7 +80,7 @@ def test_a_public_repository_publishes_whatever_its_config_says(decide, pyprojec
     # `enabled` is for the workflow that calls: a direct call has always published.
     publish, summary, log = decide(pyproject, PUBLIC)
     assert publish == "publish=true\n"
-    assert "published: the repository is public" in summary and "::" not in log
+    assert "may be published: the repository is public" in summary and "::" not in log
 
 
 @pytest.mark.parametrize("repository", [PRIVATE, INTERNAL, None])
@@ -129,7 +129,9 @@ def test_a_re_run_does_not_go_by_the_event(decide):
     assert decide(None, PUBLIC, GITHUB_RUN_ATTEMPT="2")[0] == "publish=false\n"
 
 
-@pytest.mark.parametrize("visibility, publish", [("public", True), ("private", False)])
+@pytest.mark.parametrize(
+    "visibility, publish", [("public", True), ("private", False), ("unknown", False)]
+)
 def test_a_python_that_reads_no_toml(monkeypatch, tmp_path, capsys, visibility, publish):
     from wads import repo_visibility
     from wads.scripts import may_publish_docs, may_release
@@ -147,4 +149,4 @@ def test_a_python_that_reads_no_toml(monkeypatch, tmp_path, capsys, visibility, 
     answer, why = may_publish_docs.decide(tmp_path, asked=True)
     assert answer is publish
     assert ("cannot read" in why) == (not publish)
-    assert ("::warning" in capsys.readouterr().out) == (not publish)
+    assert "::warning" in capsys.readouterr().out

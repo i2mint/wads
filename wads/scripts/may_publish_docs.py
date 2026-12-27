@@ -38,6 +38,11 @@ def decide(root: Path, *, asked: bool = False) -> tuple:
         docs = ci_table(root, "docs")
     except ImportError:
         if visibility == known.PUBLIC:
+            print(
+                "::warning title=pyproject.toml not read::This Python cannot read it, so a "
+                "`public_site = false` there is not seen. Use Python 3.11 or later, or "
+                "install tomli."
+            )
             return True, "the repository is public"
         why = (
             "the repository is not known to be public, and this Python cannot read what "
@@ -72,7 +77,7 @@ def decide(root: Path, *, asked: bool = False) -> tuple:
 def main(root=".") -> int:
     asked = os.environ.get("WADS_PUBLIC_SITE", "").strip().lower() == "true"
     publish, why = decide(Path(root), asked=asked)
-    said = f"{'published' if publish else 'not published'}: {why}"
+    said = f"{'may be published' if publish else 'not published'}: {why}"
     print(f"Docs site: {said}")
     for name, line in (
         ("GITHUB_OUTPUT", f"publish={str(publish).lower()}"),
