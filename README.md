@@ -353,7 +353,7 @@ A label says where jobs should go, not that a machine is there to take them. To 
 private_repo_ci_runner_check = "my-runner-check has-slot"
 ```
 
-It is run without a shell, with `OWNER/NAME` added at the end. Exit status 0 keeps the runner; anything else (no such command, no answer within a minute) leaves CI on-demand, with the command's last line as the reason and the warning `private_repo_ci_runner_not_ready`.
+It is run without a shell, with `OWNER/NAME` added at the end. Exit status 0 keeps the runner; anything else (no such command, no answer within a minute) leaves CI on-demand, with the last line it printed (stdout, else stderr) as the reason and the warning `private_repo_ci_runner_not_ready`.
 
 You can also say it for one repository: `wads setup-project mypackage --private-repo-ci on-demand` (a runner asked for this way is not checked). Without the setting nothing changes, and it never applies to a public repository or to one that exists already.
 

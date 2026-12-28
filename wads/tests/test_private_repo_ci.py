@@ -215,11 +215,14 @@ def test_a_check_that_says_no_leaves_ci_on_demand(setup, tmp_path, capsys, code)
 
 
 @pytest.mark.parametrize(
-    "check", ["no-such-command-here", "   ", "unbalanced 'quote", ["a", "list"]]
+    "check", ["no-such-command-here", "", "   ", "unbalanced 'quote"]
 )
-def test_a_check_that_cannot_run_leaves_ci_on_demand(setup, check):
+def test_a_check_that_cannot_run_leaves_ci_on_demand(setup, check, capsys):
     result, _, _, calls = setup(_checked(check))
     assert "private_repo_ci:on-demand" in result["steps_completed"]
+    assert "private_repo_ci_runner_not_ready" in result["warnings"]
+    if not check.strip():
+        assert "names no command" in capsys.readouterr().out
     assert not calls
 
 
@@ -228,7 +231,17 @@ def test_a_check_that_hangs_leaves_ci_on_demand(setup, tmp_path, monkeypatch):
     check, _ = _command(tmp_path, "time.sleep(30)")
     result, _, _, calls = setup(_checked(check))
     assert "private_repo_ci:on-demand" in result["steps_completed"]
+    assert "private_repo_ci_runner_not_ready" in result["warnings"]
     assert not calls
+
+
+@pytest.mark.parametrize("check", [["a", "list"], False])
+def test_a_check_that_is_not_a_string_stops_before_anything_is_created(
+    setup, tmp_path, check
+):
+    with pytest.raises(ValueError, match="one string"):
+        setup(_checked(check))
+    assert not (tmp_path / "pkg").exists()
 
 
 @pytest.mark.parametrize(

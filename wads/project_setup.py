@@ -620,10 +620,12 @@ def setup_project(
     pkg_dir = proj_rootdir or os.path.join(os.getcwd(), name)
     # A mistyped way stops here, before anything is created.
     asked_for_ci = private_repo_ci is not None
+    ci_preferences = {}
     if asked_for_ci:
         check_way(private_repo_ci)
     elif create_repo and populate and not public:
-        private_repo_ci = way_for_owner(resolved_org, read_user_preferences())
+        ci_preferences = read_user_preferences()
+        private_repo_ci = way_for_owner(resolved_org, ci_preferences)
     else:
         private_repo_ci = AUTO
 
@@ -655,11 +657,11 @@ def setup_project(
                 )
 
     # A runner from the preferences is used only if the user's check confirms it.
-    if repo_created and populate and not public and not asked_for_ci:
+    if repo_created and populate and ci_preferences:
         private_repo_ci, not_ready = way_if_runner_ready(
             private_repo_ci,
             repo=f"{resolved_org}/{name}",
-            preferences=read_user_preferences(),
+            preferences=ci_preferences,
         )
         if not_ready:
             warnings.append("private_repo_ci_runner_not_ready")

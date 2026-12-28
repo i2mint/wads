@@ -31,7 +31,7 @@ table (:data:`RUNNER_CHECK_KEY`)::
 ``setup_project`` runs it, with the repository's ``OWNER/NAME`` added at the end, before
 it uses a runner that the preferences chose. It is not run through a shell. Exit status 0
 keeps the runner. Anything else (no such command, no answer in time) leaves CI
-on-demand, and the last line the command printed says why. A runner asked for by name, in
+on-demand, and the last line the command printed (on stdout, else on stderr) says why. A runner asked for by name, in
 the ``private_repo_ci`` argument, is not checked.
 
 With no such setting nothing changes. ``setup_project(..., private_repo_ci=...)`` and
@@ -113,6 +113,8 @@ def way_for_owner(owner: str, preferences: Mapping) -> str:
             f"{RUNNER_CHECK_KEY} is inside [{PREFERENCE_KEY}] in the preferences: "
             "move it to the top of the file, before any table"
         )
+    if not isinstance(preferences.get(RUNNER_CHECK_KEY, ""), str):
+        raise ValueError(f"{RUNNER_CHECK_KEY} in the preferences must be one string")
     # GitHub logins are case-insensitive.
     by_owner = {str(name).lower(): way for name, way in ways.items()}
     way = by_owner.get(owner.lower(), by_owner.get(ANY_OWNER, AUTO))
@@ -130,7 +132,7 @@ def way_if_runner_ready(
     ('runner:my-label', '')
     """
     check = preferences.get(RUNNER_CHECK_KEY)
-    if runner_label(way) is None or not check:
+    if runner_label(way) is None or check is None:
         return way, ""
     try:
         command = shlex.split(str(check))
