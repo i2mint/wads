@@ -22,6 +22,18 @@ The ways:
   GitHub's metered runners. Registering the runner is yours to do: until one is online with
   that label, jobs wait.
 
+A runner label says where jobs should go, not that a machine is there to take them. To ask
+first, name a command of your own at the **top level** of the preferences, before any
+table (:data:`RUNNER_CHECK_KEY`)::
+
+    private_repo_ci_runner_check = "my-runner-check has-slot"
+
+``setup_project`` runs it, with the repository's ``OWNER/NAME`` added at the end, before
+it uses a runner that the preferences chose. It is not run through a shell. Exit status 0
+keeps the runner. Anything else (no such command, no answer in time) leaves CI
+on-demand, and the last line the command printed (on stdout, else on stderr) says why. A runner asked for by name, in
+the ``private_repo_ci`` argument, is not checked.
+
 With no such setting nothing changes. ``setup_project(..., private_repo_ci=...)`` and
 ``wads setup-project --private-repo-ci ...`` say it for one repository.
 """
@@ -36,6 +48,9 @@ from pathlib import Path
 from typing import Mapping, Optional
 
 PREFERENCE_KEY = "new_private_repo_ci"
+#: The top-level preference naming the command that says whether a runner is there.
+RUNNER_CHECK_KEY = "private_repo_ci_runner_check"
+RUNNER_CHECK_TIMEOUT_SEC = 60
 #: The key of the setting that answers for every owner without one of their own.
 ANY_OWNER = "*"
 
@@ -91,10 +106,55 @@ def way_for_owner(owner: str, preferences: Mapping) -> str:
         raise ValueError(
             f"[{PREFERENCE_KEY}] in the preferences must be a table, owner = way"
         )
+    # TOML puts a key that follows a table header inside that table: ignored, the check
+    # would let every runner through.
+    if RUNNER_CHECK_KEY in ways:
+        raise ValueError(
+            f"{RUNNER_CHECK_KEY} is inside [{PREFERENCE_KEY}] in the preferences: "
+            "move it to the top of the file, before any table"
+        )
+    if not isinstance(preferences.get(RUNNER_CHECK_KEY, ""), str):
+        raise ValueError(f"{RUNNER_CHECK_KEY} in the preferences must be one string")
     # GitHub logins are case-insensitive.
     by_owner = {str(name).lower(): way for name, way in ways.items()}
     way = by_owner.get(owner.lower(), by_owner.get(ANY_OWNER, AUTO))
     return check_way(way, source=f"[{PREFERENCE_KEY}] in the preferences")
+
+
+def way_if_runner_ready(
+    way: str, *, repo: str, preferences: Mapping
+) -> tuple[str, str]:
+    """``(way, message)``: ``"on-demand"`` in place of a runner that the user's own check
+    (:data:`RUNNER_CHECK_KEY`) does not confirm for ``repo``; without a check, or for
+    another way, ``way`` as it is and no message.
+
+    >>> way_if_runner_ready("runner:my-label", repo="me/pkg", preferences={})
+    ('runner:my-label', '')
+    """
+    check = preferences.get(RUNNER_CHECK_KEY)
+    if runner_label(way) is None or check is None:
+        return way, ""
+    try:
+        command = shlex.split(str(check))
+        if not command:  # the repository's name would be run as the command
+            raise ValueError(f"{RUNNER_CHECK_KEY} names no command")
+        done = subprocess.run(
+            [*command, repo],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=RUNNER_CHECK_TIMEOUT_SEC,
+        )
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        return (
+            ON_DEMAND,
+            f"CI is on-demand: could not ask whether {repo} has a runner ({exc})",
+        )
+    if done.returncode == 0:
+        return way, ""
+    said = done.stdout.strip() or done.stderr.strip() or f"`{check}` said no"
+    return ON_DEMAND, f"CI is on-demand: {said.splitlines()[-1]}"
 
 
 def workflow_template(way: str) -> Optional[str]:
