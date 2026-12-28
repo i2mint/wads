@@ -429,7 +429,7 @@ def declared_licence(
 #: for a choice the recipient gets to make.
 _SPDX_OR = re.compile(r"\bOR\b")
 
-_SPLIT_REQUIREMENT = re.compile(r"[<>=!~\[; ()]")
+_SPLIT_REQUIREMENT = re.compile(r"[<>=!~@\[; ()]")
 #: Bracketed extras immediately following a PEP 508 distribution name. Anchored
 #: to the start so brackets in direct URLs (e.g. IPv6 hosts) or markers are
 #: never mistaken for extras.
@@ -538,6 +538,76 @@ def _wanted(extra: str, include_extras: Iterable[str]) -> bool:
     return ALL_EXTRAS in wanted or normalise(extra) in {normalise(w) for w in wanted}
 
 
+def _marker_allows(
+    requirement: str,
+    /,
+    *,
+    include_extras: Iterable[str],
+    follow_conditional: bool,
+) -> bool:
+    """Whether some selected extra (or the bare install) can take this edge.
+
+    Environment comparisons are unknown: the possible walk assumes they can
+    hold; the unconditional walk assumes none hold. Extra comparisons are
+    evaluated for each selected extra separately, respecting the marker's
+    boolean grouping. Quoted values may themselves contain 'and' or 'or'.
+    This is a reachability check, not an evaluation on the running interpreter.
+    """
+    _, separator, marker = requirement.partition(";")
+    if not separator:
+        return True
+    extra_names = _requirement_extra_markers(requirement)
+    if not extra_names:
+        return follow_conditional or not has_environment_marker(requirement)
+
+    wanted_extras = tuple(include_extras)
+    selected = {""} | {name for name in extra_names if _wanted(name, wanted_extras)}
+
+    # Split operators only outside quoted operands, retaining each comparison.
+    tokens = []
+    comparison = []
+    for part in re.split(r"""("[^"]*"|'[^']*'|\band\b|\bor\b|[()])""", marker):
+        if part in ("and", "or", "(", ")"):
+            if comparison:
+                tokens.append("".join(comparison).strip())
+                comparison.clear()
+            tokens.append(part)
+        elif part.strip() or comparison:
+            comparison.append(part)
+    if comparison:
+        tokens.append("".join(comparison).strip())
+
+    # Each group is a disjunction of conjunctions. Sets model the selected
+    # extras for which a term is reachable; intersection implements 'and'.
+    groups = [(set(), selected)]
+    for token in tokens:
+        alternatives, conjunction = groups[-1]
+        if token == "(":
+            groups.append((set(), selected))
+        elif token == ")":
+            if len(groups) == 1:
+                return follow_conditional
+            group = alternatives | conjunction
+            groups.pop()
+            alternatives, conjunction = groups[-1]
+            groups[-1] = alternatives, conjunction & group
+        elif token == "or":
+            groups[-1] = alternatives | conjunction, selected
+        elif token == "and":
+            continue
+        elif token:
+            match = _EXTRA_MARKER.fullmatch(token)
+            if match:
+                matching = {normalise(match.group(1) or match.group(2))}
+            else:
+                matching = selected if follow_conditional else set()
+            groups[-1] = alternatives, conjunction & matching
+    if len(groups) != 1:
+        return follow_conditional
+    alternatives, conjunction = groups[0]
+    return bool(alternatives | conjunction)
+
+
 def _reachable(
     requirements: Iterable[str],
     /,
@@ -568,12 +638,12 @@ def _reachable(
             queue.append((name, requested))
 
     for requirement in requirements:
-        markers = _requirement_extra_markers(requirement)
-        if markers and not any(_wanted(m, wanted_extras) for m in markers):
-            continue
-        if not follow_conditional and has_environment_marker(requirement):
-            continue
-        _enqueue(requirement)
+        if _marker_allows(
+            requirement,
+            include_extras=wanted_extras,
+            follow_conditional=follow_conditional,
+        ):
+            _enqueue(requirement)
 
     while queue:
         name, active_extra = queue.pop()
@@ -590,17 +660,12 @@ def _reachable(
         if not declared:
             continue
         for child in declared:
-            child_extras = _requirement_extra_markers(child)
-            if active_extra:
-                if active_extra not in child_extras:
-                    continue
-            elif child_extras and not any(
-                _wanted(e, wanted_extras) for e in child_extras
+            if _marker_allows(
+                child,
+                include_extras=(active_extra,) if active_extra else wanted_extras,
+                follow_conditional=follow_conditional,
             ):
-                continue
-            if not follow_conditional and has_environment_marker(child):
-                continue
-            _enqueue(child)
+                _enqueue(child)
     return seen_names
 
 
