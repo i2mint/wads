@@ -97,4 +97,5 @@ wads' own `ci.yml` calls `./.github/workflows/uv-ci.yml`, so a PR that edits the
 2. `uvx ruff check .` and `uvx ruff format --check .` pass (CI formats on publish, but keep diffs clean).
 3. If packaging changed, build from tracked files only and run `twine check` (a stray local venv leaks into a local sdist).
 4. Run the dependent `i2mint/isee` tests with this checkout installed editable over it.
-5. Never write CI markers (the publish or skip markers) in commit messages or PR text; they are directives.
+5. Do not merge a PR that edits `.github/workflows/` while a release runs (`gh run list --branch master --limit 3`): `GITHUB_TOKEN` may not push the tag of the built commit then. `git-tag` falls back to the commit the release was built from, with a warning; that path has only run in the test harness, so look at the tag if it happens.
+6. Never write CI markers (the publish or skip markers) in commit messages or PR text; they are directives.

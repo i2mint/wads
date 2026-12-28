@@ -116,6 +116,14 @@ runs:
         case "$delay" in ''|*[!0-9]*) echo "::warning::push-retry-delay '$delay' is not a number; using 2"; delay=2 ;; esac
         local_obj=$(git rev-parse "refs/tags/$TAG")
 
+        instead_of=""  # the built commit, once the tag names its parent instead
+        pushed() {
+          if [ -n "$instead_of" ]; then
+            echo "::warning::Tag $TAG names $(git rev-parse "refs/tags/$TAG^{commit}"), the commit this release was built from, not the built commit $instead_of: a change to .github/workflows/ landed while the release ran, so GitHub refused the built commit. The tagged files are the released ones before the version bump."
+          fi
+          exit 0
+        }
+
         # Retried because the tag push can fail transiently right after the bump
         # commit it points at was pushed: GitHub answered "missing necessary
         # objects" ~50 ms after accepting that commit, so the release reached
@@ -123,9 +131,11 @@ runs:
         attempt=0
         while true; do
           echo "Pushing tag to remote: $TAG"
-          if git push "${push_args[@]}" origin "refs/tags/$TAG"; then
-            exit 0
+          if answer=$(git push "${push_args[@]}" origin "refs/tags/$TAG" 2>&1); then
+            printf '%s\n' "$answer"
+            pushed
           fi
+          printf '%s\n' "$answer"
           # A push that reported failure may still have landed (or a retry
           # raced a previous attempt): the same tag object on the remote is done.
           # `|| true`: under errexit a failing ls-remote (the same transient
@@ -133,8 +143,33 @@ runs:
           remote_obj=$(git ls-remote origin "refs/tags/$TAG" 2>/dev/null | cut -f1 || true)
           if [ -n "$remote_obj" ] && [ "$remote_obj" = "$local_obj" ]; then
             echo "Tag $TAG is already on the remote at the same object."
-            exit 0
+            pushed
           fi
+
+          # A workflow change landed during the run (i2mint/wads#330): GITHUB_TOKEN may
+          # not push the built commit, which is off the branch with older workflow
+          # files. Tag the commit it was built from: on the branch, the same code
+          # without the bump. Never twice: that commit is an ancestor of HEAD.
+          built=$(git rev-parse "refs/tags/$TAG^{commit}")
+          case "$answer" in
+            *"refusing to allow "*" to create or update workflow"*)
+              if ! git merge-base --is-ancestor "$built" HEAD \
+                && source=$(git rev-parse --verify --quiet "$built^") \
+                && git merge-base --is-ancestor "$source" HEAD \
+                && git diff --quiet "$source" "$built" -- .github/workflows; then
+                echo "GitHub refused the built commit $built; tagging $source, which it was built from."
+                if [ -n "$TAG_MESSAGE" ]; then
+                  git tag -f -a "$TAG" -m "$TAG_MESSAGE" -m "Built from this commit; the version bump is a later commit." "$source"
+                else
+                  git tag -f "$TAG" "$source"
+                fi
+                local_obj=$(git rev-parse "refs/tags/$TAG")
+                instead_of="$built"
+                attempt=0
+                continue
+              fi
+              ;;
+          esac
 
           attempt=$((attempt + 1))
           if [ "$attempt" -gt "$retries" ]; then
@@ -145,7 +180,9 @@ runs:
               restore=$(printf 'git tag %q %q && git push origin %q' "$TAG" "$commit" "refs/tags/$TAG")
             fi
             echo "::error::Push of tag '$TAG' was rejected after $retries retr(y/ies). The release has no tag; restore it from a clone with: $restore"
-            if ! git merge-base --is-ancestor "$commit" HEAD; then
+            if [ -n "$instead_of" ]; then
+              echo "::error::Do not re-run this job: it would publish the same code again under a new version."
+            elif ! git merge-base --is-ancestor "$commit" HEAD; then
               # The built commit was replayed onto a moved branch (#161): only
               # this runner has it, so a clone cannot tag it. Name its parent, the
               # merge it was built from. Not the bump that landed: that one also
