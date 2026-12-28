@@ -161,6 +161,28 @@ class Publisher:
     environment: str = ""
     problem: str = ""
     publishing_disabled: bool = False  # a wads npm-ci caller with wads.ci.publish off
+    manifest: str = ""  # the package.json, from the repo's root; "" when not read
+    version: str = ""  # the version in it
+    repository: str = ""  # the address in its ``repository``
+
+    @property
+    def repository_problem(self) -> str:
+        """What is wrong with ``repository``, else ``""`` (also when nothing was read).
+
+        npm refuses a trusted publish unless it names the GitHub repository the job runs
+        in, letter case included.
+
+        >>> read = Publisher("p", "o/r", "ci.yml", manifest="package.json")
+        >>> read.repository_problem, replace(read, repository="o/x").repository_problem
+        ('is missing', "is 'o/x'")
+        >>> replace(read, repository="github:o/r").repository_problem
+        ''
+        """
+        if not self.manifest or not _REPO_RE.match(self.repo):
+            return ""
+        if repository_slug({"repository": self.repository}) == self.repo:
+            return ""
+        return f"is {self.repository!r}" if self.repository else "is missing"
 
 
 @dataclass(frozen=True)
@@ -170,6 +192,7 @@ class Row:
     publisher: Publisher
     on_npm: Optional[bool] = None
     trusted: Optional[bool] = None
+    released: Optional[bool] = None  # the version in package.json is on npm already
 
     @property
     def status(self) -> str:
@@ -191,7 +214,10 @@ class Row:
     def actionable(self) -> bool:
         """Whether ``--apply`` would run ``npm trust github`` for this row."""
         return (
-            not self.publisher.problem and self.on_npm is True and self.trusted is False
+            not self.publisher.problem
+            and not self.publisher.repository_problem
+            and self.on_npm is True
+            and self.trusted is False
         )
 
     @property
@@ -648,8 +674,10 @@ def _cwd_relative(selectors: Sequence[str], cwd: str, base: str) -> list[str]:
     return result
 
 
-def packages_of(root: Path, call: PublishCall) -> list[str]:
-    """Names of the non-private packages ``call`` publishes in the repo at ``root``.
+def packages_of(root: Path, call: PublishCall) -> dict[str, tuple[Path, dict]]:
+    """The non-private packages ``call`` publishes in the repo at ``root``.
+
+    Each name with the directory of its ``package.json`` and what that file holds.
 
     Filters, ``-r`` and ``-w`` are evaluated from the workspace root above
     ``call.directory`` (as the package managers do), not from ``call.directory``.
@@ -657,7 +685,7 @@ def packages_of(root: Path, call: PublishCall) -> list[str]:
     >>> import tempfile
     >>> with tempfile.TemporaryDirectory() as d:
     ...     _ = Path(d, "package.json").write_text('{"name": "solo"}')
-    ...     packages_of(Path(d), PublishCall())
+    ...     list(packages_of(Path(d), PublishCall()))
     ['solo']
     """
     here = root / call.directory
@@ -688,12 +716,12 @@ def packages_of(root: Path, call: PublishCall) -> list[str]:
                 chosen = [m for m in chosen if m[0] != base]  # pnpm -r skips the root
     if call.script:
         chosen = [m for m in chosen if _runs_publish(m[1], call.script)]
-    names = []
-    for _, manifest in chosen:
+    packages = {}
+    for directory, manifest in chosen:
         name = manifest.get("name")
-        if name and not manifest.get("private") and name not in names:
-            names.append(name)
-    return names
+        if name and not manifest.get("private"):
+            packages.setdefault(name, (directory, manifest))
+    return packages
 
 
 # --------------------------------------------------------------------------------------
@@ -796,6 +824,60 @@ def check_publisher(publisher: Publisher) -> Publisher:
     return publisher
 
 
+#: The forms of ``repository`` that name a GitHub repository, as the npm workflows read them.
+_REPOSITORY_RE = re.compile(
+    r"(?:(?:[a-z+]+://)?(?:[^@/]+@)?(?:www\.)?github\.com[/:]|github:)?"
+    r"([^/:]+/[^/#]+?)(?:\.git)?/?(?:#.*)?",
+    re.IGNORECASE,
+)
+
+
+def repository_slug(manifest: dict) -> str:
+    """``owner/name`` of a manifest's GitHub ``repository``, else ``""``.
+
+    >>> repository_slug({"repository": {"url": "git+https://github.com/o/r.git"}})
+    'o/r'
+    >>> [repository_slug({"repository": r}) for r in ("github:o/r", "o/r", "gitlab:o/r")]
+    ['o/r', 'o/r', '']
+    >>> repository_slug({})
+    ''
+    """
+    match = _REPOSITORY_RE.fullmatch(_repository_url(manifest).strip())
+    return match.group(1) if match else ""
+
+
+def _repository_url(manifest: dict) -> str:
+    value = manifest.get("repository")
+    url = value.get("url") if isinstance(value, dict) else value
+    return url if isinstance(url, str) else ""
+
+
+def repository_fix(publisher: Publisher) -> str:
+    """Where a :attr:`Publisher.repository_problem` is, and what to write there."""
+    found = f"{publisher.manifest}: repository {publisher.repository_problem}"
+    named = repository_slug({"repository": publisher.repository})
+    if named.lower() == publisher.repo.lower():
+        return (
+            f"{found}, and the git remote says {publisher.repo!r}: npm wants the letter "
+            "case GitHub shows. Correct the one that differs (--github-repo for the remote)"
+        )
+    field = {"type": "git", "url": f"git+https://github.com/{publisher.repo}.git"}
+    directory = posixpath.dirname(publisher.manifest)
+    if directory:
+        field["directory"] = directory
+    return f'{found}; set "repository": {json.dumps(field)}'
+
+
+def _manifest_facts(root: Path, directory: Path, manifest: dict) -> dict:
+    """The fields of a :class:`Publisher` that come from its ``package.json``."""
+    where = posixpath.relpath(directory.resolve().as_posix(), root.resolve().as_posix())
+    return {
+        "manifest": posixpath.normpath(posixpath.join(where, "package.json")),
+        "version": str(manifest.get("version") or ""),
+        "repository": _repository_url(manifest),
+    }
+
+
 def _wads_publishing_enabled(directory: Path) -> bool:
     """Whether ``wads.ci.publish.enabled`` is literally ``true`` (as the workflow requires)."""
     node = _load_json(directory / "package.json")
@@ -841,13 +923,16 @@ def discover(
                     )
                     continue
                 if "${{" in call.directory:
-                    names = [f"<{call.directory}>"]
+                    facts = {f"<{call.directory}>": {}}
                 else:
-                    names = packages_of(root, call)
+                    facts = {
+                        name: _manifest_facts(root, *found_in)
+                        for name, found_in in packages_of(root, call).items()
+                    }
                 disabled = call.wads_caller and not _wads_publishing_enabled(
                     root / call.directory
                 )
-                for name in names:
+                for name, read in facts.items():
                     publisher = check_publisher(
                         Publisher(
                             name,
@@ -855,6 +940,7 @@ def discover(
                             workflow.name,
                             _environment(job),
                             publishing_disabled=disabled,
+                            **read,
                         )
                     )
                     key = (publisher.package, publisher.workflow, publisher.environment)
@@ -890,10 +976,30 @@ def slug_of_remote(url: str) -> Optional[str]:
 
 def is_on_npm(package: str, *, run: Run = subprocess_run) -> Optional[bool]:
     """Whether ``package`` is published (``None``: could not tell, e.g. offline)."""
-    result = run(["npm", "view", package, "version"])
-    if result.returncode == 0:
-        return True
-    return False if "E404" in (result.stderr or "") + (result.stdout or "") else None
+    return npm_versions(package, run=run)[0]
+
+
+def npm_versions(
+    package: str, *, run: Run = subprocess_run
+) -> tuple[Optional[bool], Optional[list]]:
+    """``(is the package on npm, its versions there)``; ``None`` for what is not known.
+
+    >>> def fake(argv):  # npm prints a lone version without the brackets
+    ...     return subprocess.CompletedProcess(argv, 0, '"1.0.0"', "")
+    >>> npm_versions("a", run=fake)
+    (True, ['1.0.0'])
+    """
+    result = run(["npm", "view", package, "versions", "--json"])
+    if result.returncode != 0:
+        said = (result.stderr or "") + (result.stdout or "")
+        return (False, []) if "E404" in said else (None, None)
+    try:
+        versions = json.loads(result.stdout or "")
+    except ValueError:
+        return True, None
+    if isinstance(versions, str):
+        return True, [versions]
+    return True, versions if isinstance(versions, list) else None
 
 
 def trust_listing(package: str, *, run: Run = subprocess_run) -> Optional[str]:
@@ -948,6 +1054,13 @@ def has_trust(listing: Optional[str], publisher: Publisher) -> bool:
     return any(matches(entry, publisher) for entry in parse_trust_list(listing or ""))
 
 
+def _is_released(publisher: Publisher, versions: Optional[list]) -> Optional[bool]:
+    """Whether the version in ``package.json`` is on npm, ``None`` when not known."""
+    if not publisher.version or versions is None:
+        return None
+    return publisher.version in versions
+
+
 def survey(
     publishers: Sequence[Publisher],
     *,
@@ -958,7 +1071,8 @@ def survey(
     if not check_npm:
         return [Row(p) for p in publishers]
     askable = {p.package for p in publishers if not p.problem}
-    on_npm = {name: is_on_npm(name, run=run) for name in askable}
+    known = {name: npm_versions(name, run=run) for name in askable}
+    on_npm = {name: found for name, (found, _) in known.items()}
     listings = {name: trust_listing(name, run=run) for name in askable if on_npm[name]}
     return [
         Row(
@@ -967,6 +1081,7 @@ def survey(
             has_trust(listings[p.package], p)
             if listings.get(p.package) is not None
             else None,
+            _is_released(p, known.get(p.package, (None, None))[1]),
         )
         for p in publishers
     ]
@@ -1001,11 +1116,18 @@ def _not_read(publisher: Publisher) -> str:
     )
 
 
+def _nothing_to_release(publisher: Publisher) -> str:
+    return (
+        f"{publisher.version} is on npm already, so there is nothing to release; a "
+        "publisher expires unless a publish succeeds within 2 days"
+    )
+
+
 def apply_trust(rows: Sequence[Row], *, run: Run = subprocess_run) -> list[Outcome]:
     """Attach each row's publisher; a failure on one package never stops the others.
 
-    Rows with a problem, not on npm, or of unknown state (including an unread
-    publisher list) are skipped with the reason, rows that already carry the trust
+    Rows with a problem, not on npm, whose ``package.json`` names another repository,
+    or of unknown state (including an unread publisher list) are skipped with the reason, rows that already carry the trust
     are left alone, and a successful attach is verified with ``npm trust list``
     (leaving ``verified=None`` when the listing cannot be read).
     """
@@ -1021,6 +1143,9 @@ def apply_trust(rows: Sequence[Row], *, run: Run = subprocess_run) -> list[Outco
                 else "npm state unknown"
             )
             outcomes.append(Outcome(row, "skipped", reason))
+        elif publisher.repository_problem:
+            action = "already-trusted" if row.trusted else "skipped"
+            outcomes.append(Outcome(row, action, repository_fix(publisher)))
         elif row.unread:
             outcomes.append(Outcome(row, "skipped", _not_read(publisher)))
         elif row.trusted:
@@ -1035,9 +1160,9 @@ def apply_trust(rows: Sequence[Row], *, run: Run = subprocess_run) -> list[Outco
                 continue
             listing = trust_listing(publisher.package, run=run)
             verified = None if listing is None else has_trust(listing, publisher)
-            detail = (
-                "" if listing is not None else f"unverified: {_not_read(publisher)}"
-            )
+            details = [f"unverified: {_not_read(publisher)}"] if listing is None else []
+            details += [_nothing_to_release(publisher)] if row.released else []
+            detail = "; ".join(details)
             outcomes.append(Outcome(row, "attached", detail, verified=verified))
     return outcomes
 
@@ -1067,6 +1192,18 @@ def row_fields(row: Row) -> tuple:
     return (p.package, p.repo, p.workflow, p.environment or "-", row.status)
 
 
+def _manifest_fields(row: Row) -> tuple:
+    """What the table alone adds: does ``repository`` match, is there a release to make."""
+    p = row.publisher
+    if not p.manifest:
+        return "-", "-"
+    compared = _REPO_RE.match(p.repo)
+    return (
+        p.repository_problem or ("ok" if compared else "-"),
+        (p.version or "none") + (" (on npm already)" if row.released else ""),
+    )
+
+
 def _tsv_fields(row: Row) -> tuple:
     return (*row_fields(row), str(row.publisher.publishing_disabled).lower())
 
@@ -1077,14 +1214,26 @@ def render_rows(rows: Sequence[Row], fmt: str = "table") -> str:
         raise ValueError(f"fmt must be one of {FORMATS}, got {fmt!r}")
     if fmt == "json":
         return json.dumps(
-            [{**asdict(r.publisher), "status": r.status} for r in rows], indent=2
+            [
+                {
+                    **asdict(r.publisher),
+                    "repository_problem": r.publisher.repository_problem,
+                    "status": r.status,
+                    "released": r.released,
+                }
+                for r in rows
+            ],
+            indent=2,
         )
     if fmt == "tsv":
         return "\n".join(
             "\t".join(line) for line in [_TSV_COLUMNS, *(_tsv_fields(r) for r in rows)]
         )
-    table = [_COLUMNS, *(row_fields(r) for r in rows)]
-    widths = [max(len(line[i]) for line in table) for i in range(len(_COLUMNS))]
+    table = [
+        (*_COLUMNS, "repository", "version"),
+        *((*row_fields(r), *_manifest_fields(r)) for r in rows),
+    ]
+    widths = [max(map(len, column)) for column in zip(*table)]
     return "\n".join(
         "  ".join(cell.ljust(width) for cell, width in zip(line, widths)).rstrip()
         for line in table
@@ -1132,13 +1281,22 @@ def run_npm_trust(
         )
     if not apply:
         todo = [
-            r for r in rows if r.actionable or (offline and not r.publisher.problem)
+            r
+            for r in rows
+            if r.actionable
+            or offline
+            and not (r.publisher.problem or r.publisher.repository_problem)
         ]
         note(f"\nWould run for {len(todo)} of {len(rows)} (use --apply to run):")
         note("\n".join("  " + " ".join(trust_command(r.publisher)) for r in todo))
         for row in rows:
-            if row.unread:
-                note(f"not for {row.publisher.package}: {_not_read(row.publisher)}")
+            p = row.publisher
+            if p.repository_problem:
+                note(f"not for {p.package}: {repository_fix(p)}")
+            elif row.unread:
+                note(f"not for {p.package}: {_not_read(p)}")
+            elif row.actionable and row.released:
+                note(f"{p.package}: {_nothing_to_release(p)}")
         return None
     problems = preflight(run=run)
     if problems:
@@ -1146,7 +1304,9 @@ def run_npm_trust(
     failed = False
     for outcome in apply_trust(rows, run=run):
         failed |= outcome.action == "failed" or outcome.verified is False
-        failed |= outcome.action == "skipped" and outcome.row.unread
+        # it could be attached once something is put right: not a success
+        left = outcome.row.on_npm is not False and not outcome.row.publisher.problem
+        failed |= outcome.action == "skipped" and left
         verified = {True: " (verified)", False: " (NOT verified)", None: ""}[
             outcome.verified
         ]
@@ -1173,8 +1333,9 @@ def npm_trust(
     or needs a first manual publish, and the ``npm trust github`` call for each package
     ``--apply`` would act on. Nothing changes unless ``--apply`` (``--dry-run`` is the
     explicit spelling of the default): then each package that is on npm gets its Trusted
-    Publisher (needs npm >= 11.15 and an owner login with 2FA), one whose publishers
-    cannot be read is skipped (exit status 1), failures are reported per package, and every attach is verified with ``npm trust list``. ``--offline`` skips the
+    Publisher (needs npm >= 11.15 and an owner login with 2FA), one npm
+    says nothing about, whose publishers cannot be read, or whose package.json names
+    another repository is skipped (exit status 1), failures are reported per package, and every attach is verified with ``npm trust list``. ``--offline`` skips the
     npm lookups; ``--github-repo owner/name`` overrides the origin remote.
     """
     return run_npm_trust(

@@ -89,6 +89,7 @@ from wads.npm_trust import (
     check_publisher,
     matches,
     parse_trust_list,
+    repository_slug,
     subprocess_run,
     trust_command,
 )
@@ -372,24 +373,6 @@ def read_sources(
             problem=problems.get(p.name, ""),
         )
     return sources
-
-
-def repository_slug(manifest: dict) -> str:
-    """``owner/name`` of a manifest's GitHub ``repository``, else ``""``.
-
-    >>> repository_slug({"repository": {"url": "git+https://github.com/o/r.git"}})
-    'o/r'
-    >>> repository_slug({"repository": "github:o/r"})
-    'o/r'
-    >>> repository_slug({})
-    ''
-    """
-    value = manifest.get("repository") or ""
-    url = value.get("url", "") if isinstance(value, dict) else value
-    match = re.search(
-        r"(?:github\.com[/:]|^github:|^)([\w.-]+/[\w.-]+?)(?:\.git)?/?$", url
-    )
-    return match.group(1) if match else ""
 
 
 def _runs_only_for_paths(workflow: str) -> bool:
