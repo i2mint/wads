@@ -209,6 +209,20 @@ def test_default_add_skips_ignored_release_files(repo):
     assert git("rev-parse HEAD") == git("rev-parse @{u}")
 
 
+def test_default_add_stages_deletions_and_tracked_files_in_an_ignored_folder(repo):
+    (repo / "dist").mkdir()
+    (repo / "dist" / "kept.txt").write_text("1")
+    git("add dist/kept.txt")
+    git("commit -m tracked")
+    (repo / ".gitignore").write_text("dist/\n")
+    (repo / "dist" / "kept.txt").write_text("2")
+    (repo / "dist" / "new.whl").write_text("wheel")
+    (repo / "first.txt").unlink()
+    _commit(repo)
+    assert _files_of_last_commit() == {"first.txt", "dist/kept.txt"}
+    assert git("status --short") == "?? .gitignore"
+
+
 def test_what_to_add_takes_names_patterns_and_options(repo):
     for name in ("a.txt", "b.txt", "c.md", "d e.md", ".hidden"):
         (repo / name).write_text(name)
