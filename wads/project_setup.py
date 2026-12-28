@@ -26,6 +26,7 @@ from wads.private_repo_ci import (
     apply_way,
     check_way,
     way_for_owner,
+    way_if_runner_ready,
     workflow_template,
 )
 from wads.toml_util import tomllib
@@ -594,7 +595,9 @@ def setup_project(
     ``private_repo_ci`` says how CI runs in a repository this call creates private:
     ``"auto"`` (every push and pull request), ``"on-demand"`` or ``"runner:LABEL"``. Not
     given, the user's ``[new_private_repo_ci]`` preferences answer for the owner, and
-    without them it is ``"auto"``; see :mod:`wads.private_repo_ci`.
+    without them it is ``"auto"``; see :mod:`wads.private_repo_ci`. A runner from the
+    preferences is first put to the ``private_repo_ci_runner_check`` command, if one is
+    named there.
 
     Returns a summary dict with keys: path, steps_completed, warnings (a repository created
     private is noted there as ``repo_private:OWNER/NAME``).
@@ -650,6 +653,17 @@ def setup_project(
                     f"gh repo edit {resolved_org}/{name} --visibility public "
                     "--accept-visibility-change-consequences"
                 )
+
+    # A runner from the preferences is used only if the user's check confirms it.
+    if repo_created and populate and not public and not asked_for_ci:
+        private_repo_ci, not_ready = way_if_runner_ready(
+            private_repo_ci,
+            repo=f"{resolved_org}/{name}",
+            preferences=read_user_preferences(),
+        )
+        if not_ready:
+            warnings.append("private_repo_ci_runner_not_ready")
+            log(not_ready)
 
     # Ensure local dir exists
     os.makedirs(pkg_dir, exist_ok=True)

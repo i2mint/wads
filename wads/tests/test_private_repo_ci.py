@@ -1,13 +1,16 @@
 """How CI runs in a new private repository: the ``[new_private_repo_ci]`` preferences, and
 the runner variable that the Linux jobs follow. A fake ``gh``: nothing is created."""
 
+import json
+import shlex
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 import yaml
 
-from wads import github_ci_uv_path, project_setup, user_dirs
+from wads import github_ci_uv_path, private_repo_ci, project_setup, user_dirs
 from wads.ci_config import CIConfig
 from wads.private_repo_ci import RUNS_ON_VARIABLE
 
@@ -170,3 +173,82 @@ def test_a_new_public_repository_keeps_its_docs_site(setup):
     result, config, *_ = setup(public=True)
     assert config.docs_enabled is True
     assert "docs_site_disabled_private" not in result["steps_completed"]
+
+
+# The runner check: a command of the user's own, asked before a runner is used.
+
+RUNNER = '[new_private_repo_ci]\n"*" = "runner:x"\n'
+
+
+def _checked(check, preferences=RUNNER):
+    """``preferences`` with ``check`` as the top-level runner check."""
+    return f"private_repo_ci_runner_check = {json.dumps(check)}\n{preferences}"
+
+
+def _command(tmp_path, body):
+    """A check command that runs the Python ``body`` and records its arguments."""
+    script, asked = tmp_path / "check.py", tmp_path / "asked"
+    script.write_text(
+        "import pathlib, sys, time\n"
+        f"pathlib.Path({str(asked)!r}).write_text(' '.join(sys.argv[1:]))\n{body}\n"
+    )
+    return shlex.join([sys.executable, str(script)]), asked
+
+
+def test_a_check_that_says_yes_keeps_the_runner(setup, tmp_path):
+    check, asked = _command(tmp_path, "sys.exit(0)")
+    result, _, _, calls = setup(_checked(f"{check} has-slot"))
+    assert "private_repo_ci:runner:x" in result["steps_completed"]
+    assert [c[1:4] for c in calls] == [["variable", "set", RUNS_ON_VARIABLE]]
+    assert asked.read_text() == "has-slot Me/pkg"
+
+
+@pytest.mark.parametrize("code", [1, 2])
+def test_a_check_that_says_no_leaves_ci_on_demand(setup, tmp_path, capsys, code):
+    check, _ = _command(tmp_path, f"print('first'); print('no slot'); sys.exit({code})")
+    result, config, _, calls = setup(_checked(check))
+    assert "private_repo_ci:on-demand" in result["steps_completed"]
+    assert "private_repo_ci_runner_not_ready" in result["warnings"]
+    assert config.trigger_mode == "on-demand"
+    assert not calls
+    assert "CI is on-demand: no slot" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "check", ["no-such-command-here", "   ", "unbalanced 'quote", ["a", "list"]]
+)
+def test_a_check_that_cannot_run_leaves_ci_on_demand(setup, check):
+    result, _, _, calls = setup(_checked(check))
+    assert "private_repo_ci:on-demand" in result["steps_completed"]
+    assert not calls
+
+
+def test_a_check_that_hangs_leaves_ci_on_demand(setup, tmp_path, monkeypatch):
+    monkeypatch.setattr(private_repo_ci, "RUNNER_CHECK_TIMEOUT_SEC", 0.5)
+    check, _ = _command(tmp_path, "time.sleep(30)")
+    result, _, _, calls = setup(_checked(check))
+    assert "private_repo_ci:on-demand" in result["steps_completed"]
+    assert not calls
+
+
+@pytest.mark.parametrize(
+    "preferences, options",
+    [
+        (RUNNER, {"private_repo_ci": "runner:x"}),
+        (RUNNER, {"public": True}),
+        (RUNNER, {"exists": True}),
+        ('[new_private_repo_ci]\n"*" = "on-demand"\n', {}),
+    ],
+)
+def test_the_check_is_asked_only_about_a_runner_from_the_preferences(
+    setup, tmp_path, preferences, options
+):
+    check, asked = _command(tmp_path, "sys.exit(1)")
+    setup(_checked(check, preferences), **options)
+    assert not asked.exists()
+
+
+def test_a_check_written_inside_the_table_is_refused(setup, tmp_path):
+    with pytest.raises(ValueError, match="before any table"):
+        setup(RUNNER + 'private_repo_ci_runner_check = "my-check"\n')
+    assert not (tmp_path / "pkg").exists()
