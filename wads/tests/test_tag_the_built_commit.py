@@ -333,6 +333,7 @@ def test_a_source_commit_refused_too_ends_in_the_error(
     assert f"git tag -a {TAG} {built_from} -m" in res.stdout
     assert _git("tag", "--list", TAG, cwd=origin).stdout.strip() == ""
     assert "Do not re-run this job" in res.stdout
+    assert "refusing to allow a GitHub App" in res.stdout  # what GitHub said is shown
     assert "::warning::" not in res.stdout  # nothing names the source commit: no tag
     pushes = (tmp_path / "pushes").read_text().split()
     assert (
@@ -355,6 +356,24 @@ def test_a_commit_that_edits_a_workflow_itself_is_not_replaced_by_its_parent(
     edited = _head(clone)
     _git("checkout", "-q", DEFAULT_BRANCH, cwd=clone)
     assert _create_tag(clone, ref=edited).returncode == 0
+    res = _push_tag(clone, tmp_path)
+    assert res.returncode == 1 and "::warning::" not in res.stdout
+    assert _git("tag", "--list", TAG, cwd=origin).stdout.strip() == ""
+
+
+def test_a_parent_that_is_not_on_the_branch_is_not_tagged(
+    remote_and_clone, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("PUSHES", str(tmp_path / "pushes"))
+    origin, clone = remote_and_clone
+    built = _release_while_a_workflow_change_lands(
+        remote_and_clone, tmp_path, landing=".github/workflows/ci.yml"
+    )
+    _commit(clone, "more.py", "y = 1\n", "a second commit off the branch")
+    second = _head(clone)
+    _git("reset", "-q", "--hard", built, cwd=clone)
+    assert run_push_step(clone).returncode == 0
+    assert _create_tag(clone, ref=second).returncode == 0
     res = _push_tag(clone, tmp_path)
     assert res.returncode == 1 and "::warning::" not in res.stdout
     assert _git("tag", "--list", TAG, cwd=origin).stdout.strip() == ""
