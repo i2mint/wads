@@ -327,6 +327,7 @@
     <span class="n">apply_way</span><span class="p">,</span>
     <span class="n">check_way</span><span class="p">,</span>
     <span class="n">way_for_owner</span><span class="p">,</span>
+    <span class="n">way_if_runner_ready</span><span class="p">,</span>
     <span class="n">workflow_template</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">wads.toml_util</span><span class="w"> </span><span class="kn">import</span> <span class="n">tomllib</span>
@@ -942,7 +943,9 @@
 <span class="sd">    ``private_repo_ci`` says how CI runs in a repository this call creates private:</span>
 <span class="sd">    ``"auto"`` (every push and pull request), ``"on-demand"`` or ``"runner:LABEL"``. Not</span>
 <span class="sd">    given, the user's ``[new_private_repo_ci]`` preferences answer for the owner, and</span>
-<span class="sd">    without them it is ``"auto"``; see :mod:`wads.private_repo_ci`.</span>
+<span class="sd">    without them it is ``"auto"``; see :mod:`wads.private_repo_ci`. A runner from the</span>
+<span class="sd">    preferences is first put to the ``private_repo_ci_runner_check`` command, if one is</span>
+<span class="sd">    named there.</span>
 
 <span class="sd">    Returns a summary dict with keys: path, steps_completed, warnings (a repository created</span>
 <span class="sd">    private is noted there as ``repo_private:OWNER/NAME``).</span>
@@ -965,10 +968,12 @@
     <span class="n">pkg_dir</span> <span class="o">=</span> <span class="n">proj_rootdir</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">(),</span> <span class="n">name</span><span class="p">)</span>
     <span class="c1"># A mistyped way stops here, before anything is created.</span>
     <span class="n">asked_for_ci</span> <span class="o">=</span> <span class="n">private_repo_ci</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="n">ci_preferences</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">if</span> <span class="n">asked_for_ci</span><span class="p">:</span>
         <span class="n">check_way</span><span class="p">(</span><span class="n">private_repo_ci</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">create_repo</span> <span class="ow">and</span> <span class="n">populate</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">public</span><span class="p">:</span>
-        <span class="n">private_repo_ci</span> <span class="o">=</span> <span class="n">way_for_owner</span><span class="p">(</span><span class="n">resolved_org</span><span class="p">,</span> <span class="n">read_user_preferences</span><span class="p">())</span>
+        <span class="n">ci_preferences</span> <span class="o">=</span> <span class="n">read_user_preferences</span><span class="p">()</span>
+        <span class="n">private_repo_ci</span> <span class="o">=</span> <span class="n">way_for_owner</span><span class="p">(</span><span class="n">resolved_org</span><span class="p">,</span> <span class="n">ci_preferences</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">private_repo_ci</span> <span class="o">=</span> <span class="n">AUTO</span>
 
@@ -998,6 +1003,17 @@
                     <span class="sa">f</span><span class="s2">"gh repo edit </span><span class="si">{</span><span class="n">resolved_org</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> --visibility public "</span>
                     <span class="s2">"--accept-visibility-change-consequences"</span>
                 <span class="p">)</span>
+
+    <span class="c1"># A runner from the preferences is used only if the user's check confirms it.</span>
+    <span class="k">if</span> <span class="n">repo_created</span> <span class="ow">and</span> <span class="n">populate</span> <span class="ow">and</span> <span class="n">ci_preferences</span><span class="p">:</span>
+        <span class="n">private_repo_ci</span><span class="p">,</span> <span class="n">not_ready</span> <span class="o">=</span> <span class="n">way_if_runner_ready</span><span class="p">(</span>
+            <span class="n">private_repo_ci</span><span class="p">,</span>
+            <span class="n">repo</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">resolved_org</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">preferences</span><span class="o">=</span><span class="n">ci_preferences</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">not_ready</span><span class="p">:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"private_repo_ci_runner_not_ready"</span><span class="p">)</span>
+            <span class="n">log</span><span class="p">(</span><span class="n">not_ready</span><span class="p">)</span>
 
     <span class="c1"># Ensure local dir exists</span>
     <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">pkg_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -1219,7 +1235,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=0d33fbdb"></script>
+</div><script src="../../_static/documentation_options.js?v=4a5fbb53"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

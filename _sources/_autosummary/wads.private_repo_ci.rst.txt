@@ -8,6 +8,7 @@ wads.private\_repo\_ci
 
    .. autosummary::
    
+      RUNNER_CHECK_KEY
       ANY_OWNER
       RUNS_ON_VARIABLE
    
@@ -19,5 +20,6 @@ wads.private\_repo\_ci
       check_way
       runner_label
       way_for_owner
+      way_if_runner_ready
       workflow_template
    

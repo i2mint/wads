@@ -280,7 +280,9 @@ with `gh repo edit OWNER/NAME --visibility public --accept-visibility-change-con
 `private_repo_ci` says how CI runs in a repository this call creates private:
 `"auto"` (every push and pull request), `"on-demand"` or `"runner:LABEL"`. Not
 given, the user’s `[new_private_repo_ci]` preferences answer for the owner, and
-without them it is `"auto"`; see [`wads.private_repo_ci`](wads.private_repo_ci.html.md#module-wads.private_repo_ci).
+without them it is `"auto"`; see [`wads.private_repo_ci`](wads.private_repo_ci.html.md#module-wads.private_repo_ci). A runner from the
+preferences is first put to the `private_repo_ci_runner_check` command, if one is
+named there.
 
 Returns a summary dict with keys: path, steps_completed, warnings (a repository created
 private is noted there as `repo_private:OWNER/NAME`).

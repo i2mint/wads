@@ -695,7 +695,9 @@ with <code class="docutils literal notranslate"><span class="pre">gh</span> <spa
 <p><code class="docutils literal notranslate"><span class="pre">private_repo_ci</span></code> says how CI runs in a repository this call creates private:
 <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (every push and pull request), <code class="docutils literal notranslate"><span class="pre">&quot;on-demand&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;runner:LABEL&quot;</span></code>. Not
 given, the user’s <code class="docutils literal notranslate"><span class="pre">[new_private_repo_ci]</span></code> preferences answer for the owner, and
-without them it is <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>; see <a class="reference internal" href="wads.private_repo_ci.html#module-wads.private_repo_ci" title="wads.private_repo_ci"><code class="xref py py-mod docutils literal notranslate"><span class="pre">wads.private_repo_ci</span></code></a>.</p>
+without them it is <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>; see <a class="reference internal" href="wads.private_repo_ci.html#module-wads.private_repo_ci" title="wads.private_repo_ci"><code class="xref py py-mod docutils literal notranslate"><span class="pre">wads.private_repo_ci</span></code></a>. A runner from the
+preferences is first put to the <code class="docutils literal notranslate"><span class="pre">private_repo_ci_runner_check</span></code> command, if one is
+named there.</p>
 <p>Returns a summary dict with keys: path, steps_completed, warnings (a repository created
 private is noted there as <code class="docutils literal notranslate"><span class="pre">repo_private:OWNER/NAME</span></code>).</p>
 <dl class="field-list simple">
@@ -788,7 +790,7 @@ private is noted there as <code class="docutils literal notranslate"><span class
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0d33fbdb"></script>
+</div><script src="../_static/documentation_options.js?v=4a5fbb53"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -1,36 +1,38 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-27T17:12:11Z",
+  "built_at": "2026-12-28T01:08:08Z",
   "package": {
     "name": "wads",
-    "version": "0.2.149",
+    "version": "0.2.150",
     "display_name": "wads",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "0bc0c6c67b6eee8bc36fb732e99176aa8336940a",
-    "short_commit": "0bc0c6c",
+    "commit": "cb8475893732ab43a3bcee5fb0fe84055becaa78",
+    "short_commit": "cb84758",
     "branch": "master",
-    "tags": [],
+    "tags": [
+      "0.2.150"
+    ],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/0bc0c6c67b6eee8bc36fb732e99176aa8336940a",
+    "commit_url": "https://github.com/i2mint/wads/commit/cb8475893732ab43a3bcee5fb0fe84055becaa78",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "1d0e03518bc521e03d1bd6507ce0d11ec7101059",
+    "sha": "e27651e93d7211824d1bf6463a11f0aae4d6e5bc",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "52142464169",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/52142464169",
+    "run_id": "52199216908",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/52199216908",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.32",
+    "epythet": "0.2.33",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -56,20 +58,18 @@
   },
   "site": {
     "modules_documented": 56,
-    "objects_documented": 725
+    "objects_documented": 727
   },
   "pypi": {
     "checked": true,
-    "latest": "0.2.148",
-    "relation": "ahead",
+    "latest": "0.2.150",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout 0bc0c6c67b6eee8bc36fb732e99176aa8336940a\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout cb8475893732ab43a3bcee5fb0fe84055becaa78\npip install \"epythet==0.2.33\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.2.149) is ahead of the latest release on PyPI (0.2.148): these docs describe unreleased code."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

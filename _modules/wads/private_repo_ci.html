@@ -323,6 +323,18 @@
 <span class="sd">  GitHub's metered runners. Registering the runner is yours to do: until one is online with</span>
 <span class="sd">  that label, jobs wait.</span>
 
+<span class="sd">A runner label says where jobs should go, not that a machine is there to take them. To ask</span>
+<span class="sd">first, name a command of your own at the **top level** of the preferences, before any</span>
+<span class="sd">table (:data:`RUNNER_CHECK_KEY`)::</span>
+
+<span class="sd">    private_repo_ci_runner_check = "my-runner-check has-slot"</span>
+
+<span class="sd">``setup_project`` runs it, with the repository's ``OWNER/NAME`` added at the end, before</span>
+<span class="sd">it uses a runner that the preferences chose. It is not run through a shell. Exit status 0</span>
+<span class="sd">keeps the runner. Anything else (no such command, no answer in time) leaves CI</span>
+<span class="sd">on-demand, and the last line the command printed (on stdout, else on stderr) says why. A runner asked for by name, in</span>
+<span class="sd">the ``private_repo_ci`` argument, is not checked.</span>
+
 <span class="sd">With no such setting nothing changes. ``setup_project(..., private_repo_ci=...)`` and</span>
 <span class="sd">``wads setup-project --private-repo-ci ...`` say it for one repository.</span>
 <span class="sd">"""</span>
@@ -337,6 +349,9 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Optional</span>
 
 <span class="n">PREFERENCE_KEY</span> <span class="o">=</span> <span class="s2">"new_private_repo_ci"</span>
+<span class="c1">#: The top-level preference naming the command that says whether a runner is there.</span>
+<span class="n">RUNNER_CHECK_KEY</span> <span class="o">=</span> <span class="s2">"private_repo_ci_runner_check"</span>
+<span class="n">RUNNER_CHECK_TIMEOUT_SEC</span> <span class="o">=</span> <span class="mi">60</span>
 <span class="c1">#: The key of the setting that answers for every owner without one of their own.</span>
 <span class="n">ANY_OWNER</span> <span class="o">=</span> <span class="s2">"*"</span>
 
@@ -400,10 +415,58 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">PREFERENCE_KEY</span><span class="si">}</span><span class="s2">] in the preferences must be a table, owner = way"</span>
         <span class="p">)</span>
+    <span class="c1"># TOML puts a key that follows a table header inside that table: ignored, the check</span>
+    <span class="c1"># would let every runner through.</span>
+    <span class="k">if</span> <span class="n">RUNNER_CHECK_KEY</span> <span class="ow">in</span> <span class="n">ways</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">RUNNER_CHECK_KEY</span><span class="si">}</span><span class="s2"> is inside [</span><span class="si">{</span><span class="n">PREFERENCE_KEY</span><span class="si">}</span><span class="s2">] in the preferences: "</span>
+            <span class="s2">"move it to the top of the file, before any table"</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">preferences</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">RUNNER_CHECK_KEY</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">RUNNER_CHECK_KEY</span><span class="si">}</span><span class="s2"> in the preferences must be one string"</span><span class="p">)</span>
     <span class="c1"># GitHub logins are case-insensitive.</span>
     <span class="n">by_owner</span> <span class="o">=</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span> <span class="n">way</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">way</span> <span class="ow">in</span> <span class="n">ways</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
     <span class="n">way</span> <span class="o">=</span> <span class="n">by_owner</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">owner</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="n">by_owner</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ANY_OWNER</span><span class="p">,</span> <span class="n">AUTO</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">check_way</span><span class="p">(</span><span class="n">way</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">PREFERENCE_KEY</span><span class="si">}</span><span class="s2">] in the preferences"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="way_if_runner_ready">
+<a class="viewcode-back" href="../../_autosummary/wads.private_repo_ci.html#wads.private_repo_ci.way_if_runner_ready">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">way_if_runner_ready</span><span class="p">(</span>
+    <span class="n">way</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">repo</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">preferences</span><span class="p">:</span> <span class="n">Mapping</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``(way, message)``: ``"on-demand"`` in place of a runner that the user's own check</span>
+<span class="sd">    (:data:`RUNNER_CHECK_KEY`) does not confirm for ``repo``; without a check, or for</span>
+<span class="sd">    another way, ``way`` as it is and no message.</span>
+
+<span class="sd">    &gt;&gt;&gt; way_if_runner_ready("runner:my-label", repo="me/pkg", preferences={})</span>
+<span class="sd">    ('runner:my-label', '')</span>
+<span class="sd">    """</span>
+    <span class="n">check</span> <span class="o">=</span> <span class="n">preferences</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">RUNNER_CHECK_KEY</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">runner_label</span><span class="p">(</span><span class="n">way</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">check</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">way</span><span class="p">,</span> <span class="s2">""</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">command</span> <span class="o">=</span> <span class="n">shlex</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">check</span><span class="p">))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">command</span><span class="p">:</span>  <span class="c1"># the repository's name would be run as the command</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">RUNNER_CHECK_KEY</span><span class="si">}</span><span class="s2"> names no command"</span><span class="p">)</span>
+        <span class="n">done</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+            <span class="p">[</span><span class="o">*</span><span class="n">command</span><span class="p">,</span> <span class="n">repo</span><span class="p">],</span>
+            <span class="n">stdin</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">DEVNULL</span><span class="p">,</span>
+            <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">errors</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">,</span>
+            <span class="n">timeout</span><span class="o">=</span><span class="n">RUNNER_CHECK_TIMEOUT_SEC</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">TimeoutExpired</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="n">ON_DEMAND</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">"CI is on-demand: could not ask whether </span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2"> has a runner (</span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">)"</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="n">done</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">way</span><span class="p">,</span> <span class="s2">""</span>
+    <span class="n">said</span> <span class="o">=</span> <span class="n">done</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">or</span> <span class="n">done</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"`</span><span class="si">{</span><span class="n">check</span><span class="si">}</span><span class="s2">` said no"</span>
+    <span class="k">return</span> <span class="n">ON_DEMAND</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"CI is on-demand: </span><span class="si">{</span><span class="n">said</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span></div>
 
 
 
@@ -531,7 +594,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=0d33fbdb"></script>
+</div><script src="../../_static/documentation_options.js?v=4a5fbb53"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

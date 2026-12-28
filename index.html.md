@@ -352,7 +352,15 @@ my-user = "runner:my-label"   # on a self-hosted runner with this label
 "*" = "on-demand"             # every other owner: only when asked, see below
 ```
 
-or for one repository: `wads setup-project mypackage --private-repo-ci on-demand`. Without the setting nothing changes, and it never applies to a public repository or to one that exists already.
+A label says where jobs should go, not that a machine is there to take them. To have `setup-project` ask first, name a command of your own at the top of the file, **before any table** (`my-runner-check` is made up):
+
+```toml
+private_repo_ci_runner_check = "my-runner-check has-slot"
+```
+
+It is run without a shell, with `OWNER/NAME` added at the end. Exit status 0 keeps the runner; anything else (no such command, no answer within a minute) leaves CI on-demand, with the last line it printed (stdout, else stderr) as the reason and the warning `private_repo_ci_runner_not_ready`.
+
+You can also say it for one repository: `wads setup-project mypackage --private-repo-ci on-demand` (a runner asked for this way is not checked). Without the setting nothing changes, and it never applies to a public repository or to one that exists already.
 
 With `runner:my-label` the repository gets the full workflow instead of the stub that calls wads’ (GitHub [gives a called workflow your runners](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#self-hosted-runners) only when both repositories have the same owner). Its Linux jobs run where the repository variable `CI_RUNS_ON` says, here `my-label`, and Windows tests are off, since they would still run on GitHub’s runners.
 

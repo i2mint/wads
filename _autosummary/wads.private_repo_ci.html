@@ -332,16 +332,30 @@ run code on that machine. Windows tests are switched off, as they would still ru
 GitHub’s metered runners. Registering the runner is yours to do: until one is online with
 that label, jobs wait.</p></li>
 </ul>
+<p>A runner label says where jobs should go, not that a machine is there to take them. To ask
+first, name a command of your own at the <strong>top level</strong> of the preferences, before any
+table (<a class="reference internal" href="#wads.private_repo_ci.RUNNER_CHECK_KEY" title="wads.private_repo_ci.RUNNER_CHECK_KEY"><code class="xref py py-data docutils literal notranslate"><span class="pre">RUNNER_CHECK_KEY</span></code></a>):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">private_repo_ci_runner_check</span> <span class="o">=</span> <span class="s2">"my-runner-check has-slot"</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">setup_project</span></code> runs it, with the repository’s <code class="docutils literal notranslate"><span class="pre">OWNER/NAME</span></code> added at the end, before
+it uses a runner that the preferences chose. It is not run through a shell. Exit status 0
+keeps the runner. Anything else (no such command, no answer in time) leaves CI
+on-demand, and the last line the command printed (on stdout, else on stderr) says why. A runner asked for by name, in
+the <code class="docutils literal notranslate"><span class="pre">private_repo_ci</span></code> argument, is not checked.</p>
 <p>With no such setting nothing changes. <code class="docutils literal notranslate"><span class="pre">setup_project(...,</span> <span class="pre">private_repo_ci=...)</span></code> and
 <code class="docutils literal notranslate"><span class="pre">wads</span> <span class="pre">setup-project</span> <span class="pre">--private-repo-ci</span> <span class="pre">...</span></code> say it for one repository.</p>
 <p class="rubric">Module Attributes</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.private_repo_ci.ANY_OWNER" title="wads.private_repo_ci.ANY_OWNER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ANY_OWNER</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.private_repo_ci.RUNNER_CHECK_KEY" title="wads.private_repo_ci.RUNNER_CHECK_KEY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RUNNER_CHECK_KEY</span></code></a></p></td>
+<td><p>The top-level preference naming the command that says whether a runner is there.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.private_repo_ci.ANY_OWNER" title="wads.private_repo_ci.ANY_OWNER"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ANY_OWNER</span></code></a></p></td>
 <td><p>The key of the setting that answers for every owner without one of their own.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.private_repo_ci.RUNS_ON_VARIABLE" title="wads.private_repo_ci.RUNS_ON_VARIABLE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RUNS_ON_VARIABLE</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.private_repo_ci.RUNS_ON_VARIABLE" title="wads.private_repo_ci.RUNS_ON_VARIABLE"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RUNS_ON_VARIABLE</span></code></a></p></td>
 <td><p>The repository variable that the Linux jobs of the full workflow read their runner from.</p></td>
 </tr>
 </tbody>
@@ -363,7 +377,10 @@ that label, jobs wait.</p></li>
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.private_repo_ci.way_for_owner" title="wads.private_repo_ci.way_for_owner"><code class="xref py py-obj docutils literal notranslate"><span class="pre">way_for_owner</span></code></a>(owner, preferences)</p></td>
 <td><p>How CI runs in a new private repository of <code class="docutils literal notranslate"><span class="pre">owner</span></code>, by the user's preferences.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.private_repo_ci.workflow_template" title="wads.private_repo_ci.workflow_template"><code class="xref py py-obj docutils literal notranslate"><span class="pre">workflow_template</span></code></a>(way)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.private_repo_ci.way_if_runner_ready" title="wads.private_repo_ci.way_if_runner_ready"><code class="xref py py-obj docutils literal notranslate"><span class="pre">way_if_runner_ready</span></code></a>(way, *, repo, preferences)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(way,</span> <span class="pre">message)</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;on-demand&quot;</span></code> in place of a runner that the user's own check (<a class="reference internal" href="#wads.private_repo_ci.RUNNER_CHECK_KEY" title="wads.private_repo_ci.RUNNER_CHECK_KEY"><code class="xref py py-data docutils literal notranslate"><span class="pre">RUNNER_CHECK_KEY</span></code></a>) does not confirm for <code class="docutils literal notranslate"><span class="pre">repo</span></code>; without a check, or for another way, <code class="docutils literal notranslate"><span class="pre">way</span></code> as it is and no message.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.private_repo_ci.workflow_template" title="wads.private_repo_ci.workflow_template"><code class="xref py py-obj docutils literal notranslate"><span class="pre">workflow_template</span></code></a>(way)</p></td>
 <td><p>The template of <code class="docutils literal notranslate"><span class="pre">ci.yml</span></code> that <code class="docutils literal notranslate"><span class="pre">way</span></code> needs, None for the usual one.</p></td>
 </tr>
 </tbody>
@@ -373,6 +390,12 @@ that label, jobs wait.</p></li>
 <dt class="sig sig-object py" id="wads.private_repo_ci.ANY_OWNER">
 <span class="sig-prename descclassname"><span class="pre">wads.private_repo_ci.</span></span><span class="sig-name descname"><span class="pre">ANY_OWNER</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'*'</span></span><a class="headerlink" href="#wads.private_repo_ci.ANY_OWNER" title="Link to this definition">¶</a></dt>
 <dd><p>The key of the setting that answers for every owner without one of their own.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="wads.private_repo_ci.RUNNER_CHECK_KEY">
+<span class="sig-prename descclassname"><span class="pre">wads.private_repo_ci.</span></span><span class="sig-name descname"><span class="pre">RUNNER_CHECK_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'private_repo_ci_runner_check'</span></span><a class="headerlink" href="#wads.private_repo_ci.RUNNER_CHECK_KEY" title="Link to this definition">¶</a></dt>
+<dd><p>The top-level preference naming the command that says whether a runner is there.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -447,6 +470,23 @@ runners), and one line for the user. A failure is reported, never raised: the re
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="wads.private_repo_ci.way_if_runner_ready">
+<span class="sig-prename descclassname"><span class="pre">wads.private_repo_ci.</span></span><span class="sig-name descname"><span class="pre">way_if_runner_ready</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">way</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preferences</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/private_repo_ci.html#way_if_runner_ready"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.private_repo_ci.way_if_runner_ready" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(way,</span> <span class="pre">message)</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;on-demand&quot;</span></code> in place of a runner that the user’s own check
+(<a class="reference internal" href="#wads.private_repo_ci.RUNNER_CHECK_KEY" title="wads.private_repo_ci.RUNNER_CHECK_KEY"><code class="xref py py-data docutils literal notranslate"><span class="pre">RUNNER_CHECK_KEY</span></code></a>) does not confirm for <code class="docutils literal notranslate"><span class="pre">repo</span></code>; without a check, or for
+another way, <code class="docutils literal notranslate"><span class="pre">way</span></code> as it is and no message.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">way_if_runner_ready</span><span class="p">(</span><span class="s2">"runner:my-label"</span><span class="p">,</span> <span class="n">repo</span><span class="o">=</span><span class="s2">"me/pkg"</span><span class="p">,</span> <span class="n">preferences</span><span class="o">=</span><span class="p">{})</span>
+<span class="go">('runner:my-label', '')</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="wads.private_repo_ci.workflow_template">
 <span class="sig-prename descclassname"><span class="pre">wads.private_repo_ci.</span></span><span class="sig-name descname"><span class="pre">workflow_template</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">way</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/private_repo_ci.html#workflow_template"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.private_repo_ci.workflow_template" title="Link to this definition">¶</a></dt>
 <dd><p>The template of <code class="docutils literal notranslate"><span class="pre">ci.yml</span></code> that <code class="docutils literal notranslate"><span class="pre">way</span></code> needs, None for the usual one.</p>
@@ -512,11 +552,13 @@ runners), and one line for the user. A failure is reported, never raised: the re
             <ul>
 <li><a class="reference internal" href="#">wads.private_repo_ci</a><ul>
 <li><a class="reference internal" href="#wads.private_repo_ci.ANY_OWNER"><code class="docutils literal notranslate"><span class="pre">ANY_OWNER</span></code></a></li>
+<li><a class="reference internal" href="#wads.private_repo_ci.RUNNER_CHECK_KEY"><code class="docutils literal notranslate"><span class="pre">RUNNER_CHECK_KEY</span></code></a></li>
 <li><a class="reference internal" href="#wads.private_repo_ci.RUNS_ON_VARIABLE"><code class="docutils literal notranslate"><span class="pre">RUNS_ON_VARIABLE</span></code></a></li>
 <li><a class="reference internal" href="#wads.private_repo_ci.apply_way"><code class="docutils literal notranslate"><span class="pre">apply_way()</span></code></a></li>
 <li><a class="reference internal" href="#wads.private_repo_ci.check_way"><code class="docutils literal notranslate"><span class="pre">check_way()</span></code></a></li>
 <li><a class="reference internal" href="#wads.private_repo_ci.runner_label"><code class="docutils literal notranslate"><span class="pre">runner_label()</span></code></a></li>
 <li><a class="reference internal" href="#wads.private_repo_ci.way_for_owner"><code class="docutils literal notranslate"><span class="pre">way_for_owner()</span></code></a></li>
+<li><a class="reference internal" href="#wads.private_repo_ci.way_if_runner_ready"><code class="docutils literal notranslate"><span class="pre">way_if_runner_ready()</span></code></a></li>
 <li><a class="reference internal" href="#wads.private_repo_ci.workflow_template"><code class="docutils literal notranslate"><span class="pre">workflow_template()</span></code></a></li>
 </ul>
 </li>
@@ -529,7 +571,7 @@ runners), and one line for the user. A failure is reported, never raised: the re
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0d33fbdb"></script>
+</div><script src="../_static/documentation_options.js?v=4a5fbb53"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
