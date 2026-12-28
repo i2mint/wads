@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-28T04:20:01Z",
+  "built_at": "2026-12-28T04:26:58Z",
   "package": {
     "name": "wads",
-    "version": "0.2.153",
+    "version": "0.2.154",
     "display_name": "wads",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "f5fd77a6d882ccf89937f78ff680891f808d53d5",
-    "short_commit": "f5fd77a",
+    "commit": "e868434a372d251471c8d850f8d15f15ac27130e",
+    "short_commit": "e868434",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/wads",
-    "commit_url": "https://github.com/i2mint/wads/commit/f5fd77a6d882ccf89937f78ff680891f808d53d5",
+    "commit_url": "https://github.com/i2mint/wads/commit/e868434a372d251471c8d850f8d15f15ac27130e",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/wads",
-    "sha": "f5fd77a6d882ccf89937f78ff680891f808d53d5",
+    "sha": "e868434a372d251471c8d850f8d15f15ac27130e",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "52222639336",
-    "run_url": "https://github.com/i2mint/wads/actions/runs/52222639336",
+    "run_id": "52223511820",
+    "run_url": "https://github.com/i2mint/wads/actions/runs/52223511820",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -61,15 +61,13 @@
   "pypi": {
     "checked": true,
     "latest": "0.2.154",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout f5fd77a6d882ccf89937f78ff680891f808d53d5\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/wads && cd wads\ngit checkout e868434a372d251471c8d850f8d15f15ac27130e\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.2.153) is behind the latest release on PyPI (0.2.154): `pip install wads` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }
