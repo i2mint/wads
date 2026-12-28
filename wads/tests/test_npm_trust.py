@@ -1010,21 +1010,15 @@ def test_an_unreadable_trust_listing_is_kept_apart_from_no_publisher(monkeypatch
     assert has_trust_calls == []
 
     (skipped,) = apply_trust([row], run=unreadable_npm)
-    assert (skipped.action, skipped.detail, skipped.verified) == (
-        "skipped",
-        "publishers not read",
-        None,
-    )
+    assert (skipped.action, skipped.verified) == ("skipped", None)
+    assert skipped.detail.startswith("publishers not read: `npm trust list a-package`")
     assert not any(c[:3] == ["npm", "trust", "github"] for c in calls)
 
     (attached,) = apply_trust(
         [Row(publisher, on_npm=True, trusted=False)], run=unreadable_npm
     )
-    assert (attached.action, attached.verified, attached.detail) == (
-        "attached",
-        None,
-        "publishers not read",
-    )
+    assert (attached.action, attached.verified) == ("attached", None)
+    assert attached.detail.startswith("unverified: publishers not read")
     assert has_trust_calls == []
 
 
@@ -1053,17 +1047,20 @@ def test_run_npm_trust_handles_unreadable_listing_in_dry_run_and_apply(tmp_path)
     )
     assert "on-npm, publishers not read" in out[0]
     assert "Would run for 0 of 1" in "\n".join(err)
+    assert any("not for p: publishers not read" in line for line in err)
     assert not any("npm trust github" in line for line in out + err)
 
     out_apply, err_apply = [], []
-    run_npm_trust(
-        str(tmp_path),
-        github_repo=SLUG,
-        apply=True,
-        run=unreadable,
-        out=out_apply.append,
-        err=err_apply.append,
-    )
+    with pytest.raises(SystemExit) as stopped:
+        run_npm_trust(
+            str(tmp_path),
+            github_repo=SLUG,
+            apply=True,
+            run=unreadable,
+            out=out_apply.append,
+            err=err_apply.append,
+        )
+    assert stopped.value.code == 1  # nothing was attached: not a success
     assert any("p: skipped publishers not read" in line for line in out_apply)
     assert not any(c[:3] == ["npm", "trust", "github"] for c in calls)
 
@@ -1094,7 +1091,7 @@ def test_run_npm_trust_handles_unreadable_listing_in_dry_run_and_apply(tmp_path)
         run=unreadable_after_attach,
         out=out_verify.append,
     )
-    assert any("p: attached publishers not read" in line for line in out_verify)
+    assert any("p: attached unverified: publishers" in line for line in out_verify)
     assert not any("NOT verified" in line for line in out_verify)
 
 

@@ -20,8 +20,9 @@ runs the commands:
    environment), saying whether the package is on npm or needs a first manual publish;
    a row whose name or environment cannot be resolved (``${{ ... }}``) or is unsafe to
    pass to npm says so and is never run.
-3. **Apply** (``apply=True``): run ``npm trust github`` for each package that is on npm,
-   continue past per-package failures, and verify with ``npm trust list``.
+3. **Apply** (``apply=True``): run ``npm trust github`` for each package that is on npm
+   and whose publishers could be read, continue past per-package failures, and verify
+   with ``npm trust list``.
 
 Everything that touches the world (``npm``, ``git``) goes through one injectable
 ``run`` callable, so the discovery and the plan are testable without a network.
@@ -187,6 +188,13 @@ class Row:
         """Whether ``--apply`` would run ``npm trust github`` for this row."""
         return (
             not self.publisher.problem and self.on_npm is True and self.trusted is False
+        )
+
+    @property
+    def unread(self) -> bool:
+        """Whether the package is on npm and its publishers could not be read."""
+        return (
+            not self.publisher.problem and self.on_npm is True and self.trusted is None
         )
 
 
@@ -947,7 +955,7 @@ def survey(
             p,
             on_npm.get(p.package),
             has_trust(listings[p.package], p)
-            if not p.problem and listings.get(p.package) is not None
+            if listings.get(p.package) is not None
             else None,
         )
         for p in publishers
@@ -975,6 +983,14 @@ def trust_command(publisher: Publisher) -> list[str]:
     return argv + ["--allow-publish", "-y"]
 
 
+def _not_read(publisher: Publisher) -> str:
+    """Why nothing is known of a package's publishers, and where to look."""
+    return (
+        f"publishers not read: `npm trust list {publisher.package}` says why "
+        "(npm < 11.15, no login, or 2FA, which `wads npm-sitting` can ask for)"
+    )
+
+
 def apply_trust(rows: Sequence[Row], *, run: Run = subprocess_run) -> list[Outcome]:
     """Attach each row's publisher; a failure on one package never stops the others.
 
@@ -995,8 +1011,8 @@ def apply_trust(rows: Sequence[Row], *, run: Run = subprocess_run) -> list[Outco
                 else "npm state unknown"
             )
             outcomes.append(Outcome(row, "skipped", reason))
-        elif row.trusted is None:
-            outcomes.append(Outcome(row, "skipped", "publishers not read"))
+        elif row.unread:
+            outcomes.append(Outcome(row, "skipped", _not_read(publisher)))
         elif row.trusted:
             outcomes.append(Outcome(row, "already-trusted"))
         else:
@@ -1009,7 +1025,9 @@ def apply_trust(rows: Sequence[Row], *, run: Run = subprocess_run) -> list[Outco
                 continue
             listing = trust_listing(publisher.package, run=run)
             verified = None if listing is None else has_trust(listing, publisher)
-            detail = "publishers not read" if verified is None else ""
+            detail = (
+                "" if listing is not None else f"unverified: {_not_read(publisher)}"
+            )
             outcomes.append(Outcome(row, "attached", detail, verified=verified))
     return outcomes
 
@@ -1108,6 +1126,9 @@ def run_npm_trust(
         ]
         note(f"\nWould run for {len(todo)} of {len(rows)} (use --apply to run):")
         note("\n".join("  " + " ".join(trust_command(r.publisher)) for r in todo))
+        for row in rows:
+            if row.unread:
+                note(f"not for {row.publisher.package}: {_not_read(row.publisher)}")
         return None
     problems = preflight(run=run)
     if problems:
@@ -1115,6 +1136,7 @@ def run_npm_trust(
     failed = False
     for outcome in apply_trust(rows, run=run):
         failed |= outcome.action == "failed" or outcome.verified is False
+        failed |= outcome.action == "skipped" and outcome.row.unread
         verified = {True: " (verified)", False: " (NOT verified)", None: ""}[
             outcome.verified
         ]
@@ -1141,8 +1163,8 @@ def npm_trust(
     or needs a first manual publish, and the ``npm trust github`` call for each package
     ``--apply`` would act on. Nothing changes unless ``--apply`` (``--dry-run`` is the
     explicit spelling of the default): then each package that is on npm gets its Trusted
-    Publisher (needs npm >= 11.15 and an owner login with 2FA), failures are reported per
-    package, and every attach is verified with ``npm trust list``. ``--offline`` skips the
+    Publisher (needs npm >= 11.15 and an owner login with 2FA), one whose publishers
+    cannot be read is skipped (exit status 1), failures are reported per package, and every attach is verified with ``npm trust list``. ``--offline`` skips the
     npm lookups; ``--github-repo owner/name`` overrides the origin remote.
     """
     return run_npm_trust(
