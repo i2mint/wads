@@ -425,7 +425,12 @@ wads npm-trust --fmt tsv        # the same rows as TSV (or --fmt json); --offlin
 wads npm-trust --apply          # run `npm trust github ...` for packages already on npm, then verify
 ```
 
-It discovers publishing workflows (`npm publish`, `pnpm -r publish`, `changeset publish` / `changesets/action`, `pnpm release`-style scripts, callers of wads `npm-ci*.yml`) and the non-private packages each publishes (single package or `workspaces` / `pnpm-workspace.yaml`), with the job's `environment`. Status is `first-publish-needed` (publish v1 by hand first), `on-npm`, `on-npm, publishers not read` (`npm trust list` could not be read, so `--apply` skips it and exits non-zero), or `trusted` (`npm trust list` names this publisher; it does not say whether one that never published has expired: see `wads npm-sitting`). `--apply` needs npm >= 11.15 and an owner login with 2FA; it continues past per-package failures and exits non-zero if one failed.
+It discovers publishing workflows (`npm publish`, `pnpm -r publish`, `changeset publish` / `changesets/action`, `pnpm release`-style scripts, callers of wads `npm-ci*.yml`) and the non-private packages each publishes (single package or `workspaces` / `pnpm-workspace.yaml`), with the job's `environment`. Status is `first-publish-needed` (publish v1 by hand first), `on-npm`, `on-npm, publishers not read` (`npm trust list` could not be read, so `--apply` skips it and exits non-zero), or `trusted` (`npm trust list` names this publisher; it does not say whether one that never published has expired: see `wads npm-sitting`). The table has two more columns, from each `package.json` (JSON has them as keys, the TSV columns are unchanged):
+
+- `repository`: `ok`, or what stands there when it does not name this GitHub repository. npm would refuse the trusted publish, so `--apply` attaches nothing to the package; the dry run prints the line to write. `git+https`, `https`, `git@` and the `owner/repo` short form count as the same; letter case counts.
+- `version`: `(on npm already)` after it means there is nothing to release, so a publisher attached now would expire after two days.
+
+`--apply` needs npm >= 11.15 and an owner login with 2FA; it continues past per-package failures and exits non-zero if one failed, or if a package was left out for another reason than not being on npm yet or a row it cannot resolve: npm gave no answer, its publishers could not be read, or `repository` does not match.
 
 ### Many packages in one sitting: `wads npm-sitting`
 

@@ -262,7 +262,7 @@ def test_render_rows_formats():
 
 
 def test_the_command_is_a_dry_run_unless_asked_to_apply(tmp_path):
-    _write(tmp_path / "package.json", {"name": "p"})
+    _write(tmp_path / "package.json", {"name": "p", "repository": SLUG})
     _workflow(tmp_path, "release.yml", {"run": "npm publish"})
     npm, lines = FakeNpm(on_npm={"p"}), []
     notes = []
@@ -297,17 +297,19 @@ def test_apply_refuses_when_not_logged_in_and_flags_contradict(tmp_path):
 
 
 def test_apply_exits_nonzero_when_an_attach_fails(tmp_path):
-    _write(tmp_path / "package.json", {"name": "p"})
+    _write(tmp_path / "package.json", {"name": "p", "repository": SLUG})
     _workflow(tmp_path, "release.yml", {"run": "npm publish"})
+    lines = []
     with pytest.raises(SystemExit) as exc:
         run_npm_trust(
             str(tmp_path),
             github_repo=SLUG,
             apply=True,
             run=FakeNpm(on_npm={"p"}, failing={"p"}),
-            out=lambda _: None,
+            out=lines.append,
         )
     assert exc.value.code == 1
+    assert "p: failed npm error EOTP" in lines
 
 
 @pytest.mark.parametrize(
@@ -1023,7 +1025,7 @@ def test_an_unreadable_trust_listing_is_kept_apart_from_no_publisher(monkeypatch
 
 
 def test_run_npm_trust_handles_unreadable_listing_in_dry_run_and_apply(tmp_path):
-    _write(tmp_path / "package.json", {"name": "p"})
+    _write(tmp_path / "package.json", {"name": "p", "repository": SLUG})
     _workflow(tmp_path, "release.yml", {"run": "npm publish"})
 
     calls = []
@@ -1116,3 +1118,210 @@ def test_unreadable_listing_keeps_publishing_disabled_suffix():
     row = Row(pub, on_npm=True, trusted=None)
     assert row.status == "on-npm, publishers not read (publishing disabled)"
     assert not row.actionable
+
+
+def _registry(*versions, listing="", attached=None):
+    """A ``run`` where every package is on npm with ``versions`` and ``listing``."""
+    listings = [listing]
+
+    def run(argv):
+        out = ""
+        if argv[:2] == ["npm", "view"]:
+            shown = versions[0] if len(versions) == 1 else versions
+            out = json.dumps(shown)  # npm prints a lone version without the brackets
+        elif argv[:3] == ["npm", "trust", "list"]:
+            out = listings[-1]
+        elif argv[:3] == ["npm", "trust", "github"]:
+            attached.append(argv[3])
+            listings.append(_listed(SLUG, "release.yml"))
+        return subprocess.CompletedProcess(argv, 0, out, "")
+
+    return run
+
+
+def _command(repo, run, **kwargs):
+    """``(exit status, output, notes)`` of the command."""
+    out, err, code = [], [], 0
+    try:
+        run_npm_trust(
+            str(repo),
+            github_repo=SLUG,
+            run=run,
+            out=out.append,
+            err=err.append,
+            **kwargs,
+        )
+    except SystemExit as stopped:
+        code = stopped.code
+    return code, "\n".join(out), "\n".join(err)
+
+
+@pytest.mark.parametrize(
+    "repository, shown",
+    [
+        ({"type": "git", "url": "git+https://github.com/o/r.git"}, "ok"),
+        ({"url": "https://github.com/o/r"}, "ok"),
+        ({"url": "git@github.com:o/r.git"}, "ok"),
+        ({"url": "git+ssh://git@github.com/o/r.git"}, "ok"),
+        ({"url": "https://GitHub.com/o/r/"}, "ok"),
+        ("github:o/r", "ok"),
+        ("o/r", "ok"),
+        (None, "is missing"),
+        ({"type": "git"}, "is missing"),
+        (7, "is missing"),
+        ({"url": "git+https://github.com/before/r.git"}, "before/r"),
+        ({"url": "https://github.com/o/r-more"}, "o/r-more"),
+        ({"url": "https://github.com/O/r"}, "O/r"),  # npm compares the case
+        ({"url": "https://notgithub.com/o/r"}, "notgithub"),
+        ("gitlab:o/r", "gitlab"),
+    ],
+)
+def test_the_table_says_whether_the_repository_matches(tmp_path, repository, shown):
+    """The same answers as the warning of the npm workflows."""
+    manifest = {"name": "p", "version": "1.1.0", "repository": repository}
+    _write(tmp_path / "package.json", manifest)
+    _workflow(tmp_path, "release.yml", {"run": "npm publish"})
+    attached = []
+    run = _registry("1.0.0", attached=attached)
+    code, table, notes = _command(tmp_path, run)
+    assert code == 0
+    header, row = table.splitlines()
+    assert header.split()[-2:] == ["repository", "version"]
+    assert shown in row
+    assert ("npm trust github p" in notes) == (shown == "ok")
+
+    code, applied, _ = _command(tmp_path, run, apply=True)
+    if shown == "ok":
+        assert (code, attached) == (0, ["p"])
+    else:
+        assert (code, attached) == (1, [])
+        assert "p: skipped package.json: repository is" in applied
+        line = '"repository": {"type": "git", "url": "git+https://github.com/o/r.git"}'
+        # in another letter case, the git remote may be the wrong one: no line to paste
+        assert (line in applied) == (line in notes) == (shown != "O/r")
+
+
+def test_a_workspace_package_without_the_roots_repository_is_reported(tmp_path):
+    """The root has the field; the published packages under ``packages/`` need it."""
+    right = {"type": "git", "url": "git+https://github.com/o/r.git"}
+    _write(
+        tmp_path / "package.json", {"name": "x", "private": True, "repository": right}
+    )
+    _write(tmp_path / "pnpm-workspace.yaml", "packages:\n  - 'packages/*'\n")
+    for name, more in {"a": {}, "b": {"repository": right}}.items():
+        manifest = {"name": f"@x/{name}", "version": "0.1.0", **more}
+        _write(tmp_path / "packages" / name / "package.json", manifest)
+    _workflow(tmp_path, "release.yml", {"run": "pnpm -r publish"})
+    attached = []
+    run = _registry("0.0.9", attached=attached)
+    code, applied, _ = _command(tmp_path, run, apply=True)
+    assert (code, attached) == (1, ["@x/b"])
+    assert "@x/a: skipped packages/a/package.json: repository is missing" in applied
+    assert '"directory": "packages/a"' in applied
+    _, _, notes = _command(tmp_path, run, offline=True)
+    assert "github @x/b" in notes and "github @x/a" not in notes
+
+
+@pytest.mark.parametrize(
+    "versions, released", [(("1.0.0",), True), (("0.9.0", "1.0.0"), True), ((), False)]
+)
+def test_a_version_that_is_on_npm_has_nothing_to_release(tmp_path, versions, released):
+    manifest = {"name": "p", "version": "1.0.0", "repository": SLUG}
+    _write(tmp_path / "package.json", manifest)
+    _workflow(tmp_path, "release.yml", {"run": "npm publish"})
+    run = _registry(*(versions or ("0.9.0", "1.1.0")))
+    _, table, notes = _command(tmp_path, run)
+    assert ("1.0.0 (on npm already)" in table) == released
+    assert ("nothing to release" in notes) == released
+    (row,) = json.loads(_command(tmp_path, run, fmt="json")[1])
+    assert (row["released"], row["version"], row["repository_problem"]) == (
+        released,
+        "1.0.0",
+        "",
+    )
+    # readers of the TSV find the columns they know
+    tsv = _command(tmp_path, run, fmt="tsv")[1].splitlines()
+    assert tsv[0].split("\t")[-1] == "publishing-disabled"
+
+
+def test_a_trusted_package_with_another_repository_says_so(tmp_path):
+    _write(tmp_path / "package.json", {"name": "p", "version": "1.1.0"})
+    _workflow(tmp_path, "release.yml", {"run": "npm publish"})
+    run = _registry("1.0.0", listing=_listed(SLUG, "release.yml"))
+    code, applied, _ = _command(tmp_path, run, apply=True)
+    assert code == 0
+    assert "p: already-trusted package.json: repository is missing" in applied
+
+
+def test_a_repository_that_differs_in_letter_case_is_not_blamed(tmp_path):
+    """The git remote may be the one that is wrong, so no line to paste."""
+    manifest = {"name": "p", "version": "1.1.0", "repository": "github:O/R"}
+    _write(tmp_path / "package.json", manifest)
+    _workflow(tmp_path, "release.yml", {"run": "npm publish"})
+    code, applied, _ = _command(tmp_path, _registry("1.0.0"), apply=True)
+    assert code == 1
+    assert "the git remote says 'o/r'" in applied and '"type": "git"' not in applied
+
+
+def test_the_repository_is_not_ok_when_there_is_nothing_to_compare_it_with(tmp_path):
+    _write(tmp_path / "package.json", {"name": "p", "version": "1.1.0"})
+    _workflow(tmp_path, "release.yml", {"run": "npm publish"})
+    no_remote = lambda argv: subprocess.CompletedProcess(argv, 1, "", "no remote")
+    (row,) = survey(discover(tmp_path, run=no_remote), check_npm=False)
+    assert render_rows([row]).splitlines()[1].split()[-2:] == ["-", "1.1.0"]
+
+
+@pytest.mark.parametrize("stream", ["stdout", "stderr"])
+@pytest.mark.parametrize("said, code", [("ETIMEDOUT", 1), ("npm error code E404", 0)])
+def test_apply_is_a_failure_only_when_npm_could_not_say(tmp_path, said, code, stream):
+    """No answer may hide a package to attach; one not on npm yet is another matter."""
+    _write(tmp_path / "package.json", {"name": "p", "repository": SLUG})
+    _workflow(tmp_path, "release.yml", {"run": "npm publish"})
+
+    def run(argv):
+        failed = argv[:2] == ["npm", "view"]
+        answer = {"stdout": "", "stderr": "", stream: said if failed else ""}
+        return subprocess.CompletedProcess(argv, int(failed), **answer)
+
+    assert _command(tmp_path, run, apply=True)[0] == code
+
+
+def test_attaching_with_nothing_to_release_says_it_will_expire(tmp_path):
+    manifest = {"name": "p", "version": "1.0.0", "repository": SLUG}
+    _write(tmp_path / "package.json", manifest)
+    _workflow(tmp_path, "release.yml", {"run": "npm publish"})
+    run = _registry("1.0.0", attached=[])
+    code, applied, _ = _command(tmp_path, run, apply=True)
+    assert code == 0
+    assert "p: attached (verified) 1.0.0 is on npm already" in applied
+
+    asked = []
+
+    def unread_afterwards(argv):
+        if argv[:3] == ["npm", "trust", "list"]:
+            asked.append(argv)
+            return subprocess.CompletedProcess(argv, len(asked) - 1, "", "npm EOTP")
+        return run(argv)
+
+    _, applied, _ = _command(tmp_path, unread_afterwards, apply=True)
+    assert "p: attached unverified: publishers not read" in applied
+    assert "1.0.0 is on npm already" in applied
+
+    _write(tmp_path / "package.json", {**manifest, "version": "1.1.0"})
+    _, applied, _ = _command(tmp_path, _registry("1.0.0", attached=[]), apply=True)
+    assert applied.endswith("p: attached (verified)")
+
+
+def test_a_row_that_cannot_be_resolved_is_not_a_failed_apply(tmp_path):
+    _write(tmp_path / "package.json", {"name": "p", "repository": SLUG})
+    _workflow(tmp_path, "a.yml", {"run": "npm publish"}, environment="${{ inputs.e }}")
+    code, applied, _ = _command(tmp_path, _registry("1.0.0"), apply=True)
+    assert (code, applied.splitlines()[-1]) == (0, "p: skipped unresolved environment")
+
+
+@pytest.mark.parametrize("answer", ["7", "{}", "null", "", "npm notice"])
+def test_an_odd_answer_of_npm_view_leaves_the_versions_unknown(answer):
+    publisher = Publisher("p", SLUG, "release.yml", version="1.0.0")
+    run = lambda argv: subprocess.CompletedProcess(argv, 0, answer, "")
+    (row,) = survey([publisher], run=run)
+    assert (row.on_npm, row.released) == (True, None)
