@@ -15,6 +15,7 @@ import pytest
 
 from wads.npm_trust import (
     Publisher,
+    Row,
     apply_trust,
     discover,
     github_slug,
@@ -973,3 +974,145 @@ def test_survey_and_apply_agree_with_the_listing_npm_prints(listed_before):
     assert (outcome.action, outcome.verified) == (
         ("already-trusted", None) if listed_before else ("attached", True)
     )
+
+
+def test_an_unreadable_trust_listing_is_kept_apart_from_no_publisher(monkeypatch):
+    import wads.npm_trust as nt
+
+    publisher = Publisher("a-package", "someone/a-package", "ci.yml")
+    has_trust_calls = []
+    real_has_trust = nt.has_trust
+
+    def spy_has_trust(listing, pub):
+        has_trust_calls.append((listing, pub))
+        return real_has_trust(listing, pub)
+
+    monkeypatch.setattr(nt, "has_trust", spy_has_trust)
+
+    calls = []
+
+    def unreadable_npm(argv):
+        argv = list(argv)
+        calls.append(argv)
+        if argv[:2] == ["npm", "view"]:
+            return subprocess.CompletedProcess(argv, 0, "1.0.0\n", "")
+        if argv[:3] == ["npm", "trust", "list"]:
+            return subprocess.CompletedProcess(argv, 1, "", "npm error EOTP")
+        if argv[:3] == ["npm", "trust", "github"]:
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    (row,) = survey([publisher], run=unreadable_npm)
+    assert row.on_npm is True
+    assert row.trusted is None
+    assert row.status == "on-npm, publishers not read"
+    assert not row.actionable
+    assert has_trust_calls == []
+
+    (skipped,) = apply_trust([row], run=unreadable_npm)
+    assert (skipped.action, skipped.verified) == ("skipped", None)
+    assert skipped.detail.startswith("publishers not read: `npm trust list a-package`")
+    assert not any(c[:3] == ["npm", "trust", "github"] for c in calls)
+
+    (attached,) = apply_trust(
+        [Row(publisher, on_npm=True, trusted=False)], run=unreadable_npm
+    )
+    assert (attached.action, attached.verified) == ("attached", None)
+    assert attached.detail.startswith("unverified: publishers not read")
+    assert has_trust_calls == []
+
+
+def test_run_npm_trust_handles_unreadable_listing_in_dry_run_and_apply(tmp_path):
+    _write(tmp_path / "package.json", {"name": "p"})
+    _workflow(tmp_path, "release.yml", {"run": "npm publish"})
+
+    calls = []
+
+    def unreadable(argv):
+        argv = list(argv)
+        calls.append(argv)
+        if argv[:2] == ["npm", "view"]:
+            return subprocess.CompletedProcess(argv, 0, "1.0.0\n", "")
+        if argv[:3] == ["npm", "trust", "list"]:
+            return subprocess.CompletedProcess(argv, 1, "", "npm error EOTP")
+        if argv[:2] == ["npm", "whoami"]:
+            return subprocess.CompletedProcess(argv, 0, "owner\n", "")
+        if argv[:3] == ["npm", "trust", "github"]:
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        return subprocess.CompletedProcess(argv, 127, "", "unexpected")
+
+    out, err = [], []
+    run_npm_trust(
+        str(tmp_path), github_repo=SLUG, run=unreadable, out=out.append, err=err.append
+    )
+    assert "on-npm, publishers not read" in out[0]
+    assert "Would run for 0 of 1" in "\n".join(err)
+    assert any("not for p: publishers not read" in line for line in err)
+    assert not any("npm trust github" in line for line in out + err)
+
+    out_apply, err_apply = [], []
+    with pytest.raises(SystemExit) as stopped:
+        run_npm_trust(
+            str(tmp_path),
+            github_repo=SLUG,
+            apply=True,
+            run=unreadable,
+            out=out_apply.append,
+            err=err_apply.append,
+        )
+    assert stopped.value.code == 1  # nothing was attached: not a success
+    assert any("p: skipped publishers not read" in line for line in out_apply)
+    assert not any(c[:3] == ["npm", "trust", "github"] for c in calls)
+
+    list_attempts = [0]
+
+    def unreadable_after_attach(argv):
+        argv = list(argv)
+        if argv[:2] == ["npm", "view"]:
+            return subprocess.CompletedProcess(argv, 0, "1.0.0\n", "")
+        if argv[:2] == ["npm", "whoami"]:
+            return subprocess.CompletedProcess(argv, 0, "owner\n", "")
+        if argv[:3] == ["npm", "trust", "github"]:
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        if argv[:3] == ["npm", "trust", "list"]:
+            list_attempts[0] += 1
+            if list_attempts[0] == 1:
+                return subprocess.CompletedProcess(
+                    argv, 0, "No trust configurations found for package (p)\n", ""
+                )
+            return subprocess.CompletedProcess(argv, 1, "", "npm error EOTP")
+        return subprocess.CompletedProcess(argv, 127, "", "unexpected")
+
+    out_verify = []
+    run_npm_trust(
+        str(tmp_path),
+        github_repo=SLUG,
+        apply=True,
+        run=unreadable_after_attach,
+        out=out_verify.append,
+    )
+    assert any("p: attached unverified: publishers" in line for line in out_verify)
+    assert not any("NOT verified" in line for line in out_verify)
+
+
+def test_empty_but_readable_listing_is_on_npm_and_actionable():
+    publisher = Publisher("p", SLUG, "release.yml")
+
+    def empty_list_npm(argv):
+        if argv[:2] == ["npm", "view"]:
+            return subprocess.CompletedProcess(argv, 0, "1.0.0\n", "")
+        if argv[:3] == ["npm", "trust", "list"]:
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    (row,) = survey([publisher], run=empty_list_npm)
+    assert row.trusted is False
+    assert row.status == "on-npm"
+    assert row.actionable
+
+
+def test_unreadable_listing_keeps_publishing_disabled_suffix():
+    pub = Publisher("p", SLUG, "npm-ci.yml", publishing_disabled=True)
+    row = Row(pub, on_npm=True, trusted=None)
+    assert row.status == "on-npm, publishers not read (publishing disabled)"
+    assert not row.actionable
