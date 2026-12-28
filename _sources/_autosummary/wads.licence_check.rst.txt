@@ -45,6 +45,7 @@ wads.licence\_check
       read_pyproject
       readers_for
       requirement_extra
+      requirement_extras
       requirement_name
       search_path_of
       self_check

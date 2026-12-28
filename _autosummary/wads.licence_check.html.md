@@ -120,7 +120,8 @@ pulls wads’s core dependencies into `sys.modules` like any other import.
 | [`normalise`](#wads.licence_check.normalise)(name)                                    | PEP 503 normalisation, so `ruamel.yaml` and `ruamel-yaml` are one name.                                           |
 | [`read_pyproject`](#wads.licence_check.read_pyproject)([pkg_dir])                          | Parse `pyproject.toml` from a directory (or a direct path to the file).                                           |
 | [`readers_for`](#wads.licence_check.readers_for)(search_path, /)                        | Metadata readers that see the distributions installed on `search_path`.                                           |
-| [`requirement_extra`](#wads.licence_check.requirement_extra)(requirement)                     | The extra a requirement is conditional on, or `''` if it is a hard one.                                           |
+| [`requirement_extra`](#wads.licence_check.requirement_extra)(requirement)                     | The first extra a requirement is conditional on, or `''` if hard.                                                 |
+| [`requirement_extras`](#wads.licence_check.requirement_extras)(requirement)                    | The PEP 685 normalised extras requested on a requirement, in order.                                               |
 | [`requirement_name`](#wads.licence_check.requirement_name)(requirement)                      | The distribution name out of a `Requires-Dist` / requirement string.                                              |
 | [`search_path_of`](#wads.licence_check.search_path_of)(python_executable, /)               | The `sys.path` of ANOTHER interpreter, so its packages can be read.                                               |
 | [`self_check`](#wads.licence_check.self_check)(policy, /)                              | Prove the policy still detects, and still discriminates.                                                          |
@@ -619,8 +620,9 @@ distribution three levels down is exactly as much a part of what a
 downstream consumer inherits.
 
 By default the walk skips requirements gated on `extra == "..."`, because
-a bare install does not take them. `include_extras=('*',)` takes all of
-them; a tuple of names takes those.
+a bare install does not take them – unless a requirement explicitly asks
+for that extra in brackets (e.g. `a[fast]`). `include_extras=('*',)`
+takes all extras; a tuple of names takes those.
 
 ```pycon
 >>> tree = {
@@ -631,6 +633,8 @@ them; a tuple of names takes those.
 ... }
 >>> closure(['citeget'], read_requires=tree.get)
 ('certifi', 'citeget', 'html2text', 'requests')
+>>> closure(['citeget[test]'], read_requires=tree.get)
+('certifi', 'citeget', 'html2text', 'pytest', 'requests')
 >>> closure(['citeget'], read_requires=tree.get, include_extras=('test',))
 ('certifi', 'citeget', 'html2text', 'pytest', 'requests')
 ```
@@ -831,7 +835,7 @@ Metadata readers that see the distributions installed on `search_path`.
 
 ### wads.licence_check.requirement_extra(requirement)
 
-The extra a requirement is conditional on, or `''` if it is a hard one.
+The first extra a requirement is conditional on, or `''` if hard.
 
 ```pycon
 >>> requirement_extra('anthropic; extra == "vision"')
@@ -842,6 +846,22 @@ The extra a requirement is conditional on, or `''` if it is a hard one.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.licence_check.requirement_extras(requirement)
+
+The PEP 685 normalised extras requested on a requirement, in order.
+
+```pycon
+>>> requirement_extras('uvicorn[standard]>=0.20; python_version >= "3.9"')
+('standard',)
+>>> requirement_extras('httpx[http2, Socks_5]>=0.27')
+('http2', 'socks-5')
+>>> requirement_extras('requests>=2')
+()
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]
 
 ### wads.licence_check.requirement_name(requirement)
 

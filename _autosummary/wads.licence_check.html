@@ -479,21 +479,24 @@ pulls wads’s core dependencies into <code class="docutils literal notranslate"
 <td><p>Metadata readers that see the distributions installed on <code class="docutils literal notranslate"><span class="pre">search_path</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.licence_check.requirement_extra" title="wads.licence_check.requirement_extra"><code class="xref py py-obj docutils literal notranslate"><span class="pre">requirement_extra</span></code></a>(requirement)</p></td>
-<td><p>The extra a requirement is conditional on, or <code class="docutils literal notranslate"><span class="pre">''</span></code> if it is a hard one.</p></td>
+<td><p>The first extra a requirement is conditional on, or <code class="docutils literal notranslate"><span class="pre">''</span></code> if hard.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.licence_check.requirement_name" title="wads.licence_check.requirement_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">requirement_name</span></code></a>(requirement)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.licence_check.requirement_extras" title="wads.licence_check.requirement_extras"><code class="xref py py-obj docutils literal notranslate"><span class="pre">requirement_extras</span></code></a>(requirement)</p></td>
+<td><p>The PEP 685 normalised extras requested on a requirement, in order.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.licence_check.requirement_name" title="wads.licence_check.requirement_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">requirement_name</span></code></a>(requirement)</p></td>
 <td><p>The distribution name out of a <code class="docutils literal notranslate"><span class="pre">Requires-Dist</span></code> / requirement string.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.licence_check.search_path_of" title="wads.licence_check.search_path_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search_path_of</span></code></a>(python_executable, /)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.licence_check.search_path_of" title="wads.licence_check.search_path_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">search_path_of</span></code></a>(python_executable, /)</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">sys.path</span></code> of ANOTHER interpreter, so its packages can be read.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.licence_check.self_check" title="wads.licence_check.self_check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">self_check</span></code></a>(policy, /)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.licence_check.self_check" title="wads.licence_check.self_check"><code class="xref py py-obj docutils literal notranslate"><span class="pre">self_check</span></code></a>(policy, /)</p></td>
 <td><p>Prove the policy still detects, and still discriminates.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.licence_check.verdict" title="wads.licence_check.verdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">verdict</span></code></a>(name, /, *, policy[, read_metadata, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.licence_check.verdict" title="wads.licence_check.verdict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">verdict</span></code></a>(name, /, *, policy[, read_metadata, ...])</p></td>
 <td><p>Judge one distribution against <code class="docutils literal notranslate"><span class="pre">policy</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.licence_check.walk_closure" title="wads.licence_check.walk_closure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">walk_closure</span></code></a>(requirements, /, *[, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.licence_check.walk_closure" title="wads.licence_check.walk_closure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">walk_closure</span></code></a>(requirements, /, *[, ...])</p></td>
 <td><p>The closure of <code class="docutils literal notranslate"><span class="pre">requirements</span></code> (raw requirement strings), marked up.</p></td>
 </tr>
 </tbody>
@@ -1131,8 +1134,9 @@ an environment marker (<code class="docutils literal notranslate"><span class="p
 distribution three levels down is exactly as much a part of what a
 downstream consumer inherits.</p>
 <p>By default the walk skips requirements gated on <code class="docutils literal notranslate"><span class="pre">extra</span> <span class="pre">==</span> <span class="pre">&quot;...&quot;</span></code>, because
-a bare install does not take them. <code class="docutils literal notranslate"><span class="pre">include_extras=('*',)</span></code> takes all of
-them; a tuple of names takes those.</p>
+a bare install does not take them – unless a requirement explicitly asks
+for that extra in brackets (e.g. <code class="docutils literal notranslate"><span class="pre">a[fast]</span></code>). <code class="docutils literal notranslate"><span class="pre">include_extras=('*',)</span></code>
+takes all extras; a tuple of names takes those.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">tree</span> <span class="o">=</span> <span class="p">{</span>
 <span class="gp">... </span>    <span class="s1">'citeget'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'html2text'</span><span class="p">,</span> <span class="s1">'requests'</span><span class="p">,</span> <span class="s1">'pytest; extra == "test"'</span><span class="p">],</span>
 <span class="gp">... </span>    <span class="s1">'html2text'</span><span class="p">:</span> <span class="p">[],</span>
@@ -1141,6 +1145,8 @@ them; a tuple of names takes those.</p>
 <span class="gp">... </span><span class="p">}</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">closure</span><span class="p">([</span><span class="s1">'citeget'</span><span class="p">],</span> <span class="n">read_requires</span><span class="o">=</span><span class="n">tree</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>
 <span class="go">('certifi', 'citeget', 'html2text', 'requests')</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">closure</span><span class="p">([</span><span class="s1">'citeget[test]'</span><span class="p">],</span> <span class="n">read_requires</span><span class="o">=</span><span class="n">tree</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>
+<span class="go">('certifi', 'citeget', 'html2text', 'pytest', 'requests')</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">closure</span><span class="p">([</span><span class="s1">'citeget'</span><span class="p">],</span> <span class="n">read_requires</span><span class="o">=</span><span class="n">tree</span><span class="o">.</span><span class="n">get</span><span class="p">,</span> <span class="n">include_extras</span><span class="o">=</span><span class="p">(</span><span class="s1">'test'</span><span class="p">,))</span>
 <span class="go">('certifi', 'citeget', 'html2text', 'pytest', 'requests')</span>
 </pre></div>
@@ -1364,7 +1370,7 @@ the other a failure.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="wads.licence_check.requirement_extra">
 <span class="sig-prename descclassname"><span class="pre">wads.licence_check.</span></span><span class="sig-name descname"><span class="pre">requirement_extra</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">requirement</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/licence_check.html#requirement_extra"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.licence_check.requirement_extra" title="Link to this definition">¶</a></dt>
-<dd><p>The extra a requirement is conditional on, or <code class="docutils literal notranslate"><span class="pre">''</span></code> if it is a hard one.</p>
+<dd><p>The first extra a requirement is conditional on, or <code class="docutils literal notranslate"><span class="pre">''</span></code> if hard.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">requirement_extra</span><span class="p">(</span><span class="s1">'anthropic; extra == "vision"'</span><span class="p">)</span>
 <span class="go">'vision'</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">requirement_extra</span><span class="p">(</span><span class="s1">'pydantic&gt;=2'</span><span class="p">)</span>
@@ -1374,6 +1380,25 @@ the other a failure.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.licence_check.requirement_extras">
+<span class="sig-prename descclassname"><span class="pre">wads.licence_check.</span></span><span class="sig-name descname"><span class="pre">requirement_extras</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">requirement</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/licence_check.html#requirement_extras"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.licence_check.requirement_extras" title="Link to this definition">¶</a></dt>
+<dd><p>The PEP 685 normalised extras requested on a requirement, in order.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">requirement_extras</span><span class="p">(</span><span class="s1">'uvicorn[standard]&gt;=0.20; python_version &gt;= "3.9"'</span><span class="p">)</span>
+<span class="go">('standard',)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">requirement_extras</span><span class="p">(</span><span class="s1">'httpx[http2, Socks_5]&gt;=0.27'</span><span class="p">)</span>
+<span class="go">('http2', 'socks-5')</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">requirement_extras</span><span class="p">(</span><span class="s1">'requests&gt;=2'</span><span class="p">)</span>
+<span class="go">()</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1681,6 +1706,7 @@ which applies to which file, so it becomes a question rather than a failure:</p>
 <li><a class="reference internal" href="#wads.licence_check.read_pyproject"><code class="docutils literal notranslate"><span class="pre">read_pyproject()</span></code></a></li>
 <li><a class="reference internal" href="#wads.licence_check.readers_for"><code class="docutils literal notranslate"><span class="pre">readers_for()</span></code></a></li>
 <li><a class="reference internal" href="#wads.licence_check.requirement_extra"><code class="docutils literal notranslate"><span class="pre">requirement_extra()</span></code></a></li>
+<li><a class="reference internal" href="#wads.licence_check.requirement_extras"><code class="docutils literal notranslate"><span class="pre">requirement_extras()</span></code></a></li>
 <li><a class="reference internal" href="#wads.licence_check.requirement_name"><code class="docutils literal notranslate"><span class="pre">requirement_name()</span></code></a></li>
 <li><a class="reference internal" href="#wads.licence_check.search_path_of"><code class="docutils literal notranslate"><span class="pre">search_path_of()</span></code></a></li>
 <li><a class="reference internal" href="#wads.licence_check.self_check"><code class="docutils literal notranslate"><span class="pre">self_check()</span></code></a></li>

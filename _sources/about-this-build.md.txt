@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-28 01:08 UTC** from commit <a href="https://github.com/i2mint/wads/commit/cb8475893732ab43a3bcee5fb0fe84055becaa78"><code>cb84758</code></a> on branch <code>master</code>, for **wads 0.2.150** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-28 03:58 UTC** from commit <a href="https://github.com/i2mint/wads/commit/134b1c170ba8447bacb62ba5671451fab296c531"><code>134b1c1</code></a> on branch <code>master</code>, for **wads 0.2.150** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,9 +15,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/wads/commit/cb8475893732ab43a3bcee5fb0fe84055becaa78"><code>cb8475893732ab43a3bcee5fb0fe84055becaa78</code></a> |
+| Commit | <a href="https://github.com/i2mint/wads/commit/134b1c170ba8447bacb62ba5671451fab296c531"><code>134b1c170ba8447bacb62ba5671451fab296c531</code></a> |
 | Branch | <code>master</code> |
-| Tags at this commit | <code>0.2.150</code> |
+| Tags at this commit | none |
 | Working tree | clean |
 | Remote | <code>https://github.com/i2mint/wads</code> |
 
@@ -26,15 +26,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>i2mint/wads</code> |
-| Run | <a href="https://github.com/i2mint/wads/actions/runs/52199216908">52199216908</a> |
+| Run | <a href="https://github.com/i2mint/wads/actions/runs/52220087819">52220087819</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>e27651e93d7211824d1bf6463a11f0aae4d6e5bc</code> (in the history of the built commit) |
+| Event commit | <code>134b1c170ba8447bacb62ba5671451fab296c531</code> (in the history of the built commit) |
 
 ## Tools
 
 | | |
 |---|---|
-| epythet | 0.2.33 |
+| epythet | 0.2.36 |
 | Sphinx | 9.1.1 |
 | docutils | 0.22.4 |
 | Python | 3.12.16 |
@@ -59,8 +59,8 @@ Latest release: <a href="https://pypi.org/project/wads/0.2.150/">0.2.150</a>, th
 
 ```bash
 git clone https://github.com/i2mint/wads && cd wads
-git checkout cb8475893732ab43a3bcee5fb0fe84055becaa78
-pip install "epythet==0.2.33"
+git checkout 134b1c170ba8447bacb62ba5671451fab296c531
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

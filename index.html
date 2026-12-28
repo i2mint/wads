@@ -394,7 +394,7 @@ scaffolding and publishing. Use <code class="docutils literal notranslate"><span
 </ul>
 </section>
 <section id="add-a-frontend-component-for-js-ts-parts-optional">
-<h3>Add a frontend component for JS/TS parts (optional)<a class="headerlink" href="#add-a-frontend-component-for-js-ts-parts-optional" title="Link to this heading">¶</a></h3>
+<span id="add-a-frontend-component-for-jsts-parts-optional"></span><h3>Add a frontend component for JS/TS parts (optional)<a class="headerlink" href="#add-a-frontend-component-for-js-ts-parts-optional" title="Link to this heading">¶</a></h3>
 <p>Python projects often ship a frontend component (a widget, a browser UI, a
 TypeScript library). <code class="docutils literal notranslate"><span class="pre">populate</span> <span class="pre">--frontend</span> <span class="pre">&lt;profile&gt;</span></code> adds a parametrized
 <strong>NPM CI</strong> alongside the Python one, following the same
@@ -470,7 +470,7 @@ is pnpm-based by design.</p>
 <code class="docutils literal notranslate"><span class="pre">wads.profiles.register_frontend_profile(...)</span></code>.</p>
 </section>
 <section id="configure-ci-in-pyproject-toml">
-<h3>Configure CI in pyproject.toml<a class="headerlink" href="#configure-ci-in-pyproject-toml" title="Link to this heading">¶</a></h3>
+<span id="configure-ci-in-pyprojecttoml"></span><h3>Configure CI in pyproject.toml<a class="headerlink" href="#configure-ci-in-pyproject-toml" title="Link to this heading">¶</a></h3>
 <p>Edit your <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> to configure CI behavior:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[tool.wads.ci.testing]</span>
 <span class="n">python_versions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"3.10"</span><span class="p">,</span><span class="w"> </span><span class="s2">"3.12"</span><span class="p">]</span>
@@ -547,7 +547,7 @@ wads-secrets<span class="w"> </span>list<span class="w">                        
 <section id="core-features">
 <h2>Core Features<a class="headerlink" href="#core-features" title="Link to this heading">¶</a></h2>
 <section id="project-setup-populate">
-<h3>1. Project Setup (<code class="docutils literal notranslate"><span class="pre">populate</span></code>)<a class="headerlink" href="#project-setup-populate" title="Link to this heading">¶</a></h3>
+<span id="1-project-setup-populate"></span><h3>1. Project Setup (<code class="docutils literal notranslate"><span class="pre">populate</span></code>)<a class="headerlink" href="#project-setup-populate" title="Link to this heading">¶</a></h3>
 <p>Create new Python projects with modern best practices:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Basic usage</span>
 populate<span class="w"> </span>my-project
@@ -572,7 +572,7 @@ populate<span class="w"> </span>my-project<span class="w"> </span><span class="s
 <p><strong>Tip:</strong> Configure defaults in <code class="docutils literal notranslate"><span class="pre">wads_configs.json</span></code> or use <code class="docutils literal notranslate"><span class="pre">WADS_CONFIGS_FILE</span></code> environment variable to point to your custom config.</p>
 </section>
 <section id="package-and-publish-pack">
-<h3>2. Package and Publish (<code class="docutils literal notranslate"><span class="pre">pack</span></code>)<a class="headerlink" href="#package-and-publish-pack" title="Link to this heading">¶</a></h3>
+<span id="2-package-and-publish-pack"></span><h3>2. Package and Publish (<code class="docutils literal notranslate"><span class="pre">pack</span></code>)<a class="headerlink" href="#package-and-publish-pack" title="Link to this heading">¶</a></h3>
 <p>Build and publish packages to PyPI:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># See current configuration</span>
 pack<span class="w"> </span>current-configs
@@ -588,7 +588,7 @@ pack<span class="w"> </span>twine-upload-dist
 </div>
 </section>
 <section id="migration-tools-wads-migrate">
-<h3>3. Migration Tools (<code class="docutils literal notranslate"><span class="pre">wads-migrate</span></code>)<a class="headerlink" href="#migration-tools-wads-migrate" title="Link to this heading">¶</a></h3>
+<span id="3-migration-tools-wads-migrate"></span><h3>3. Migration Tools (<code class="docutils literal notranslate"><span class="pre">wads-migrate</span></code>)<a class="headerlink" href="#migration-tools-wads-migrate" title="Link to this heading">¶</a></h3>
 <p>Migrate legacy projects to modern format:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Migrate setup.cfg to pyproject.toml</span>
 wads-migrate<span class="w"> </span>setup-to-pyproject<span class="w"> </span>setup.cfg<span class="w"> </span>-o<span class="w"> </span>pyproject.toml
@@ -613,7 +613,7 @@ wads-migrate<span class="w"> </span>ci-old-to-new<span class="w"> </span>.github
 </div>
 </section>
 <section id="ci-debugging-wads-ci-debug">
-<h3>4. CI Debugging (<code class="docutils literal notranslate"><span class="pre">wads-ci-debug</span></code>)<a class="headerlink" href="#ci-debugging-wads-ci-debug" title="Link to this heading">¶</a></h3>
+<span id="4-ci-debugging-wads-ci-debug"></span><h3>4. CI Debugging (<code class="docutils literal notranslate"><span class="pre">wads-ci-debug</span></code>)<a class="headerlink" href="#ci-debugging-wads-ci-debug" title="Link to this heading">¶</a></h3>
 <p>Diagnose and fix GitHub Actions CI failures:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Analyze latest failure</span>
 wads-ci-debug<span class="w"> </span>myorg/myrepo
@@ -1185,7 +1185,7 @@ uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </s
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-28 01:08 UTC from <a href="https://github.com/i2mint/wads/commit/cb8475893732ab43a3bcee5fb0fe84055becaa78">cb84758</a> (master) · wads 0.2.150 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-28 03:58 UTC from <a href="https://github.com/i2mint/wads/commit/134b1c170ba8447bacb62ba5671451fab296c531">134b1c1</a> (master) · wads 0.2.150 · <a href="about-this-build.html">about this build</a></p>
         </article>
       </div>
       <footer>

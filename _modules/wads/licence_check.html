@@ -746,10 +746,15 @@
 <span class="n">_SPDX_OR</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\bOR\b"</span><span class="p">)</span>
 
 <span class="n">_SPLIT_REQUIREMENT</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[&lt;&gt;=!~\[; ()]"</span><span class="p">)</span>
-<span class="n">_EXTRA_MARKER</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"""extra\s*==\s*["']([^"']+)["']"""</span><span class="p">)</span>
-<span class="c1">#: The ``extra == "..."`` clauses alone; what remains of a marker after they are</span>
-<span class="c1">#: removed is an environment condition.</span>
-<span class="n">_MARKER_WITHOUT_EXTRA</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"""extra\s*==\s*["'][^"']+["']"""</span><span class="p">)</span>
+<span class="c1">#: Bracketed extras immediately following a PEP 508 distribution name. Anchored</span>
+<span class="c1">#: to the start so brackets in direct URLs (e.g. IPv6 hosts) or markers are</span>
+<span class="c1">#: never mistaken for extras.</span>
+<span class="n">_REQUIREMENT_EXTRAS</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s2">"^\s*[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?\s*\[([^\]]*)\]"</span>
+<span class="p">)</span>
+<span class="n">_EXTRA_MARKER</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""(?:\bextra\s*==\s*["']([^"']+)["']|["']([^"']+)["']\s*==\s*extra\b)"""</span>
+<span class="p">)</span>
 
 
 <div class="viewcode-block" id="normalise">
@@ -776,10 +781,33 @@
 
 
 
+<div class="viewcode-block" id="requirement_extras">
+<a class="viewcode-back" href="../../_autosummary/wads.licence_check.html#wads.licence_check.requirement_extras">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">requirement_extras</span><span class="p">(</span><span class="n">requirement</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The PEP 685 normalised extras requested on a requirement, in order.</span>
+
+<span class="sd">    &gt;&gt;&gt; requirement_extras('uvicorn[standard]&gt;=0.20; python_version &gt;= "3.9"')</span>
+<span class="sd">    ('standard',)</span>
+<span class="sd">    &gt;&gt;&gt; requirement_extras('httpx[http2, Socks_5]&gt;=0.27')</span>
+<span class="sd">    ('http2', 'socks-5')</span>
+<span class="sd">    &gt;&gt;&gt; requirement_extras('requests&gt;=2')</span>
+<span class="sd">    ()</span>
+<span class="sd">    """</span>
+    <span class="n">match</span> <span class="o">=</span> <span class="n">_REQUIREMENT_EXTRAS</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">requirement</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">match</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">()</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span>
+        <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span>
+            <span class="n">normalise</span><span class="p">(</span><span class="n">extra</span><span class="p">)</span> <span class="k">for</span> <span class="n">extra</span> <span class="ow">in</span> <span class="n">match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">extra</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="p">)</span>
+    <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="requirement_extra">
 <a class="viewcode-back" href="../../_autosummary/wads.licence_check.html#wads.licence_check.requirement_extra">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">requirement_extra</span><span class="p">(</span><span class="n">requirement</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The extra a requirement is conditional on, or ``''`` if it is a hard one.</span>
+<span class="w">    </span><span class="sd">"""The first extra a requirement is conditional on, or ``''`` if hard.</span>
 
 <span class="sd">    &gt;&gt;&gt; requirement_extra('anthropic; extra == "vision"')</span>
 <span class="sd">    'vision'</span>
@@ -787,8 +815,23 @@
 <span class="sd">    ''</span>
 <span class="sd">    """</span>
     <span class="n">found</span> <span class="o">=</span> <span class="n">_EXTRA_MARKER</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">requirement</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">found</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">found</span> <span class="k">else</span> <span class="s2">""</span></div>
+    <span class="k">return</span> <span class="p">(</span><span class="n">found</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="ow">or</span> <span class="n">found</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span> <span class="k">if</span> <span class="n">found</span> <span class="k">else</span> <span class="s2">""</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_requirement_extra_markers</span><span class="p">(</span><span class="n">requirement</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Every PEP 685 normalised ``extra == ...`` name gating ``requirement``.</span>
+
+<span class="sd">    Matches ``extra == "..."`` / ``"..." == extra`` clauses without evaluating</span>
+<span class="sd">    arbitrary boolean marker structure (e.g. ``and``/``or`` precedence or</span>
+<span class="sd">    ``extra !=``), keeping this module stdlib-only.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span>
+        <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span>
+            <span class="n">normalise</span><span class="p">(</span><span class="n">left</span> <span class="ow">or</span> <span class="n">right</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="ow">in</span> <span class="n">_EXTRA_MARKER</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">requirement</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
 
 
 <div class="viewcode-block" id="has_environment_marker">
@@ -814,7 +857,7 @@
     <span class="n">_</span><span class="p">,</span> <span class="n">separator</span><span class="p">,</span> <span class="n">marker</span> <span class="o">=</span> <span class="n">requirement</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">";"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">separator</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
-    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_MARKER_WITHOUT_EXTRA</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">marker</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">" </span><span class="se">\t</span><span class="s2">()andor"</span><span class="p">))</span></div>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">_EXTRA_MARKER</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">marker</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">" </span><span class="se">\t</span><span class="s2">()andor"</span><span class="p">))</span></div>
 
 
 
@@ -823,7 +866,7 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="n">extra</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">True</span>
     <span class="n">wanted</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">include_extras</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">ALL_EXTRAS</span> <span class="ow">in</span> <span class="n">wanted</span> <span class="ow">or</span> <span class="n">extra</span> <span class="ow">in</span> <span class="n">wanted</span>
+    <span class="k">return</span> <span class="n">ALL_EXTRAS</span> <span class="ow">in</span> <span class="n">wanted</span> <span class="ow">or</span> <span class="n">normalise</span><span class="p">(</span><span class="n">extra</span><span class="p">)</span> <span class="ow">in</span> <span class="p">{</span><span class="n">normalise</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">wanted</span><span class="p">}</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_reachable</span><span class="p">(</span>
@@ -834,31 +877,62 @@
     <span class="n">include_extras</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
     <span class="n">follow_conditional</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">"""Names reachable from ``requirements``, optionally through marker-gated edges."""</span>
-    <span class="n">seen</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-    <span class="n">queue</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">r</span>
-        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">requirements</span>
-        <span class="k">if</span> <span class="n">_wanted</span><span class="p">(</span><span class="n">requirement_extra</span><span class="p">(</span><span class="n">r</span><span class="p">),</span> <span class="n">include_extras</span><span class="p">)</span>
-        <span class="ow">and</span> <span class="p">(</span><span class="n">follow_conditional</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">has_environment_marker</span><span class="p">(</span><span class="n">r</span><span class="p">))</span>
-    <span class="p">]</span>
-    <span class="k">while</span> <span class="n">queue</span><span class="p">:</span>
-        <span class="n">requirement</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+<span class="w">    </span><span class="sd">"""Names reachable from ``requirements``, optionally through marker-gated edges.</span>
+
+<span class="sd">    Tracks visited ``(name, active_extra)`` pairs rather than bare names: a</span>
+<span class="sd">    distribution can be reached bare first (``a``) and later with an extra</span>
+<span class="sd">    (``a[fast]``), and the second edge must still walk whatever ``a`` gates on</span>
+<span class="sd">    ``extra == "fast"`` without leaking ``fast`` to bare children of ``a``.</span>
+<span class="sd">    """</span>
+    <span class="n">wanted_extras</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">include_extras</span><span class="p">)</span>
+    <span class="n">seen_pairs</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">seen_names</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">requires_cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">queue</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_enqueue</span><span class="p">(</span><span class="n">requirement</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">name</span> <span class="o">=</span> <span class="n">requirement_name</span><span class="p">(</span><span class="n">requirement</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span> <span class="ow">or</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">name</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">queue</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">requested</span> <span class="ow">in</span> <span class="n">requirement_extras</span><span class="p">(</span><span class="n">requirement</span><span class="p">):</span>
+            <span class="n">queue</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="n">requested</span><span class="p">))</span>
+
+    <span class="k">for</span> <span class="n">requirement</span> <span class="ow">in</span> <span class="n">requirements</span><span class="p">:</span>
+        <span class="n">markers</span> <span class="o">=</span> <span class="n">_requirement_extra_markers</span><span class="p">(</span><span class="n">requirement</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">markers</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">_wanted</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">wanted_extras</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">markers</span><span class="p">):</span>
             <span class="k">continue</span>
-        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">declared</span> <span class="o">=</span> <span class="n">read_requires</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
-        <span class="k">except</span> <span class="n">PackageNotFoundError</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">follow_conditional</span> <span class="ow">and</span> <span class="n">has_environment_marker</span><span class="p">(</span><span class="n">requirement</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="n">_enqueue</span><span class="p">(</span><span class="n">requirement</span><span class="p">)</span>
+
+    <span class="k">while</span> <span class="n">queue</span><span class="p">:</span>
+        <span class="n">name</span><span class="p">,</span> <span class="n">active_extra</span> <span class="o">=</span> <span class="n">queue</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">active_extra</span><span class="p">)</span> <span class="ow">in</span> <span class="n">seen_pairs</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">seen_pairs</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="n">active_extra</span><span class="p">))</span>
+        <span class="n">seen_names</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">requires_cache</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">requires_cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">read_requires</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+            <span class="k">except</span> <span class="n">PackageNotFoundError</span><span class="p">:</span>
+                <span class="n">requires_cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">declared</span> <span class="o">=</span> <span class="n">requires_cache</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">declared</span><span class="p">:</span>
             <span class="k">continue</span>
         <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">:</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">_wanted</span><span class="p">(</span><span class="n">requirement_extra</span><span class="p">(</span><span class="n">child</span><span class="p">),</span> <span class="n">include_extras</span><span class="p">):</span>
+            <span class="n">child_extras</span> <span class="o">=</span> <span class="n">_requirement_extra_markers</span><span class="p">(</span><span class="n">child</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">active_extra</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">active_extra</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">child_extras</span><span class="p">:</span>
+                    <span class="k">continue</span>
+            <span class="k">elif</span> <span class="n">child_extras</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="n">_wanted</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">wanted_extras</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">child_extras</span>
+            <span class="p">):</span>
                 <span class="k">continue</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">follow_conditional</span> <span class="ow">and</span> <span class="n">has_environment_marker</span><span class="p">(</span><span class="n">child</span><span class="p">):</span>
                 <span class="k">continue</span>
-            <span class="n">queue</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">child</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">seen</span>
+            <span class="n">_enqueue</span><span class="p">(</span><span class="n">child</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">seen_names</span>
 
 
 <div class="viewcode-block" id="ClosureWalk">
@@ -932,8 +1006,9 @@
 <span class="sd">    downstream consumer inherits.</span>
 
 <span class="sd">    By default the walk skips requirements gated on ``extra == "..."``, because</span>
-<span class="sd">    a bare install does not take them. ``include_extras=('*',)`` takes all of</span>
-<span class="sd">    them; a tuple of names takes those.</span>
+<span class="sd">    a bare install does not take them -- unless a requirement explicitly asks</span>
+<span class="sd">    for that extra in brackets (e.g. ``a[fast]``). ``include_extras=('*',)``</span>
+<span class="sd">    takes all extras; a tuple of names takes those.</span>
 
 <span class="sd">    &gt;&gt;&gt; tree = {</span>
 <span class="sd">    ...     'citeget': ['html2text', 'requests', 'pytest; extra == "test"'],</span>
@@ -943,6 +1018,8 @@
 <span class="sd">    ... }</span>
 <span class="sd">    &gt;&gt;&gt; closure(['citeget'], read_requires=tree.get)</span>
 <span class="sd">    ('certifi', 'citeget', 'html2text', 'requests')</span>
+<span class="sd">    &gt;&gt;&gt; closure(['citeget[test]'], read_requires=tree.get)</span>
+<span class="sd">    ('certifi', 'citeget', 'html2text', 'pytest', 'requests')</span>
 <span class="sd">    &gt;&gt;&gt; closure(['citeget'], read_requires=tree.get, include_extras=('test',))</span>
 <span class="sd">    ('certifi', 'citeget', 'html2text', 'pytest', 'requests')</span>
 

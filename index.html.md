@@ -18,7 +18,7 @@ gh skill install i2mint/wads wads-repo-doctor       # one skill, from GitHub
 
 `wads-install-skills --list` prints the available names. In a clone of this repo, `.claude/skills/` links every skill for Claude Code, plus the maintainer skill `wads-dev-workflow` (in `skills/`), which covers changing wads itself.
 
-**Project instructions.** [`.claude/CLAUDE.md`]() explains the architecture (pyproject as the single source of truth, the reusable workflow, the two-layer secrets model), the config sections, and the conventions.
+**Project instructions.** [`.claude/CLAUDE.md`](.claude/CLAUDE.md) explains the architecture (pyproject as the single source of truth, the reusable workflow, the two-layer secrets model), the config sections, and the conventions.
 
 **What an agent can do with wads:**
 
@@ -832,14 +832,14 @@ note = "On Alpine: apk add unixodbc unixodbc-dev"
 alternatives = ["iodbc"]
 ```
 
-See [misc/docs/SYSTEM_DEPENDENCIES.md]() for comprehensive examples.
+See [misc/docs/SYSTEM_DEPENDENCIES.md](misc/docs/SYSTEM_DEPENDENCIES.md) for comprehensive examples.
 
 ## Documentation
 
-- **[System Dependencies Guide]()** - `[tool.wads.ops.*]` format and examples
-- **[Migration Guide]()** - Migrate from setup.cfg to pyproject.toml
-- **[Utilities Reference]()** - CLI tools (`wads-ci-debug`, `wads-migrate`)
-- **[.claude/CLAUDE.md]()** - AI agent guide for working with this project
+- **[System Dependencies Guide](misc/docs/SYSTEM_DEPENDENCIES.md)** - `[tool.wads.ops.*]` format and examples
+- **[Migration Guide](misc/docs/MIGRATION.md)** - Migrate from setup.cfg to pyproject.toml
+- **[Utilities Reference](misc/docs/UTILITIES.md)** - CLI tools (`wads-ci-debug`, `wads-migrate`)
+- **[.claude/CLAUDE.md](.claude/CLAUDE.md)** - AI agent guide for working with this project
 
 ## Troubleshooting
 
@@ -898,7 +898,7 @@ CI tests Python 3.10 and 3.12; run 3.11 as well before merging, because a datacl
 
 **Build the docs** with `pip install -e ".[docs]"` and then `epythet build`.
 
-**Why it is built this way.** wads is a foundation package. Its reusable workflow and actions run from `@master` in every wads-managed repo, and every merge to `master` publishes a release to PyPI. So changes to `.github/workflows/uv-ci.yml`, `actions/*` or the stub template are fleet-wide changes: they come with tests (the push-back script, for example, is exercised against real throwaway git repos), and the populate output is pinned by golden files. [`.claude/CLAUDE.md`]() has the design rationale, and the `wads-dev-workflow` skill has the maintainer checklist.
+**Why it is built this way.** wads is a foundation package. Its reusable workflow and actions run from `@master` in every wads-managed repo, and every merge to `master` publishes a release to PyPI. So changes to `.github/workflows/uv-ci.yml`, `actions/*` or the stub template are fleet-wide changes: they come with tests (the push-back script, for example, is exercised against real throwaway git repos), and the populate output is pinned by golden files. [`.claude/CLAUDE.md`](.claude/CLAUDE.md) has the design rationale, and the `wads-dev-workflow` skill has the maintainer checklist.
 
 **Contributing and questions.** Open an issue or a pull request at [github.com/i2mint/wads](https://github.com/i2mint/wads/issues).
 
