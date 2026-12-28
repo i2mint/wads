@@ -374,8 +374,8 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.pack.get_pkg_name" title="wads.pack.get_pkg_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_pkg_name</span></code></a>(pkg_spec[, validate])</p></td>
 <td><p>Get the name of the package from a package name, module object or path.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">git_commit_and_push</span></code>(pkg_dir, *[, version, ...])</p></td>
-<td><p></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.pack.git_commit_and_push" title="wads.pack.git_commit_and_push"><code class="xref py py-obj docutils literal notranslate"><span class="pre">git_commit_and_push</span></code></a>(pkg_dir, *[, version, ...])</p></td>
+<td><p>Stage, commit as <code class="docutils literal notranslate"><span class="pre">&quot;{version}:</span> <span class="pre">{commit_message}&quot;</span></code> and push the package's folder.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.pack.go" title="wads.pack.go"><code class="xref py py-obj docutils literal notranslate"><span class="pre">go</span></code></a>(pkg_dir, *[, version, publish_docs_to, ...])</p></td>
 <td><p>Update version, package and deploy: Runs in a sequence: increment_configs_version, update_setup_cfg, run_setup, twine_upload_dist</p></td>
@@ -615,6 +615,20 @@ Optionally validates some naming rules.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.pack.git_commit_and_push">
+<span class="sig-prename descclassname"><span class="pre">wads.pack.</span></span><span class="sig-name descname"><span class="pre">git_commit_and_push</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pkg_dir</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">answer_yes_to_all_prompts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">commit_message</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">what_to_add</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'*'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/pack.html#git_commit_and_push"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.pack.git_commit_and_push" title="Link to this definition">¶</a></dt>
+<dd><p>Stage, commit as <code class="docutils literal notranslate"><span class="pre">&quot;{version}:</span> <span class="pre">{commit_message}&quot;</span></code> and push the package’s folder.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>what_to_add</strong> – What <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span></code> gets. The default, <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code>, is every file that is
+tracked or not ignored, deletions included, without the dot files and dot folders
+at the root (name those yourself: <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">add</span> <span class="pre">.gitignore</span></code>). Any other string is
+split and expanded as a shell would; git refuses one that names an ignored file.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -991,6 +1005,7 @@ Another option is to print the error message, log it, or issue a warning.</p></l
 <li><a class="reference internal" href="#wads.pack.get_module_path"><code class="docutils literal notranslate"><span class="pre">get_module_path()</span></code></a></li>
 <li><a class="reference internal" href="#wads.pack.get_name_from_configs"><code class="docutils literal notranslate"><span class="pre">get_name_from_configs()</span></code></a></li>
 <li><a class="reference internal" href="#wads.pack.get_pkg_name"><code class="docutils literal notranslate"><span class="pre">get_pkg_name()</span></code></a></li>
+<li><a class="reference internal" href="#wads.pack.git_commit_and_push"><code class="docutils literal notranslate"><span class="pre">git_commit_and_push()</span></code></a></li>
 <li><a class="reference internal" href="#wads.pack.go"><code class="docutils literal notranslate"><span class="pre">go()</span></code></a></li>
 <li><a class="reference internal" href="#wads.pack.goo"><code class="docutils literal notranslate"><span class="pre">goo()</span></code></a></li>
 <li><a class="reference internal" href="#wads.pack.highest_pypi_version"><code class="docutils literal notranslate"><span class="pre">highest_pypi_version()</span></code></a></li>
@@ -1022,7 +1037,7 @@ Another option is to print the error message, log it, or issue a warning.</p></l
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=c3ae55de"></script>
+</div><script src="../_static/documentation_options.js?v=6aee21b8"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

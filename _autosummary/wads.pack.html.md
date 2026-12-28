@@ -40,7 +40,7 @@ python pack.py go
 | [`get_module_path`](#wads.pack.get_module_path)(module)                            | Get the path to the directory containing the module's code file.                                                                  |
 | [`get_name_from_configs`](#wads.pack.get_name_from_configs)(pkg_dir, \*[, ...])          | Get name from local config file (pyproject.toml or setup.cfg)                                                                     |
 | [`get_pkg_name`](#wads.pack.get_pkg_name)(pkg_spec[, validate])                 | Get the name of the package from a package name, module object or path.                                                           |
-| `git_commit_and_push`(pkg_dir, \*[, version, ...])                                                  |                                                                                                                                   |
+| [`git_commit_and_push`](#wads.pack.git_commit_and_push)(pkg_dir, \*[, version, ...])   | Stage, commit as `"{version}: {commit_message}"` and push the package's folder.                                                   |
 | [`go`](#wads.pack.go)(pkg_dir, \*[, version, publish_docs_to, ...])   | Update version, package and deploy: Runs in a sequence: increment_configs_version, update_setup_cfg, run_setup, twine_upload_dist |
 | [`goo`](#wads.pack.goo)(pkg_dir, commit_message, \*[, git_dir, ...])   | Validate, normalize, stage, commit and push your local changes to a remote repository.                                            |
 | [`highest_pypi_version`](#wads.pack.highest_pypi_version)(pkg_dir, \*[, name, ...])     | Return version of package on pypi.python.org using json.                                                                          |
@@ -198,6 +198,16 @@ Optionally validates some naming rules.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.pack.git_commit_and_push(pkg_dir, `*`, version=None, verbose=True, answer_yes_to_all_prompts=False, commit_message='', what_to_add='\*')
+
+Stage, commit as `"{version}: {commit_message}"` and push the package’s folder.
+
+* **Parameters:**
+  **what_to_add** – What `git add` gets. The default, `"*"`, is every file that is
+  tracked or not ignored, deletions included, without the dot files and dot folders
+  at the root (name those yourself: `git add .gitignore`). Any other string is
+  split and expanded as a shell would; git refuses one that names an ignored file.
 
 ### wads.pack.go(pkg_dir, `*`, version=None, publish_docs_to=None, verbose=True, skip_git_commit=False, answer_yes_to_all_prompts=False, twine_upload_options_str='', keep_dist_pkgs=False, commit_message='')
 
