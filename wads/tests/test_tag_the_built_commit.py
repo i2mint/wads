@@ -242,6 +242,9 @@ done
 def _release_while_a_workflow_change_lands(remote_and_clone, tmp_path, *, landing):
     """Bump, a concurrent merge of the file ``landing``, replay; the built commit."""
     origin, clone = remote_and_clone
+    # Some history: the commit built from has a parent, which must never be tagged.
+    _commit(clone, "code.py", "x = 1\n", "the released merge")
+    _git("push", "origin", DEFAULT_BRANCH, cwd=clone)
     (clone / "pyproject.toml").write_text('version = "0.0.3"\n')
     _, built = _commit_step(clone, tmp_path)
     other = tmp_path / "other"
@@ -329,7 +332,29 @@ def test_a_source_commit_refused_too_ends_in_the_error(
     assert res.returncode == 1
     assert f"git tag -a {TAG} {built_from} -m" in res.stdout
     assert _git("tag", "--list", TAG, cwd=origin).stdout.strip() == ""
+    assert "Do not re-run this job" in res.stdout
+    assert "::warning::" not in res.stdout  # nothing names the source commit: no tag
     pushes = (tmp_path / "pushes").read_text().split()
     assert (
         pushes.count(f"refs/tags/{TAG}") == 1 + 3
     )  # the built one, then 1 + 2 retries
+
+
+def test_a_commit_that_edits_a_workflow_itself_is_not_replaced_by_its_parent(
+    remote_and_clone, tmp_path, monkeypatch
+):
+    """The parent does not hold what such a commit adds: refuse, as before."""
+    monkeypatch.setenv("PUSHES", str(tmp_path / "pushes"))
+    origin, clone = remote_and_clone
+    hook = origin / "hooks" / "pre-receive"
+    hook.write_text(WORKFLOWS_HOOK)
+    hook.chmod(0o755)
+    _git("checkout", "-q", "--detach", cwd=clone)
+    (clone / ".github" / "workflows").mkdir(parents=True)
+    _commit(clone, ".github/workflows/ci.yml", "on: push\n", "off the branch")
+    edited = _head(clone)
+    _git("checkout", "-q", DEFAULT_BRANCH, cwd=clone)
+    assert _create_tag(clone, ref=edited).returncode == 0
+    res = _push_tag(clone, tmp_path)
+    assert res.returncode == 1 and "::warning::" not in res.stdout
+    assert _git("tag", "--list", TAG, cwd=origin).stdout.strip() == ""
