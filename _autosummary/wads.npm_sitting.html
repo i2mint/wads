@@ -460,19 +460,16 @@ package that is not on npm yet.</p>
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">record_path</span></code>(plan)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_sitting.repository_slug" title="wads.npm_sitting.repository_slug"><code class="xref py py-obj docutils literal notranslate"><span class="pre">repository_slug</span></code></a>(manifest)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">owner/name</span></code> of a manifest's GitHub <code class="docutils literal notranslate"><span class="pre">repository</span></code>, else <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_sitting.run_npm_sitting" title="wads.npm_sitting.run_npm_sitting"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_npm_sitting</span></code></a>(plan, *[, dry_run, check, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_sitting.run_npm_sitting" title="wads.npm_sitting.run_npm_sitting"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_npm_sitting</span></code></a>(plan, *[, dry_run, check, ...])</p></td>
 <td><p><a class="reference internal" href="#wads.npm_sitting.npm_sitting" title="wads.npm_sitting.npm_sitting"><code class="xref py py-func docutils literal notranslate"><span class="pre">npm_sitting()</span></code></a> with everything that touches the world injectable; exit status.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_sitting.summarize" title="wads.npm_sitting.summarize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summarize</span></code></a>(items)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_sitting.summarize" title="wads.npm_sitting.summarize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summarize</span></code></a>(items)</p></td>
 <td><p>The end table, and the time by which the releases must be out.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_sitting.tarball_problem" title="wads.npm_sitting.tarball_problem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tarball_problem</span></code></a>(tarball, package, version)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_sitting.tarball_problem" title="wads.npm_sitting.tarball_problem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tarball_problem</span></code></a>(tarball, package, version)</p></td>
 <td><p>Why this tarball must not be uploaded, else <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_sitting.version_key" title="wads.npm_sitting.version_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">version_key</span></code></a>(version)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_sitting.version_key" title="wads.npm_sitting.version_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">version_key</span></code></a>(version)</p></td>
 <td><p>A sort key for a version; a prerelease comes before its release, an unknown one first.</p></td>
 </tr>
 </tbody>
@@ -980,25 +977,6 @@ attaches no publisher to them.</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="wads.npm_sitting.repository_slug">
-<span class="sig-prename descclassname"><span class="pre">wads.npm_sitting.</span></span><span class="sig-name descname"><span class="pre">repository_slug</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_sitting.html#repository_slug"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_sitting.repository_slug" title="Link to this definition">¶</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">owner/name</span></code> of a manifest’s GitHub <code class="docutils literal notranslate"><span class="pre">repository</span></code>, else <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">repository_slug</span><span class="p">({</span><span class="s2">"repository"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"url"</span><span class="p">:</span> <span class="s2">"git+https://github.com/o/r.git"</span><span class="p">}})</span>
-<span class="go">'o/r'</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">repository_slug</span><span class="p">({</span><span class="s2">"repository"</span><span class="p">:</span> <span class="s2">"github:o/r"</span><span class="p">})</span>
-<span class="go">'o/r'</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">repository_slug</span><span class="p">({})</span>
-<span class="go">''</span>
-</pre></div>
-</div>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
 <dt class="sig sig-object py" id="wads.npm_sitting.run_npm_sitting">
 <span class="sig-prename descclassname"><span class="pre">wads.npm_sitting.</span></span><span class="sig-name descname"><span class="pre">run_npm_sitting</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">plan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">check</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">by_hand</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">subprocess_run&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ask</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">ask_npm&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fetch</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">fetch_package&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sleep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">sleep&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clock</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">&lt;lambda&gt;&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">interactive</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">record</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_sitting.html#run_npm_sitting"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_sitting.run_npm_sitting" title="Link to this definition">¶</a></dt>
 <dd><p><a class="reference internal" href="#wads.npm_sitting.npm_sitting" title="wads.npm_sitting.npm_sitting"><code class="xref py py-func docutils literal notranslate"><span class="pre">npm_sitting()</span></code></a> with everything that touches the world injectable; exit status.</p>
@@ -1157,7 +1135,6 @@ attaches no publisher to them.</p>
 <li><a class="reference internal" href="#wads.npm_sitting.plain_text"><code class="docutils literal notranslate"><span class="pre">plain_text()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_sitting.read_plan"><code class="docutils literal notranslate"><span class="pre">read_plan()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_sitting.read_sources"><code class="docutils literal notranslate"><span class="pre">read_sources()</span></code></a></li>
-<li><a class="reference internal" href="#wads.npm_sitting.repository_slug"><code class="docutils literal notranslate"><span class="pre">repository_slug()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_sitting.run_npm_sitting"><code class="docutils literal notranslate"><span class="pre">run_npm_sitting()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_sitting.summarize"><code class="docutils literal notranslate"><span class="pre">summarize()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_sitting.tarball_problem"><code class="docutils literal notranslate"><span class="pre">tarball_problem()</span></code></a></li>

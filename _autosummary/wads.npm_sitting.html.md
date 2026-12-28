@@ -96,7 +96,6 @@ package that is not on npm yet.
 | [`read_plan`](#wads.npm_sitting.read_plan)(source, \*[, run])                     | The plan at a local path, or at `owner/repo:path` on GitHub (read with `gh`).                                                  |
 | [`read_sources`](#wads.npm_sitting.read_sources)(packages, \*[, run])                | [`Source`](#wads.npm_sitting.Source) per package name, in one GraphQL call plus one per re-run.             |
 | `record_path`(plan)                                                                               |                                                                                                                                |
-| [`repository_slug`](#wads.npm_sitting.repository_slug)(manifest)                        | `owner/name` of a manifest's GitHub `repository`, else `""`.                                                                   |
 | [`run_npm_sitting`](#wads.npm_sitting.run_npm_sitting)(plan, \*[, dry_run, check, ...]) | [`npm_sitting()`](#wads.npm_sitting.npm_sitting) with everything that touches the world injectable; exit status. |
 | [`summarize`](#wads.npm_sitting.summarize)(items)                                 | The end table, and the time by which the releases must be out.                                                                 |
 | [`tarball_problem`](#wads.npm_sitting.tarball_problem)(tarball, package, version)       | Why this tarball must not be uploaded, else `""`.                                                                              |
@@ -433,22 +432,6 @@ The plan at a local path, or at `owner/repo:path` on GitHub (read with `gh`).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
-
-### wads.npm_sitting.repository_slug(manifest)
-
-`owner/name` of a manifest’s GitHub `repository`, else `""`.
-
-```pycon
->>> repository_slug({"repository": {"url": "git+https://github.com/o/r.git"}})
-'o/r'
->>> repository_slug({"repository": "github:o/r"})
-'o/r'
->>> repository_slug({})
-''
-```
-
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### wads.npm_sitting.run_npm_sitting(plan, \*, dry_run=False, check=False, by_hand=False, run=<function subprocess_run>, ask=<function ask_npm>, fetch=<function fetch_package>, out=<built-in function print>, sleep=<built-in function sleep>, clock=<function <lambda>>, interactive=None, record=None)
 

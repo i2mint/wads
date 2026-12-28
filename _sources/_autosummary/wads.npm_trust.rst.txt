@@ -26,11 +26,14 @@ wads.npm\_trust
       job_calls
       matches
       npm_trust
+      npm_versions
       packages_of
       parse_trust_list
       preflight
       publish_calls
       render_rows
+      repository_fix
+      repository_slug
       row_fields
       run_npm_trust
       select

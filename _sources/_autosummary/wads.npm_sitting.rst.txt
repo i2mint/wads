@@ -42,7 +42,6 @@ wads.npm\_sitting
       read_plan
       read_sources
       record_path
-      repository_slug
       run_npm_sitting
       summarize
       tarball_problem

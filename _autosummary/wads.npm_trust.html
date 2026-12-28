@@ -390,58 +390,67 @@ with <code class="docutils literal notranslate"><span class="pre">npm</span> <sp
 <tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.npm_trust" title="wads.npm_trust.npm_trust"><code class="xref py py-obj docutils literal notranslate"><span class="pre">npm_trust</span></code></a>([repo, apply, dry_run, ...])</p></td>
 <td><p>Find the npm packages <code class="docutils literal notranslate"><span class="pre">repo</span></code> publishes and attach Trusted Publishers (dry run by default).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.packages_of" title="wads.npm_trust.packages_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">packages_of</span></code></a>(root, call)</p></td>
-<td><p>Names of the non-private packages <code class="docutils literal notranslate"><span class="pre">call</span></code> publishes in the repo at <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.npm_versions" title="wads.npm_trust.npm_versions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">npm_versions</span></code></a>(package, *[, run])</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(is</span> <span class="pre">the</span> <span class="pre">package</span> <span class="pre">on</span> <span class="pre">npm,</span> <span class="pre">its</span> <span class="pre">versions</span> <span class="pre">there)</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> for what is not known.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.parse_trust_list" title="wads.npm_trust.parse_trust_list"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_trust_list</span></code></a>(text)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.packages_of" title="wads.npm_trust.packages_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">packages_of</span></code></a>(root, call)</p></td>
+<td><p>The non-private packages <code class="docutils literal notranslate"><span class="pre">call</span></code> publishes in the repo at <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.parse_trust_list" title="wads.npm_trust.parse_trust_list"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_trust_list</span></code></a>(text)</p></td>
 <td><p>The publishers in the text of <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span></code> (<code class="docutils literal notranslate"><span class="pre">key:</span> <span class="pre">value</span></code> lines).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.preflight" title="wads.npm_trust.preflight"><code class="xref py py-obj docutils literal notranslate"><span class="pre">preflight</span></code></a>(*[, run])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.preflight" title="wads.npm_trust.preflight"><code class="xref py py-obj docutils literal notranslate"><span class="pre">preflight</span></code></a>(*[, run])</p></td>
 <td><p>Problems that would make every attach fail: no npm, not logged in.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.publish_calls" title="wads.npm_trust.publish_calls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_calls</span></code></a>(text[, scripts, directory, _depth])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.publish_calls" title="wads.npm_trust.publish_calls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_calls</span></code></a>(text[, scripts, directory, _depth])</p></td>
 <td><p>The publish commands in a shell script text, following <code class="docutils literal notranslate"><span class="pre">cd</span></code> and package scripts.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.render_rows" title="wads.npm_trust.render_rows"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_rows</span></code></a>(rows[, fmt])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.render_rows" title="wads.npm_trust.render_rows"><code class="xref py py-obj docutils literal notranslate"><span class="pre">render_rows</span></code></a>(rows[, fmt])</p></td>
 <td><p>Rows as an aligned <code class="docutils literal notranslate"><span class="pre">table</span></code>, <code class="docutils literal notranslate"><span class="pre">tsv</span></code> (the fleet rollout's format) or <code class="docutils literal notranslate"><span class="pre">json</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">row_fields</span></code>(row)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.repository_fix" title="wads.npm_trust.repository_fix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">repository_fix</span></code></a>(publisher)</p></td>
+<td><p>Where a <a class="reference internal" href="#wads.npm_trust.Publisher.repository_problem" title="wads.npm_trust.Publisher.repository_problem"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Publisher.repository_problem</span></code></a> is, and what to write there.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.repository_slug" title="wads.npm_trust.repository_slug"><code class="xref py py-obj docutils literal notranslate"><span class="pre">repository_slug</span></code></a>(manifest)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">owner/name</span></code> of a manifest's GitHub <code class="docutils literal notranslate"><span class="pre">repository</span></code>, else <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">row_fields</span></code>(row)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.run_npm_trust" title="wads.npm_trust.run_npm_trust"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_npm_trust</span></code></a>([repo, apply, dry_run, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.run_npm_trust" title="wads.npm_trust.run_npm_trust"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_npm_trust</span></code></a>([repo, apply, dry_run, ...])</p></td>
 <td><p><a class="reference internal" href="#wads.npm_trust.npm_trust" title="wads.npm_trust.npm_trust"><code class="xref py py-func docutils literal notranslate"><span class="pre">npm_trust()</span></code></a> with injectable <code class="docutils literal notranslate"><span class="pre">run</span></code> (npm/git) and <code class="docutils literal notranslate"><span class="pre">out</span></code> (printing).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.select" title="wads.npm_trust.select"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select</span></code></a>(items, patterns, matches, *, default_all)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.select" title="wads.npm_trust.select"><code class="xref py py-obj docutils literal notranslate"><span class="pre">select</span></code></a>(items, patterns, matches, *, default_all)</p></td>
 <td><p>Items picked by <code class="docutils literal notranslate"><span class="pre">patterns</span></code>, where a <code class="docutils literal notranslate"><span class="pre">!</span></code> prefix subtracts its matches.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.shared_packages" title="wads.npm_trust.shared_packages"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shared_packages</span></code></a>(publishers)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.shared_packages" title="wads.npm_trust.shared_packages"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shared_packages</span></code></a>(publishers)</p></td>
 <td><p>Packages that more than one workflow publishes, with those workflows.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.slug_of_remote" title="wads.npm_trust.slug_of_remote"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slug_of_remote</span></code></a>(url)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.slug_of_remote" title="wads.npm_trust.slug_of_remote"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slug_of_remote</span></code></a>(url)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">owner/name</span></code> of a github.com remote address, None for any other.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.subprocess_run" title="wads.npm_trust.subprocess_run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subprocess_run</span></code></a>(argv)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.subprocess_run" title="wads.npm_trust.subprocess_run"><code class="xref py py-obj docutils literal notranslate"><span class="pre">subprocess_run</span></code></a>(argv)</p></td>
 <td><p>The default <code class="docutils literal notranslate"><span class="pre">run</span></code>: captured, no stdin, time-limited; a missing tool is rc 127.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.survey" title="wads.npm_trust.survey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">survey</span></code></a>(publishers, *[, run, check_npm])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.survey" title="wads.npm_trust.survey"><code class="xref py py-obj docutils literal notranslate"><span class="pre">survey</span></code></a>(publishers, *[, run, check_npm])</p></td>
 <td><p><a class="reference internal" href="#wads.npm_trust.Row" title="wads.npm_trust.Row"><code class="xref py py-class docutils literal notranslate"><span class="pre">Row</span></code></a> per publisher, asking npm once per package unless <code class="docutils literal notranslate"><span class="pre">check_npm=False</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.trust_command" title="wads.npm_trust.trust_command"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trust_command</span></code></a>(publisher)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.trust_command" title="wads.npm_trust.trust_command"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trust_command</span></code></a>(publisher)</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">github</span></code> call that attaches this publisher.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.trust_listing" title="wads.npm_trust.trust_listing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trust_listing</span></code></a>(package, *[, run])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.trust_listing" title="wads.npm_trust.trust_listing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trust_listing</span></code></a>(package, *[, run])</p></td>
 <td><p>The text of <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span> <span class="pre">&lt;package&gt;</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when it cannot be read.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.wads_reusable_call" title="wads.npm_trust.wads_reusable_call"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wads_reusable_call</span></code></a>(job)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.wads_reusable_call" title="wads.npm_trust.wads_reusable_call"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wads_reusable_call</span></code></a>(job)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(reusable</span> <span class="pre">workflow,</span> <span class="pre">package</span> <span class="pre">dir)</span></code> when <code class="docutils literal notranslate"><span class="pre">job</span></code> calls a wads <code class="docutils literal notranslate"><span class="pre">npm-ci*.yml</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.workspace_globs" title="wads.npm_trust.workspace_globs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">workspace_globs</span></code></a>(root)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.workspace_globs" title="wads.npm_trust.workspace_globs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">workspace_globs</span></code></a>(root)</p></td>
 <td><p>The workspace patterns of the package at <code class="docutils literal notranslate"><span class="pre">root</span></code> (npm/yarn <code class="docutils literal notranslate"><span class="pre">workspaces</span></code> or pnpm).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.workspace_manifests" title="wads.npm_trust.workspace_manifests"><code class="xref py py-obj docutils literal notranslate"><span class="pre">workspace_manifests</span></code></a>(root)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.workspace_manifests" title="wads.npm_trust.workspace_manifests"><code class="xref py py-obj docutils literal notranslate"><span class="pre">workspace_manifests</span></code></a>(root)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(directory,</span> <span class="pre">package.json)</span></code> of <code class="docutils literal notranslate"><span class="pre">root</span></code> itself and its workspace members.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.workspace_root_of" title="wads.npm_trust.workspace_root_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">workspace_root_of</span></code></a>(repo, directory)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.workspace_root_of" title="wads.npm_trust.workspace_root_of"><code class="xref py py-obj docutils literal notranslate"><span class="pre">workspace_root_of</span></code></a>(repo, directory)</p></td>
 <td><p>The nearest directory from <code class="docutils literal notranslate"><span class="pre">directory</span></code> up to <code class="docutils literal notranslate"><span class="pre">repo</span></code> that declares workspaces.</p></td>
 </tr>
 </tbody>
@@ -463,7 +472,7 @@ with <code class="docutils literal notranslate"><span class="pre">npm</span> <sp
 <tr class="row-even"><td><p><a class="reference internal" href="#wads.npm_trust.Publisher" title="wads.npm_trust.Publisher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Publisher</span></code></a>(package, repo, workflow[, ...])</p></td>
 <td><p>One package that one workflow job publishes: what <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">github</span></code> needs.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.Row" title="wads.npm_trust.Row"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Row</span></code></a>(publisher[, on_npm, trusted])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.Row" title="wads.npm_trust.Row"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Row</span></code></a>(publisher[, on_npm, trusted, released])</p></td>
 <td><p>A <a class="reference internal" href="#wads.npm_trust.Publisher" title="wads.npm_trust.Publisher"><code class="xref py py-class docutils literal notranslate"><span class="pre">Publisher</span></code></a> plus what npm says about it (<code class="docutils literal notranslate"><span class="pre">None</span></code> = unknown / not read).</p></td>
 </tr>
 </tbody>
@@ -514,18 +523,33 @@ value; every other flag is read as a switch.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="wads.npm_trust.Publisher">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">Publisher</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">package</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workflow</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">environment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">problem</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">publishing_disabled</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#Publisher"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.Publisher" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">Publisher</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">package</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repo</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workflow</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">environment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">problem</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">publishing_disabled</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">manifest</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">repository</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#Publisher"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.Publisher" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>One package that one workflow job publishes: what <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">github</span></code> needs.</p>
 <p><code class="docutils literal notranslate"><span class="pre">problem</span></code> is set when the row cannot be acted on (unresolved expression, name
 npm would read as an option); such rows are reported, never run.</p>
 <dl class="field-list simple">
 </dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="wads.npm_trust.Publisher.repository_problem">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">repository_problem</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#wads.npm_trust.Publisher.repository_problem" title="Link to this definition">¶</a></dt>
+<dd><p>What is wrong with <code class="docutils literal notranslate"><span class="pre">repository</span></code>, else <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> (also when nothing was read).</p>
+<p>npm refuses a trusted publish unless it names the GitHub repository the job runs
+in, letter case included.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">read</span> <span class="o">=</span> <span class="n">Publisher</span><span class="p">(</span><span class="s2">"p"</span><span class="p">,</span> <span class="s2">"o/r"</span><span class="p">,</span> <span class="s2">"ci.yml"</span><span class="p">,</span> <span class="n">manifest</span><span class="o">=</span><span class="s2">"package.json"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">read</span><span class="o">.</span><span class="n">repository_problem</span><span class="p">,</span> <span class="n">replace</span><span class="p">(</span><span class="n">read</span><span class="p">,</span> <span class="n">repository</span><span class="o">=</span><span class="s2">"o/x"</span><span class="p">)</span><span class="o">.</span><span class="n">repository_problem</span>
+<span class="go">('is missing', "is 'o/x'")</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">replace</span><span class="p">(</span><span class="n">read</span><span class="p">,</span> <span class="n">repository</span><span class="o">=</span><span class="s2">"github:o/r"</span><span class="p">)</span><span class="o">.</span><span class="n">repository_problem</span>
+<span class="go">''</span>
+</pre></div>
+</div>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="wads.npm_trust.Row">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">Row</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">publisher</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_npm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trusted</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#Row"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.Row" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">Row</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">publisher</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_npm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trusted</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">released</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#Row"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.Row" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>A <a class="reference internal" href="#wads.npm_trust.Publisher" title="wads.npm_trust.Publisher"><code class="xref py py-class docutils literal notranslate"><span class="pre">Publisher</span></code></a> plus what npm says about it (<code class="docutils literal notranslate"><span class="pre">None</span></code> = unknown / not read).</p>
 <dl class="field-list simple">
@@ -554,8 +578,8 @@ npm would read as an option); such rows are reported, never run.</p>
 <dt class="sig sig-object py" id="wads.npm_trust.apply_trust">
 <span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">apply_trust</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">subprocess_run&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#apply_trust"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.apply_trust" title="Link to this definition">¶</a></dt>
 <dd><p>Attach each row’s publisher; a failure on one package never stops the others.</p>
-<p>Rows with a problem, not on npm, or of unknown state (including an unread
-publisher list) are skipped with the reason, rows that already carry the trust
+<p>Rows with a problem, not on npm, whose <code class="docutils literal notranslate"><span class="pre">package.json</span></code> names another repository,
+or of unknown state (including an unread publisher list) are skipped with the reason, rows that already carry the trust
 are left alone, and a successful attach is verified with <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span></code>
 (leaving <code class="docutils literal notranslate"><span class="pre">verified=None</span></code> when the listing cannot be read).</p>
 <dl class="field-list simple">
@@ -688,29 +712,48 @@ are left alone, and a successful attach is verified with <code class="docutils l
 or needs a first manual publish, and the <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">github</span></code> call for each package
 <code class="docutils literal notranslate"><span class="pre">--apply</span></code> would act on. Nothing changes unless <code class="docutils literal notranslate"><span class="pre">--apply</span></code> (<code class="docutils literal notranslate"><span class="pre">--dry-run</span></code> is the
 explicit spelling of the default): then each package that is on npm gets its Trusted
-Publisher (needs npm &gt;= 11.15 and an owner login with 2FA), one whose publishers
-cannot be read is skipped (exit status 1), failures are reported per package, and every attach is verified with <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span></code>. <code class="docutils literal notranslate"><span class="pre">--offline</span></code> skips the
+Publisher (needs npm &gt;= 11.15 and an owner login with 2FA), one npm
+says nothing about, whose publishers cannot be read, or whose package.json names
+another repository is skipped (exit status 1), failures are reported per package, and every attach is verified with <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span></code>. <code class="docutils literal notranslate"><span class="pre">--offline</span></code> skips the
 npm lookups; <code class="docutils literal notranslate"><span class="pre">--github-repo</span> <span class="pre">owner/name</span></code> overrides the origin remote.</p>
 <dl class="field-list simple">
 </dl>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="wads.npm_trust.npm_versions">
+<span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">npm_versions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">package</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">subprocess_run&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#npm_versions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.npm_versions" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">(is</span> <span class="pre">the</span> <span class="pre">package</span> <span class="pre">on</span> <span class="pre">npm,</span> <span class="pre">its</span> <span class="pre">versions</span> <span class="pre">there)</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> for what is not known.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="k">def</span><span class="w"> </span><span class="nf">fake</span><span class="p">(</span><span class="n">argv</span><span class="p">):</span>  <span class="c1"># npm prints a lone version without the brackets</span>
+<span class="gp">... </span>    <span class="k">return</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">CompletedProcess</span><span class="p">(</span><span class="n">argv</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'"1.0.0"'</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">npm_versions</span><span class="p">(</span><span class="s2">"a"</span><span class="p">,</span> <span class="n">run</span><span class="o">=</span><span class="n">fake</span><span class="p">)</span>
+<span class="go">(True, ['1.0.0'])</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>], <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="wads.npm_trust.packages_of">
 <span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">packages_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">call</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#packages_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.packages_of" title="Link to this definition">¶</a></dt>
-<dd><p>Names of the non-private packages <code class="docutils literal notranslate"><span class="pre">call</span></code> publishes in the repo at <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p>
+<dd><p>The non-private packages <code class="docutils literal notranslate"><span class="pre">call</span></code> publishes in the repo at <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p>
+<p>Each name with the directory of its <code class="docutils literal notranslate"><span class="pre">package.json</span></code> and what that file holds.</p>
 <p>Filters, <code class="docutils literal notranslate"><span class="pre">-r</span></code> and <code class="docutils literal notranslate"><span class="pre">-w</span></code> are evaluated from the workspace root above
 <code class="docutils literal notranslate"><span class="pre">call.directory</span></code> (as the package managers do), not from <code class="docutils literal notranslate"><span class="pre">call.directory</span></code>.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">d</span><span class="p">:</span>
 <span class="gp">... </span>    <span class="n">_</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="s2">"package.json"</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="s1">'{"name": "solo"}'</span><span class="p">)</span>
-<span class="gp">... </span>    <span class="n">packages_of</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="n">PublishCall</span><span class="p">())</span>
+<span class="gp">... </span>    <span class="nb">list</span><span class="p">(</span><span class="n">packages_of</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="n">PublishCall</span><span class="p">()))</span>
 <span class="go">['solo']</span>
 </pre></div>
 </div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Path</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -766,6 +809,36 @@ npm lookups; <code class="docutils literal notranslate"><span class="pre">--gith
 <dt class="sig sig-object py" id="wads.npm_trust.render_rows">
 <span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">render_rows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fmt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'table'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#render_rows"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.render_rows" title="Link to this definition">¶</a></dt>
 <dd><p>Rows as an aligned <code class="docutils literal notranslate"><span class="pre">table</span></code>, <code class="docutils literal notranslate"><span class="pre">tsv</span></code> (the fleet rollout’s format) or <code class="docutils literal notranslate"><span class="pre">json</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.npm_trust.repository_fix">
+<span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">repository_fix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">publisher</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#repository_fix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.repository_fix" title="Link to this definition">¶</a></dt>
+<dd><p>Where a <a class="reference internal" href="#wads.npm_trust.Publisher.repository_problem" title="wads.npm_trust.Publisher.repository_problem"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Publisher.repository_problem</span></code></a> is, and what to write there.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wads.npm_trust.repository_slug">
+<span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">repository_slug</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">manifest</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#repository_slug"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.repository_slug" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">owner/name</span></code> of a manifest’s GitHub <code class="docutils literal notranslate"><span class="pre">repository</span></code>, else <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">repository_slug</span><span class="p">({</span><span class="s2">"repository"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"url"</span><span class="p">:</span> <span class="s2">"git+https://github.com/o/r.git"</span><span class="p">}})</span>
+<span class="go">'o/r'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">repository_slug</span><span class="p">({</span><span class="s2">"repository"</span><span class="p">:</span> <span class="n">r</span><span class="p">})</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"github:o/r"</span><span class="p">,</span> <span class="s2">"o/r"</span><span class="p">,</span> <span class="s2">"gitlab:o/r"</span><span class="p">)]</span>
+<span class="go">['o/r', 'o/r', '']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">repository_slug</span><span class="p">({})</span>
+<span class="go">''</span>
+</pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
@@ -984,7 +1057,10 @@ the exclusions: <code class="docutils literal notranslate"><span class="pre">pnp
 </li>
 <li><a class="reference internal" href="#wads.npm_trust.Outcome"><code class="docutils literal notranslate"><span class="pre">Outcome</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.PublishCall"><code class="docutils literal notranslate"><span class="pre">PublishCall</span></code></a></li>
-<li><a class="reference internal" href="#wads.npm_trust.Publisher"><code class="docutils literal notranslate"><span class="pre">Publisher</span></code></a></li>
+<li><a class="reference internal" href="#wads.npm_trust.Publisher"><code class="docutils literal notranslate"><span class="pre">Publisher</span></code></a><ul>
+<li><a class="reference internal" href="#wads.npm_trust.Publisher.repository_problem"><code class="docutils literal notranslate"><span class="pre">Publisher.repository_problem</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#wads.npm_trust.Row"><code class="docutils literal notranslate"><span class="pre">Row</span></code></a><ul>
 <li><a class="reference internal" href="#wads.npm_trust.Row.actionable"><code class="docutils literal notranslate"><span class="pre">Row.actionable</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.Row.unread"><code class="docutils literal notranslate"><span class="pre">Row.unread</span></code></a></li>
@@ -1002,11 +1078,14 @@ the exclusions: <code class="docutils literal notranslate"><span class="pre">pnp
 <li><a class="reference internal" href="#wads.npm_trust.job_calls"><code class="docutils literal notranslate"><span class="pre">job_calls()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.matches"><code class="docutils literal notranslate"><span class="pre">matches()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.npm_trust"><code class="docutils literal notranslate"><span class="pre">npm_trust()</span></code></a></li>
+<li><a class="reference internal" href="#wads.npm_trust.npm_versions"><code class="docutils literal notranslate"><span class="pre">npm_versions()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.packages_of"><code class="docutils literal notranslate"><span class="pre">packages_of()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.parse_trust_list"><code class="docutils literal notranslate"><span class="pre">parse_trust_list()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.preflight"><code class="docutils literal notranslate"><span class="pre">preflight()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.publish_calls"><code class="docutils literal notranslate"><span class="pre">publish_calls()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.render_rows"><code class="docutils literal notranslate"><span class="pre">render_rows()</span></code></a></li>
+<li><a class="reference internal" href="#wads.npm_trust.repository_fix"><code class="docutils literal notranslate"><span class="pre">repository_fix()</span></code></a></li>
+<li><a class="reference internal" href="#wads.npm_trust.repository_slug"><code class="docutils literal notranslate"><span class="pre">repository_slug()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.run_npm_trust"><code class="docutils literal notranslate"><span class="pre">run_npm_trust()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.select"><code class="docutils literal notranslate"><span class="pre">select()</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.shared_packages"><code class="docutils literal notranslate"><span class="pre">shared_packages()</span></code></a></li>

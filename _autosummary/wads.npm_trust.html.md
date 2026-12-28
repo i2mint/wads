@@ -54,11 +54,14 @@ Everything that touches the world (`npm`, `git`) goes through one injectable
 | [`job_calls`](#wads.npm_trust.job_calls)(job, scripts)                            | The publish calls of a workflow job: its `run` steps, changesets, a wads caller.                                          |
 | [`matches`](#wads.npm_trust.matches)(entry, publisher)                          | Whether a listed publisher is the one this workflow presents to npm.                                                      |
 | [`npm_trust`](#wads.npm_trust.npm_trust)([repo, apply, dry_run, ...])             | Find the npm packages `repo` publishes and attach Trusted Publishers (dry run by default).                                |
-| [`packages_of`](#wads.npm_trust.packages_of)(root, call)                            | Names of the non-private packages `call` publishes in the repo at `root`.                                                 |
+| [`npm_versions`](#wads.npm_trust.npm_versions)(package, \*[, run])                   | `(is the package on npm, its versions there)`; `None` for what is not known.                                              |
+| [`packages_of`](#wads.npm_trust.packages_of)(root, call)                            | The non-private packages `call` publishes in the repo at `root`.                                                          |
 | [`parse_trust_list`](#wads.npm_trust.parse_trust_list)(text)                             | The publishers in the text of `npm trust list` (`key: value` lines).                                                      |
 | [`preflight`](#wads.npm_trust.preflight)(\*[, run])                               | Problems that would make every attach fail: no npm, not logged in.                                                        |
 | [`publish_calls`](#wads.npm_trust.publish_calls)(text[, scripts, directory, \_depth]) | The publish commands in a shell script text, following `cd` and package scripts.                                          |
 | [`render_rows`](#wads.npm_trust.render_rows)(rows[, fmt])                           | Rows as an aligned `table`, `tsv` (the fleet rollout's format) or `json`.                                                 |
+| [`repository_fix`](#wads.npm_trust.repository_fix)(publisher)                          | Where a [`Publisher.repository_problem`](#wads.npm_trust.Publisher.repository_problem) is, and what to write there.        |
+| [`repository_slug`](#wads.npm_trust.repository_slug)(manifest)                          | `owner/name` of a manifest's GitHub `repository`, else `""`.                                                              |
 | `row_fields`(row)                                                                                   |                                                                                                                           |
 | [`run_npm_trust`](#wads.npm_trust.run_npm_trust)([repo, apply, dry_run, ...])         | [`npm_trust()`](#wads.npm_trust.npm_trust) with injectable `run` (npm/git) and `out` (printing).        |
 | [`select`](#wads.npm_trust.select)(items, patterns, matches, \*, default_all)  | Items picked by `patterns`, where a `!` prefix subtracts its matches.                                                     |
@@ -80,7 +83,7 @@ Everything that touches the world (`npm`, `git`) goes through one injectable
 | [`Outcome`](#wads.npm_trust.Outcome)(row, action[, detail, verified])            | What [`apply_trust()`](#wads.npm_trust.apply_trust) did for one row.                                    |
 | [`PublishCall`](#wads.npm_trust.PublishCall)([directory, everything, ...])           | One publish command: where it runs and which workspace members it covers.                                               |
 | [`Publisher`](#wads.npm_trust.Publisher)(package, repo, workflow[, ...])           | One package that one workflow job publishes: what `npm trust github` needs.                                             |
-| [`Row`](#wads.npm_trust.Row)(publisher[, on_npm, trusted])                   | A [`Publisher`](#wads.npm_trust.Publisher) plus what npm says about it (`None` = unknown / not read). |
+| [`Row`](#wads.npm_trust.Row)(publisher[, on_npm, trusted, released])         | A [`Publisher`](#wads.npm_trust.Publisher) plus what npm says about it (`None` = unknown / not read). |
 
 ### wads.npm_trust.CALL_TIMEOUT *= 60*
 
@@ -113,7 +116,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 One publish command: where it runs and which workspace members it covers.
 
-### *class* wads.npm_trust.Publisher(package, repo, workflow, environment='', problem='', publishing_disabled=False)
+### *class* wads.npm_trust.Publisher(package, repo, workflow, environment='', problem='', publishing_disabled=False, manifest='', version='', repository='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -122,7 +125,22 @@ One package that one workflow job publishes: what `npm trust github` needs.
 `problem` is set when the row cannot be acted on (unresolved expression, name
 npm would read as an option); such rows are reported, never run.
 
-### *class* wads.npm_trust.Row(publisher, on_npm=None, trusted=None)
+#### *property* repository_problem *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)*
+
+What is wrong with `repository`, else `""` (also when nothing was read).
+
+npm refuses a trusted publish unless it names the GitHub repository the job runs
+in, letter case included.
+
+```pycon
+>>> read = Publisher("p", "o/r", "ci.yml", manifest="package.json")
+>>> read.repository_problem, replace(read, repository="o/x").repository_problem
+('is missing', "is 'o/x'")
+>>> replace(read, repository="github:o/r").repository_problem
+''
+```
+
+### *class* wads.npm_trust.Row(publisher, on_npm=None, trusted=None, released=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -144,8 +162,8 @@ What wads’ reusable npm workflows publish when the caller passes no `package-d
 
 Attach each row’s publisher; a failure on one package never stops the others.
 
-Rows with a problem, not on npm, or of unknown state (including an unread
-publisher list) are skipped with the reason, rows that already carry the trust
+Rows with a problem, not on npm, whose `package.json` names another repository,
+or of unknown state (including an unread publisher list) are skipped with the reason, rows that already carry the trust
 are left alone, and a successful attach is verified with `npm trust list`
 (leaving `verified=None` when the listing cannot be read).
 
@@ -244,13 +262,30 @@ Prints one row per (package, workflow, environment) with whether the package is 
 or needs a first manual publish, and the `npm trust github` call for each package
 `--apply` would act on. Nothing changes unless `--apply` (`--dry-run` is the
 explicit spelling of the default): then each package that is on npm gets its Trusted
-Publisher (needs npm >= 11.15 and an owner login with 2FA), one whose publishers
-cannot be read is skipped (exit status 1), failures are reported per package, and every attach is verified with `npm trust list`. `--offline` skips the
+Publisher (needs npm >= 11.15 and an owner login with 2FA), one npm
+says nothing about, whose publishers cannot be read, or whose package.json names
+another repository is skipped (exit status 1), failures are reported per package, and every attach is verified with `npm trust list`. `--offline` skips the
 npm lookups; `--github-repo owner/name` overrides the origin remote.
+
+### wads.npm_trust.npm_versions(package, \*, run=<function subprocess_run>)
+
+`(is the package on npm, its versions there)`; `None` for what is not known.
+
+```pycon
+>>> def fake(argv):  # npm prints a lone version without the brackets
+...     return subprocess.CompletedProcess(argv, 0, '"1.0.0"', "")
+>>> npm_versions("a", run=fake)
+(True, ['1.0.0'])
+```
+
+* **Return type:**
+  [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool)], [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`list`](https://docs.python.org/3/builtins/stdtypes.html#list)]]
 
 ### wads.npm_trust.packages_of(root, call)
 
-Names of the non-private packages `call` publishes in the repo at `root`.
+The non-private packages `call` publishes in the repo at `root`.
+
+Each name with the directory of its `package.json` and what that file holds.
 
 Filters, `-r` and `-w` are evaluated from the workspace root above
 `call.directory` (as the package managers do), not from `call.directory`.
@@ -259,12 +294,12 @@ Filters, `-r` and `-w` are evaluated from the workspace root above
 >>> import tempfile
 >>> with tempfile.TemporaryDirectory() as d:
 ...     _ = Path(d, "package.json").write_text('{"name": "solo"}')
-...     packages_of(Path(d), PublishCall())
+...     list(packages_of(Path(d), PublishCall()))
 ['solo']
 ```
 
 * **Return type:**
-  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]]
 
 ### wads.npm_trust.parse_trust_list(text)
 
@@ -306,6 +341,29 @@ True
 ### wads.npm_trust.render_rows(rows, fmt='table')
 
 Rows as an aligned `table`, `tsv` (the fleet rollout’s format) or `json`.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.npm_trust.repository_fix(publisher)
+
+Where a [`Publisher.repository_problem`](#wads.npm_trust.Publisher.repository_problem) is, and what to write there.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### wads.npm_trust.repository_slug(manifest)
+
+`owner/name` of a manifest’s GitHub `repository`, else `""`.
+
+```pycon
+>>> repository_slug({"repository": {"url": "git+https://github.com/o/r.git"}})
+'o/r'
+>>> [repository_slug({"repository": r}) for r in ("github:o/r", "o/r", "gitlab:o/r")]
+['o/r', 'o/r', '']
+>>> repository_slug({})
+''
+```
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
