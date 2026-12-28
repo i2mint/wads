@@ -220,3 +220,116 @@ def test_a_failed_tag_push_after_a_replay_names_the_commit_it_was_built_from(
     built_from = _git("rev-parse", f"{built}^", cwd=clone).stdout.strip()
     assert f"Tag the commit it was built from instead, {built_from}." in res.stdout
     assert _head(clone) not in res.stdout  # it holds the concurrent merge, unreleased
+
+
+#: Refuses, in GitHub's words, a commit that is not on the branch and whose workflow
+#: files differ from the branch's; with $REFUSE_ALL, every commit.
+WORKFLOWS_HOOK = f"""#!/bin/sh
+while read -r old new ref; do
+  echo "$ref" >> "$PUSHES"
+  commit=$(git rev-parse "$new^{{commit}}")
+  if [ -z "$REFUSE_ALL" ]; then
+    git merge-base --is-ancestor "$commit" {DEFAULT_BRANCH} && continue
+    git diff --quiet {DEFAULT_BRANCH} "$commit" -- .github/workflows && continue
+  fi
+  echo "refusing to allow a GitHub App to create or update workflow" \\
+    "\\`.github/workflows/ci.yml\\` without \\`workflows\\` permission" >&2
+  exit 1
+done
+"""
+
+
+def _release_while_a_workflow_change_lands(remote_and_clone, tmp_path, *, landing):
+    """Bump, a concurrent merge of the file ``landing``, replay; the built commit."""
+    origin, clone = remote_and_clone
+    (clone / "pyproject.toml").write_text('version = "0.0.3"\n')
+    _, built = _commit_step(clone, tmp_path)
+    other = tmp_path / "other"
+    _git("clone", str(origin), str(other), cwd=tmp_path)
+    _git("config", "user.email", "ci@example.invalid", cwd=other)
+    _git("config", "user.name", "CI", cwd=other)
+    (other / landing).parent.mkdir(parents=True, exist_ok=True)
+    _commit(other, landing, "on: push\n", "another merge")
+    _git("push", "origin", DEFAULT_BRANCH, cwd=other)
+    hook = origin / "hooks" / "pre-receive"
+    hook.write_text(WORKFLOWS_HOOK)
+    hook.chmod(0o755)
+    return built
+
+
+def _push_tag(clone: Path, tmp_path: Path, *, message=MESSAGE, refuse_all=""):
+    return _bash(
+        _step("git-tag", "Push Tag"),
+        clone,
+        TAG=TAG,
+        TAG_MESSAGE=message,
+        FORCE="false",
+        PUSH_RETRIES="2",
+        PUSH_RETRY_DELAY="0",
+        PUSHES=str(tmp_path / "pushes"),
+        REFUSE_ALL=refuse_all,
+    )
+
+
+@pytest.mark.parametrize("message", [MESSAGE, ""])
+def test_a_workflow_change_during_the_release_tags_the_source_commit(
+    remote_and_clone, tmp_path, monkeypatch, message
+):
+    """Such a refusal is final for the built commit: tag what it was built from (#330)."""
+    monkeypatch.setenv("PUSHES", str(tmp_path / "pushes"))
+    origin, clone = remote_and_clone
+    built = _release_while_a_workflow_change_lands(
+        remote_and_clone, tmp_path, landing=".github/workflows/ci.yml"
+    )
+    built_from = _head(clone, f"{built}^")
+    pushed = run_push_step(clone)
+    assert pushed.returncode == 0, pushed.stdout + pushed.stderr
+    args = ["-a", TAG, "-m", message] if message else [TAG]
+    _git("tag", *args, built, cwd=clone)
+
+    res = _push_tag(clone, tmp_path, message=message)
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert f"::warning::Tag {TAG} names {built_from}" in res.stdout
+    assert "::error::" not in res.stdout
+    assert _head(origin, f"{TAG}^{{commit}}") == built_from
+    kind = _git("cat-file", "-t", TAG, cwd=origin).stdout.strip()
+    assert kind == ("tag" if message else "commit")
+    # One refusal, then the source commit: a retry could not have helped.
+    assert (tmp_path / "pushes").read_text().split().count(f"refs/tags/{TAG}") == 2
+
+
+def test_another_change_during_the_release_still_tags_the_built_commit(
+    remote_and_clone, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("PUSHES", str(tmp_path / "pushes"))
+    origin, clone = remote_and_clone
+    built = _release_while_a_workflow_change_lands(
+        remote_and_clone, tmp_path, landing="README.md"
+    )
+    assert run_push_step(clone).returncode == 0
+    assert _create_tag(clone, ref=built).returncode == 0
+    res = _push_tag(clone, tmp_path)
+    assert res.returncode == 0 and "::warning::" not in res.stdout
+    assert _head(origin, f"{TAG}^{{commit}}") == built
+
+
+def test_a_source_commit_refused_too_ends_in_the_error(
+    remote_and_clone, tmp_path, monkeypatch
+):
+    """No endless loop, and the run is red: the release has no tag."""
+    monkeypatch.setenv("PUSHES", str(tmp_path / "pushes"))
+    origin, clone = remote_and_clone
+    built = _release_while_a_workflow_change_lands(
+        remote_and_clone, tmp_path, landing=".github/workflows/ci.yml"
+    )
+    built_from = _head(clone, f"{built}^")
+    assert run_push_step(clone).returncode == 0
+    assert _create_tag(clone, ref=built).returncode == 0
+    res = _push_tag(clone, tmp_path, refuse_all="yes")
+    assert res.returncode == 1
+    assert f"git tag -a {TAG} {built_from} -m" in res.stdout
+    assert _git("tag", "--list", TAG, cwd=origin).stdout.strip() == ""
+    pushes = (tmp_path / "pushes").read_text().split()
+    assert (
+        pushes.count(f"refs/tags/{TAG}") == 1 + 3
+    )  # the built one, then 1 + 2 retries

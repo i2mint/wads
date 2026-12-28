@@ -123,9 +123,11 @@ runs:
         attempt=0
         while true; do
           echo "Pushing tag to remote: $TAG"
-          if git push "${push_args[@]}" origin "refs/tags/$TAG"; then
+          if answer=$(git push "${push_args[@]}" origin "refs/tags/$TAG" 2>&1); then
+            printf '%s\n' "$answer"
             exit 0
           fi
+          printf '%s\n' "$answer"
           # A push that reported failure may still have landed (or a retry
           # raced a previous attempt): the same tag object on the remote is done.
           # `|| true`: under errexit a failing ls-remote (the same transient
@@ -134,6 +136,28 @@ runs:
           if [ -n "$remote_obj" ] && [ "$remote_obj" = "$local_obj" ]; then
             echo "Tag $TAG is already on the remote at the same object."
             exit 0
+          fi
+
+          # A change to .github/workflows/ landed during the run (i2mint/wads#330):
+          # the built commit is not on the moved branch, its workflow files differ
+          # from the branch's, and GITHUB_TOKEN may not push such a commit, however
+          # often it is retried. Tag the commit it was built from, which is on the
+          # branch: the same code without the bump. Once only: that commit is an
+          # ancestor of HEAD, so a further refusal ends in the error below.
+          built=$(git rev-parse "refs/tags/$TAG^{commit}")
+          if printf '%s\n' "$answer" | grep -q 'refusing to allow .* to create or update workflow' \
+            && ! git merge-base --is-ancestor "$built" HEAD \
+            && source=$(git rev-parse --verify --quiet "$built^") \
+            && git merge-base --is-ancestor "$source" HEAD; then
+            echo "::warning::Tag $TAG names $source, the commit this release was built from, not the built commit $built: a change to .github/workflows/ landed while the release ran, so GitHub refused the built commit. The tagged files are the released ones before the version bump."
+            if [ -n "$TAG_MESSAGE" ]; then
+              git tag -f -a "$TAG" -m "$TAG_MESSAGE" -m "Built from this commit; the version bump is a later commit." "$source"
+            else
+              git tag -f "$TAG" "$source"
+            fi
+            local_obj=$(git rev-parse "refs/tags/$TAG")
+            attempt=0
+            continue
           fi
 
           attempt=$((attempt + 1))
