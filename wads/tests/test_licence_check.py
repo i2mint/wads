@@ -1586,3 +1586,258 @@ def test_licence_policy_default_exceptions_are_empty_and_read_only():
     assert dict(policy.exceptions) == {}
     with pytest.raises(TypeError):
         policy.exceptions["x"] = "y"
+
+
+# --------------------------------------------------------------------------------------
+# 10. Dependency extras (i2mint/wads#326)
+# --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "requirement,expected",
+    [
+        ("a[fast]", ("fast",)),
+        ('uvicorn[standard]>=0.20; python_version >= "3.9"', ("standard",)),
+        ("httpx[http2, Socks_5, http2]>=0.27", ("http2", "socks-5")),
+        ("a [ fast , slow ] >= 1", ("fast", "slow")),
+        ("a[fast] @ https://example.com/a.whl", ("fast",)),
+        ("a @ https://[::1]/a.whl", ()),
+        ('a; platform_machine == "[x]"', ()),
+        ("a[]", ()),
+        ("requests>=2", ()),
+    ],
+)
+def test_requirement_extras_extracts_and_normalises_bracketed_extras(
+    requirement, expected
+):
+    """MUTATION: drop bracket parsing, or scan `[...]` past the distribution name.
+
+    Brackets in a direct URL (IPv6 host) or marker value are not extras; extras
+    inside `name[a, B_c]` are PEP 685 normalised and deduplicated in order.
+    """
+    assert lc.requirement_extras(requirement) == expected
+
+
+def test_a_dependencys_own_extra_is_followed_and_breaches_the_perimeter(tmp_path):
+    """MUTATION: ignore extras on a requirement and consult only `include-extras`.
+
+    i2mint/wads#326: `dependencies = ["a[fast]"]` installs whatever `a` gates
+    on `extra == "fast"`. Dropping the brackets let a GPL dependency behind a
+    requested extra sail past the gate while reporting PERIMETER HOLDS; without
+    the brackets the same repo must still pass.
+    """
+    records = {
+        **RECORDS,
+        "a": "Name: a\nLicense-Expression: MIT\n",
+    }
+    requires = {
+        "a": [
+            'html2text; extra == "fast"',
+            'argh; extra == "slow"',
+        ],
+        "html2text": [],
+        "argh": [],
+    }
+    readers = lc.MetadataReaders(
+        lambda name: message_from_string(records[lc.normalise(name)]),
+        lambda name: requires.get(lc.normalise(name), []),
+    )
+
+    with_extra = _write_project(tmp_path / "with_extra", dependencies=["a[fast]"])
+    breached = lc.check(with_extra, readers=readers)
+    assert not breached.ok
+    assert [v.name for v in breached.of_status(lc.Status.FORBIDDEN)] == ["html2text"]
+    assert "argh" not in breached.closure
+
+    without_extra = _write_project(tmp_path / "without_extra", dependencies=["a"])
+    clean = lc.check(without_extra, readers=readers)
+    assert clean.ok
+    assert clean.closure == ("a",)
+
+
+@pytest.mark.parametrize(
+    "dependencies",
+    [
+        ["a", "bridge"],
+        ["bridge", "a"],
+    ],
+)
+def test_a_package_reached_bare_first_and_with_an_extra_later_still_walks_the_extra(
+    tmp_path, dependencies
+):
+    """MUTATION: keep `seen` as a set of distribution names rather than `(name, extra)`.
+
+    When `a` is visited bare before another branch asks for `a[fast]`, a
+    name-only `seen` set skips the second visit and misses everything gated on
+    `extra == "fast"`. Both orders are tested so queue direction cannot mask it.
+    """
+    records = {
+        **RECORDS,
+        "a": "Name: a\nLicense-Expression: MIT\n",
+        "bridge": "Name: bridge\nLicense-Expression: MIT\n",
+    }
+    requires = {
+        "a": ['html2text; extra == "fast"'],
+        "bridge": ["a[fast]"],
+        "html2text": [],
+    }
+    readers = lc.MetadataReaders(
+        lambda name: message_from_string(records[lc.normalise(name)]),
+        lambda name: requires.get(lc.normalise(name), []),
+    )
+    _write_project(tmp_path, dependencies=dependencies)
+    report = lc.check(tmp_path, readers=readers)
+    assert not report.ok
+    assert [v.name for v in report.of_status(lc.Status.FORBIDDEN)] == ["html2text"]
+
+
+def test_requested_extras_do_not_leak_to_children_and_chain_transitively():
+    """MUTATION: add a dependency's requested extra to a global `include_extras` set.
+
+    `a[fast]` activates `fast` on `a` ONLY, never on a bare child `b` that
+    happens to define its own `fast` extra. Conversely, `a[fast]` -> `b[gpu]`
+    must follow `b`'s `gpu` extra transitively.
+    """
+    no_leak = {
+        "a": ['b; extra == "fast"'],
+        "b": ['argh; extra == "fast"'],
+        "argh": [],
+    }
+    assert lc.closure(["a[fast]"], read_requires=no_leak.get) == ("a", "b")
+
+    transitive = {
+        "a": ['b[gpu]; extra == "fast"'],
+        "b": ['html2text; extra == "gpu"'],
+        "html2text": [],
+    }
+    assert lc.closure(["a[fast]"], read_requires=transitive.get) == (
+        "a",
+        "b",
+        "html2text",
+    )
+
+
+def test_self_referencing_and_cyclic_extras_terminate_and_resolve():
+    """MUTATION: drop `(name, extra)` cycle tracking, or ignore self-extras.
+
+    Packages commonly compose extras by referencing themselves (`a[fast]; extra
+    == "all"`). Mutual extra cycles must also terminate cleanly.
+    """
+    self_ref = {
+        "a": ['a[fast]; extra == "all"', 'b; extra == "fast"'],
+        "b": [],
+    }
+    assert lc.closure(["a[all]"], read_requires=self_ref.get) == ("a", "b")
+
+    cyclic = {
+        "a": [
+            'a[two]; extra == "one"',
+            'a[one]; extra == "two"',
+            'b; extra == "two"',
+        ],
+        "b": [],
+    }
+    assert lc.closure(["a[one]"], read_requires=cyclic.get) == ("a", "b")
+
+
+def test_extra_matching_handles_pep685_normalisation_or_markers_and_reversed_order():
+    """MUTATION: raw string equality on extra names, or matching only the first marker.
+
+    PEP 685 normalises extra names the same way as distribution names, and a
+    requirement marker may list several extras with `or` or write `"fast" == extra`.
+    """
+    tree = {
+        "a": [
+            "hard",
+            'b; extra == "fast-mode"',
+            'c; extra == "slow" or extra == "FAST.MODE"',
+            'd; "fast_mode" == extra',
+            'e; extra == "other"',
+        ],
+        "hard": [],
+        "b": [],
+        "c": [],
+        "d": [],
+        "e": [],
+    }
+    assert lc.closure(["a[Fast_Mode]"], read_requires=tree.get) == (
+        "a",
+        "b",
+        "c",
+        "d",
+        "hard",
+    )
+    assert lc.closure(["a[Fast_Mode, other]"], read_requires=tree.get) == (
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "hard",
+    )
+    assert lc.closure(["a"], read_requires=tree.get, include_extras=("Fast_Mode",)) == (
+        "a",
+        "b",
+        "c",
+        "d",
+        "hard",
+    )
+    assert lc.closure(
+        ['a; extra == "x" or extra == "y"'],
+        read_requires=tree.get,
+        include_extras=("y",),
+    ) == ("a", "hard")
+    assert lc.requirement_extra('d; "fast_mode" == extra') == "fast_mode"
+    assert not lc.has_environment_marker('d; "fast_mode" == extra')
+
+
+def test_environment_marker_combined_with_requested_extra_stays_conditional(tmp_path):
+    """MUTATION: lose conditional tracking when expanding a requested extra.
+
+    A child behind a requested extra AND an environment marker stays
+    `NOT_APPLICABLE` when absent; a child behind an unconditional requested
+    extra fails as `NOT_INSTALLED` when absent.
+    """
+    records = {**RECORDS, "a": "Name: a\nLicense-Expression: MIT\n"}
+
+    def _read_metadata(name):
+        key = lc.normalise(name)
+        if key not in records:
+            raise lc.PackageNotFoundError(name)
+        return message_from_string(records[key])
+
+    # Conditional child behind an unconditional requested extra -> NOT_APPLICABLE
+    cond_child = {
+        "a": ['never-installed; extra == "fast" and sys_platform == "nosuchos"']
+    }
+    readers_cond_child = lc.MetadataReaders(
+        _read_metadata, lambda name: cond_child.get(lc.normalise(name), [])
+    )
+    p1 = _write_project(tmp_path / "p1", dependencies=["a[fast]"])
+    r1 = lc.check(p1, readers=readers_cond_child)
+    assert r1.ok
+    assert [v.name for v in r1.of_status(lc.Status.NOT_APPLICABLE)] == [
+        "never-installed"
+    ]
+
+    # Unconditional child behind a conditional requested extra -> NOT_APPLICABLE
+    uncond_child = {"a": ['never-installed; extra == "fast"']}
+    readers_uncond_child = lc.MetadataReaders(
+        _read_metadata, lambda name: uncond_child.get(lc.normalise(name), [])
+    )
+    p2 = _write_project(
+        tmp_path / "p2", dependencies=["a", 'a[fast]; python_version < "3.0"']
+    )
+    r2 = lc.check(p2, readers=readers_uncond_child)
+    assert r2.ok
+    assert [v.name for v in r2.of_status(lc.Status.NOT_APPLICABLE)] == [
+        "never-installed"
+    ]
+
+    # Unconditional child behind an unconditional requested extra -> NOT_INSTALLED
+    p3 = _write_project(tmp_path / "p3", dependencies=["a[fast]"])
+    r3 = lc.check(p3, readers=readers_uncond_child)
+    assert not r3.ok
+    assert [v.name for v in r3.of_status(lc.Status.NOT_INSTALLED)] == [
+        "never-installed"
+    ]
