@@ -456,6 +456,14 @@ def git_commit_and_push(
     commit_message="",
     what_to_add="*",
 ):
+    """Stage, commit as ``"{version}: {commit_message}"`` and push the package's folder.
+
+    :param what_to_add: What ``git add`` gets. The default, ``"*"``, is every file that is
+        tracked or not ignored, deletions included, without the dot files and dot folders
+        at the root (name those yourself: ``git add .gitignore``). Any other string is
+        split and expanded as a shell would; git refuses one that names an ignored file.
+    """
+
     def ggit(command):
         r = git(command, work_tree=pkg_dir)
         clog(verbose, r, log_func=print)
@@ -468,7 +476,12 @@ def git_commit_and_push(
             print("Okay, I'll stop here.")
             return
     pkg_root = os.path.abspath(os.path.expanduser(pkg_dir))
-    ggit(["-C", pkg_root, "add", *split_command(what_to_add, folder=pkg_root)])
+    # Let Git match the default pattern so ignored paths aren't named explicitly.
+    # Like a shell's *, it skips dotfiles at the root but includes sub/.hidden.
+    if what_to_add == "*":
+        ggit(["-C", pkg_root, "add", "--", "[!.]*"])
+    else:
+        ggit(["-C", pkg_root, "add", *split_command(what_to_add, folder=pkg_root)])
 
     ggit("status")  # show status again
 

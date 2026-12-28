@@ -273,6 +273,8 @@ pack run-setup
 pack twine-upload-dist
 ```
 
+`pack go` ends with a commit and a push of every file that is tracked or not ignored, without the dot files and dot folders at the root: commit those yourself.
+
 ### 3. Migration Tools (`wads-migrate`)
 
 Migrate legacy projects to modern format:
