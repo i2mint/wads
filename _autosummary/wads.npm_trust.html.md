@@ -22,8 +22,9 @@ runs the commands:
    environment), saying whether the package is on npm or needs a first manual publish;
    a row whose name or environment cannot be resolved (`${{ ... }}`) or is unsafe to
    pass to npm says so and is never run.
-3. **Apply** (`apply=True`): run `npm trust github` for each package that is on npm,
-   continue past per-package failures, and verify with `npm trust list`.
+3. **Apply** (`apply=True`): run `npm trust github` for each package that is on npm
+   and whose publishers could be read, continue past per-package failures, and verify
+   with `npm trust list`.
 
 Everything that touches the world (`npm`, `git`) goes through one injectable
 `run` callable, so the discovery and the plan are testable without a network.
@@ -74,12 +75,12 @@ Everything that touches the world (`npm`, `git`) goes through one injectable
 
 ### Classes
 
-| [`ManagerFlags`](#wads.npm_trust.ManagerFlags)([filter, directory, recursive, ...])   | The flags of one package manager that change what a publish call covers.                                            |
-|------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-| [`Outcome`](#wads.npm_trust.Outcome)(row, action[, detail, verified])            | What [`apply_trust()`](#wads.npm_trust.apply_trust) did for one row.                                |
-| [`PublishCall`](#wads.npm_trust.PublishCall)([directory, everything, ...])           | One publish command: where it runs and which workspace members it covers.                                           |
-| [`Publisher`](#wads.npm_trust.Publisher)(package, repo, workflow[, ...])           | One package that one workflow job publishes: what `npm trust github` needs.                                         |
-| [`Row`](#wads.npm_trust.Row)(publisher[, on_npm, trusted])                   | A [`Publisher`](#wads.npm_trust.Publisher) plus what npm says about it (`on_npm` None = unknown). |
+| [`ManagerFlags`](#wads.npm_trust.ManagerFlags)([filter, directory, recursive, ...])   | The flags of one package manager that change what a publish call covers.                                                |
+|------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| [`Outcome`](#wads.npm_trust.Outcome)(row, action[, detail, verified])            | What [`apply_trust()`](#wads.npm_trust.apply_trust) did for one row.                                    |
+| [`PublishCall`](#wads.npm_trust.PublishCall)([directory, everything, ...])           | One publish command: where it runs and which workspace members it covers.                                               |
+| [`Publisher`](#wads.npm_trust.Publisher)(package, repo, workflow[, ...])           | One package that one workflow job publishes: what `npm trust github` needs.                                             |
+| [`Row`](#wads.npm_trust.Row)(publisher[, on_npm, trusted])                   | A [`Publisher`](#wads.npm_trust.Publisher) plus what npm says about it (`None` = unknown / not read). |
 
 ### wads.npm_trust.CALL_TIMEOUT *= 60*
 
@@ -125,11 +126,15 @@ npm would read as an option); such rows are reported, never run.
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-A [`Publisher`](#wads.npm_trust.Publisher) plus what npm says about it (`on_npm` None = unknown).
+A [`Publisher`](#wads.npm_trust.Publisher) plus what npm says about it (`None` = unknown / not read).
 
 #### *property* actionable *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
 
 Whether `--apply` would run `npm trust github` for this row.
+
+#### *property* unread *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the package is on npm and its publishers could not be read.
 
 ### wads.npm_trust.WADS_REUSABLE_DEFAULT_DIR *= {'npm-ci-monorepo.yml': '.', 'npm-ci.yml': 'js'}*
 
@@ -139,9 +144,10 @@ What wads’ reusable npm workflows publish when the caller passes no `package-d
 
 Attach each row’s publisher; a failure on one package never stops the others.
 
-Rows with a problem, not on npm, or of unknown state are skipped with the reason,
-rows that already carry the trust are left alone, and a successful attach is
-verified with `npm trust list`.
+Rows with a problem, not on npm, or of unknown state (including an unread
+publisher list) are skipped with the reason, rows that already carry the trust
+are left alone, and a successful attach is verified with `npm trust list`
+(leaving `verified=None` when the listing cannot be read).
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Outcome`](#wads.npm_trust.Outcome)]
@@ -238,8 +244,8 @@ Prints one row per (package, workflow, environment) with whether the package is 
 or needs a first manual publish, and the `npm trust github` call for each package
 `--apply` would act on. Nothing changes unless `--apply` (`--dry-run` is the
 explicit spelling of the default): then each package that is on npm gets its Trusted
-Publisher (needs npm >= 11.15 and an owner login with 2FA), failures are reported per
-package, and every attach is verified with `npm trust list`. `--offline` skips the
+Publisher (needs npm >= 11.15 and an owner login with 2FA), one whose publishers
+cannot be read is skipped (exit status 1), failures are reported per package, and every attach is verified with `npm trust list`. `--offline` skips the
 npm lookups; `--github-repo owner/name` overrides the origin remote.
 
 ### wads.npm_trust.packages_of(root, call)

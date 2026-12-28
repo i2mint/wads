@@ -330,8 +330,9 @@ the <em>caller’s</em> filename, which is the file found here.</p></li>
 environment), saying whether the package is on npm or needs a first manual publish;
 a row whose name or environment cannot be resolved (<code class="docutils literal notranslate"><span class="pre">${{</span> <span class="pre">...</span> <span class="pre">}}</span></code>) or is unsafe to
 pass to npm says so and is never run.</p></li>
-<li><p><strong>Apply</strong> (<code class="docutils literal notranslate"><span class="pre">apply=True</span></code>): run <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">github</span></code> for each package that is on npm,
-continue past per-package failures, and verify with <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span></code>.</p></li>
+<li><p><strong>Apply</strong> (<code class="docutils literal notranslate"><span class="pre">apply=True</span></code>): run <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">github</span></code> for each package that is on npm
+and whose publishers could be read, continue past per-package failures, and verify
+with <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span></code>.</p></li>
 </ol>
 <p>Everything that touches the world (<code class="docutils literal notranslate"><span class="pre">npm</span></code>, <code class="docutils literal notranslate"><span class="pre">git</span></code>) goes through one injectable
 <code class="docutils literal notranslate"><span class="pre">run</span></code> callable, so the discovery and the plan are testable without a network.</p>
@@ -463,7 +464,7 @@ continue past per-package failures, and verify with <code class="docutils litera
 <td><p>One package that one workflow job publishes: what <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">github</span></code> needs.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#wads.npm_trust.Row" title="wads.npm_trust.Row"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Row</span></code></a>(publisher[, on_npm, trusted])</p></td>
-<td><p>A <a class="reference internal" href="#wads.npm_trust.Publisher" title="wads.npm_trust.Publisher"><code class="xref py py-class docutils literal notranslate"><span class="pre">Publisher</span></code></a> plus what npm says about it (<code class="docutils literal notranslate"><span class="pre">on_npm</span></code> None = unknown).</p></td>
+<td><p>A <a class="reference internal" href="#wads.npm_trust.Publisher" title="wads.npm_trust.Publisher"><code class="xref py py-class docutils literal notranslate"><span class="pre">Publisher</span></code></a> plus what npm says about it (<code class="docutils literal notranslate"><span class="pre">None</span></code> = unknown / not read).</p></td>
 </tr>
 </tbody>
 </table>
@@ -526,13 +527,19 @@ npm would read as an option); such rows are reported, never run.</p>
 <dt class="sig sig-object py" id="wads.npm_trust.Row">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">Row</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">publisher</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_npm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trusted</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#Row"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.Row" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
-<p>A <a class="reference internal" href="#wads.npm_trust.Publisher" title="wads.npm_trust.Publisher"><code class="xref py py-class docutils literal notranslate"><span class="pre">Publisher</span></code></a> plus what npm says about it (<code class="docutils literal notranslate"><span class="pre">on_npm</span></code> None = unknown).</p>
+<p>A <a class="reference internal" href="#wads.npm_trust.Publisher" title="wads.npm_trust.Publisher"><code class="xref py py-class docutils literal notranslate"><span class="pre">Publisher</span></code></a> plus what npm says about it (<code class="docutils literal notranslate"><span class="pre">None</span></code> = unknown / not read).</p>
 <dl class="field-list simple">
 </dl>
 <dl class="py property">
 <dt class="sig sig-object py" id="wads.npm_trust.Row.actionable">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">actionable</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#wads.npm_trust.Row.actionable" title="Link to this definition">¶</a></dt>
 <dd><p>Whether <code class="docutils literal notranslate"><span class="pre">--apply</span></code> would run <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">github</span></code> for this row.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="wads.npm_trust.Row.unread">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">unread</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#wads.npm_trust.Row.unread" title="Link to this definition">¶</a></dt>
+<dd><p>Whether the package is on npm and its publishers could not be read.</p>
 </dd></dl>
 
 </dd></dl>
@@ -547,9 +554,10 @@ npm would read as an option); such rows are reported, never run.</p>
 <dt class="sig sig-object py" id="wads.npm_trust.apply_trust">
 <span class="sig-prename descclassname"><span class="pre">wads.npm_trust.</span></span><span class="sig-name descname"><span class="pre">apply_trust</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">subprocess_run&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/wads/npm_trust.html#apply_trust"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#wads.npm_trust.apply_trust" title="Link to this definition">¶</a></dt>
 <dd><p>Attach each row’s publisher; a failure on one package never stops the others.</p>
-<p>Rows with a problem, not on npm, or of unknown state are skipped with the reason,
-rows that already carry the trust are left alone, and a successful attach is
-verified with <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span></code>.</p>
+<p>Rows with a problem, not on npm, or of unknown state (including an unread
+publisher list) are skipped with the reason, rows that already carry the trust
+are left alone, and a successful attach is verified with <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span></code>
+(leaving <code class="docutils literal notranslate"><span class="pre">verified=None</span></code> when the listing cannot be read).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#wads.npm_trust.Outcome" title="wads.npm_trust.Outcome"><code class="xref py py-class docutils literal notranslate"><span class="pre">Outcome</span></code></a>]</span></p>
@@ -680,8 +688,8 @@ verified with <code class="docutils literal notranslate"><span class="pre">npm</
 or needs a first manual publish, and the <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">github</span></code> call for each package
 <code class="docutils literal notranslate"><span class="pre">--apply</span></code> would act on. Nothing changes unless <code class="docutils literal notranslate"><span class="pre">--apply</span></code> (<code class="docutils literal notranslate"><span class="pre">--dry-run</span></code> is the
 explicit spelling of the default): then each package that is on npm gets its Trusted
-Publisher (needs npm &gt;= 11.15 and an owner login with 2FA), failures are reported per
-package, and every attach is verified with <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span></code>. <code class="docutils literal notranslate"><span class="pre">--offline</span></code> skips the
+Publisher (needs npm &gt;= 11.15 and an owner login with 2FA), one whose publishers
+cannot be read is skipped (exit status 1), failures are reported per package, and every attach is verified with <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">trust</span> <span class="pre">list</span></code>. <code class="docutils literal notranslate"><span class="pre">--offline</span></code> skips the
 npm lookups; <code class="docutils literal notranslate"><span class="pre">--github-repo</span> <span class="pre">owner/name</span></code> overrides the origin remote.</p>
 <dl class="field-list simple">
 </dl>
@@ -979,6 +987,7 @@ the exclusions: <code class="docutils literal notranslate"><span class="pre">pnp
 <li><a class="reference internal" href="#wads.npm_trust.Publisher"><code class="docutils literal notranslate"><span class="pre">Publisher</span></code></a></li>
 <li><a class="reference internal" href="#wads.npm_trust.Row"><code class="docutils literal notranslate"><span class="pre">Row</span></code></a><ul>
 <li><a class="reference internal" href="#wads.npm_trust.Row.actionable"><code class="docutils literal notranslate"><span class="pre">Row.actionable</span></code></a></li>
+<li><a class="reference internal" href="#wads.npm_trust.Row.unread"><code class="docutils literal notranslate"><span class="pre">Row.unread</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#wads.npm_trust.WADS_REUSABLE_DEFAULT_DIR"><code class="docutils literal notranslate"><span class="pre">WADS_REUSABLE_DEFAULT_DIR</span></code></a></li>
@@ -1021,7 +1030,7 @@ the exclusions: <code class="docutils literal notranslate"><span class="pre">pnp
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=4a5fbb53"></script>
+</div><script src="../_static/documentation_options.js?v=c3ae55de"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
