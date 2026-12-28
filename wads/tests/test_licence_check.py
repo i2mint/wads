@@ -1841,3 +1841,88 @@ def test_environment_marker_combined_with_requested_extra_stays_conditional(tmp_
     assert [v.name for v in r3.of_status(lc.Status.NOT_INSTALLED)] == [
         "never-installed"
     ]
+
+
+@pytest.mark.parametrize(
+    "marker,requested,expected,conditional",
+    [
+        ('python_version >= "3" or extra == "x"', (), True, True),
+        ('extra == "x" or python_version >= "3"', (), True, True),
+        ('extra == "x" or python_version >= "3"', ("x",), True, False),
+        ('extra == "x" or extra == "y"', (), False, False),
+        ('extra == "x" or extra == "y"', ("y",), True, False),
+        ('python_version >= "3" and extra == "x"', (), False, False),
+        ('python_version >= "3" and extra == "x"', ("x",), True, True),
+        ('(python_version >= "3" or extra == "x") and extra == "y"', (), False, False),
+        ('extra == "x" and (python_version >= "3" or extra == "y")', (), False, False),
+        (
+            'extra == "x" or (python_version >= "3" and sys_platform == "linux")',
+            (),
+            True,
+            True,
+        ),
+        ('platform_version == "foo or bar" and extra == "x"', (), False, False),
+    ],
+)
+def test_alternative_environment_and_extra_requirements(
+    marker, requested, expected, conditional
+):
+    """MUTATION: treat every extra comparison as a mandatory extra gate."""
+    tree = {"a": [f"b; {marker}"], "b": []}
+    roots = ["a" + ("[" + ",".join(requested) + "]" if requested else "")]
+    walked = lc.walk_closure(roots, read_requires=tree.get)
+    assert ("b" in walked.names) == expected
+    assert ("b" in walked.conditional) == conditional
+
+    # The same marker logic must apply at project roots.
+    root_walk = lc.walk_closure(
+        [f"b; {marker}"], read_requires=tree.get, include_extras=requested
+    )
+    assert ("b" in root_walk.names) == expected
+    assert ("b" in root_walk.conditional) == conditional
+
+
+def test_direct_reference_without_space_before_at():
+    """MUTATION: include the URL in the distribution name when '@' is adjacent."""
+    tree = {"a": ['b@https://example.com/b.whl ; extra == "x"'], "b": []}
+    assert lc.closure(["a"], read_requires=tree.get) == ("a",)
+    assert lc.closure(["a[x]"], read_requires=tree.get) == ("a", "b")
+    assert lc.requirement_name("b@https://example.com/b.whl") == "b"
+
+
+def test_environment_alternative_cannot_hide_forbidden_licence(tmp_path):
+    """MUTATION: report a bare install's perimeter as green by skipping an OR edge."""
+    records = {**RECORDS, "a": "Name: a\nLicense-Expression: MIT\n"}
+    readers = lc.MetadataReaders(
+        lambda name: message_from_string(records[lc.normalise(name)]),
+        lambda name: (
+            ['html2text; python_version >= "3" or extra == "x"'] if name == "a" else []
+        ),
+    )
+    project = _write_project(tmp_path, dependencies=["a"])
+    report = lc.check(project, readers=readers)
+    assert not report.ok
+    assert [v.name for v in report.of_status(lc.Status.FORBIDDEN)] == ["html2text"]
+
+
+def test_or_extra_keeps_missing_required_dependency_as_failure(tmp_path):
+    """MUTATION: classify a missing, explicitly requested extra as conditional."""
+    records = {**RECORDS, "a": "Name: a\nLicense-Expression: MIT\n"}
+
+    def read_metadata(name):
+        try:
+            return message_from_string(records[lc.normalise(name)])
+        except KeyError:
+            raise lc.PackageNotFoundError(name) from None
+
+    readers = lc.MetadataReaders(
+        read_metadata,
+        lambda name: (
+            ['missing; extra == "x" or sys_platform == "nosuchos"']
+            if name == "a"
+            else []
+        ),
+    )
+    report = lc.check(_write_project(tmp_path, dependencies=["a[x]"]), readers=readers)
+    assert not report.ok
+    assert [v.name for v in report.of_status(lc.Status.NOT_INSTALLED)] == ["missing"]
